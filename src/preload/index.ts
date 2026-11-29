@@ -9,6 +9,8 @@ import type {
 
 const api: HanMacAPI = {
   openDialog: () => ipcRenderer.invoke('dialog:open'),
+  openGdocDialog: () => ipcRenderer.invoke('dialog:open-gdoc'),
+  listLocalGdocs: () => ipcRenderer.invoke('file:list-local-gdocs'),
   openPath: (path: string) => ipcRenderer.invoke('file:open-path', path),
   openCloudUrl: (urlOrId: string) => ipcRenderer.invoke('file:open-cloud-url', urlOrId),
   parseBuffer: (data: ArrayBuffer, name: string) =>

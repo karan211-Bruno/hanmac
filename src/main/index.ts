@@ -9,9 +9,9 @@ import {
   type MenuItemConstructorOptions
 } from 'electron'
 import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { existsSync, readdirSync } from 'node:fs'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { parseHwp, HwpError } from './formats/hwp'
@@ -44,6 +44,7 @@ import type {
   AiProvider,
   ExportPayload,
   ExportResult,
+  LocalGdocItem,
   MenuAction,
   OpenMeta,
   OpenResult,
@@ -229,6 +230,43 @@ function registerIpc(): void {
     })
     if (result.canceled || !result.filePaths[0]) return null
     return openFile(result.filePaths[0])
+  })
+
+  ipcMain.handle('dialog:open-gdoc', async (): Promise<OpenResult | null> => {
+    if (!mainWindow) return null
+    const defaultPath = findGoogleDriveRoot()
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Finder에서 Google Docs(.gdoc) 파일 열기',
+      defaultPath,
+      properties: ['openFile'],
+      filters: [
+        { name: 'Google Docs (.gdoc)', extensions: ['gdoc'] },
+        {
+          name: '지원하는 모든 문서',
+          extensions: [
+            'gdoc',
+            'hwp',
+            'hwpx',
+            'docx',
+            'doc',
+            'pub',
+            'rtf',
+            'html',
+            'htm',
+            'txt',
+            'md',
+            'markdown'
+          ]
+        },
+        { name: '모든 파일', extensions: ['*'] }
+      ]
+    })
+    if (result.canceled || !result.filePaths[0]) return null
+    return openFile(result.filePaths[0])
+  })
+
+  ipcMain.handle('file:list-local-gdocs', async (): Promise<LocalGdocItem[]> => {
+    return listLocalGdocFiles()
   })
 
   ipcMain.handle('file:open-path', async (_event, path: string): Promise<OpenResult> => {
@@ -900,6 +938,76 @@ function stripHtml(html: string): string {
     .trim()
 }
 
+function findGoogleDriveRoot(): string {
+  const cloudStorage = join(homedir(), 'Library', 'CloudStorage')
+  if (existsSync(cloudStorage)) {
+    try {
+      const entries = readdirSync(cloudStorage)
+      const gdriveDir = entries.find((name) => name.startsWith('GoogleDrive-'))
+      if (gdriveDir) {
+        const base = join(cloudStorage, gdriveDir)
+        for (const sub of ['내 드라이브', 'My Drive']) {
+          const candidate = join(base, sub)
+          if (existsSync(candidate)) return candidate
+        }
+        return base
+      }
+    } catch {
+      // ignore
+    }
+    return cloudStorage
+  }
+  return app.getPath('documents')
+}
+
+async function listLocalGdocFiles(): Promise<LocalGdocItem[]> {
+  const paths: string[] = []
+  if (process.platform === 'darwin') {
+    try {
+      const { stdout } = await execFileAsync('/usr/bin/mdfind', [
+        "kMDItemFSName == '*.gdoc'"
+      ])
+      for (const line of stdout.split('\n')) {
+        const p = line.trim()
+        if (p && existsSync(p)) paths.push(p)
+      }
+    } catch {
+      // fallback below
+    }
+  }
+
+  if (paths.length === 0) {
+    const root = findGoogleDriveRoot()
+    try {
+      for (const entry of readdirSync(root)) {
+        if (/\.gdoc$/i.test(entry)) {
+          paths.push(join(root, entry))
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const withMtime = await Promise.all(
+    paths.slice(0, 60).map(async (p) => {
+      try {
+        const s = await stat(p)
+        return { path: p, mtime: s.mtimeMs }
+      } catch {
+        return { path: p, mtime: 0 }
+      }
+    })
+  )
+
+  withMtime.sort((a, b) => b.mtime - a.mtime)
+  return withMtime.slice(0, 20).map(({ path }) => ({
+    name: basename(path),
+    path,
+    dir: dirname(path)
+  }))
+}
+
 function safeFileName(value: string): string {
   return value.replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 80)
 }
@@ -1012,6 +1120,10 @@ function buildMenu(): void {
           label: '열기…',
           accelerator: 'CmdOrCtrl+O',
           click: () => send({ type: 'open' })
+        },
+        {
+          label: '구글독스 파일 열기 (Finder)…',
+          click: () => send({ type: 'open-gdoc' })
         },
         {
           label: '구글독스 · 온라인 문서 URL로 열기…',

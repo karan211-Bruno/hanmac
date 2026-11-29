@@ -1629,6 +1629,39 @@ export function ensureHanMacBridge(): void {
       })
     },
 
+    openGdocDialog(): Promise<OpenResult | null> {
+      return new Promise((resolve, reject) => {
+        const input = document.createElement('input')
+        input.type = 'file'
+        input.accept = '.gdoc,.docx,.doc,.pub,.hwp,.hwpx'
+        input.style.display = 'none'
+        document.body.appendChild(input)
+        input.onchange = async () => {
+          const file = input.files?.[0]
+          input.remove()
+          if (!file) {
+            resolve(null)
+            return
+          }
+          try {
+            const buf = await file.arrayBuffer()
+            resolve(await parseBufferInBrowser(buf, file.name))
+          } catch (err) {
+            reject(err)
+          }
+        }
+        input.oncancel = () => {
+          input.remove()
+          resolve(null)
+        }
+        input.click()
+      })
+    },
+
+    async listLocalGdocs() {
+      return []
+    },
+
     async openPath(path: string): Promise<OpenResult> {
       const docsRaw = localStorage.getItem(STORAGE_DOCS_KEY)
       const docs = docsRaw ? (JSON.parse(docsRaw) as Record<string, OpenResult>) : {}

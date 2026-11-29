@@ -164,6 +164,7 @@ export interface AiModelInfo {
 export type MenuActionType =
   | 'new'
   | 'open'
+  | 'open-gdoc'
   | 'open-url'
   | 'save'
   | 'save-as'
@@ -205,8 +206,16 @@ export interface MenuAction {
   path?: string
 }
 
+export interface LocalGdocItem {
+  name: string
+  path: string
+  dir: string
+}
+
 export interface HanMacAPI {
   openDialog(): Promise<OpenResult | null>
+  openGdocDialog(): Promise<OpenResult | null>
+  listLocalGdocs(): Promise<LocalGdocItem[]>
   openPath(path: string): Promise<OpenResult>
   openCloudUrl(urlOrId: string): Promise<OpenResult>
   parseBuffer(data: ArrayBuffer, name: string): Promise<OpenResult>

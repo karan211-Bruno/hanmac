@@ -282,6 +282,19 @@ export default function App() {
     }
   }
 
+  const openGdocDialog = async (): Promise<void> => {
+    if (!(await ensureDiscard())) return
+    setBusy('구글독스 문서를 여는 중…')
+    try {
+      const result = await window.hanmac.openGdocDialog()
+      if (result) applyOpenResult(result)
+    } catch (error) {
+      showToast(errorMessage(error), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const openPath = async (path: string): Promise<void> => {
     if (!(await ensureDiscard())) return
     setBusy('문서를 여는 중…')
@@ -501,6 +514,9 @@ export default function App() {
         break
       case 'open':
         void openDialog()
+        break
+      case 'open-gdoc':
+        void openGdocDialog()
         break
       case 'open-url':
         setCloudOpen(true)
@@ -790,7 +806,9 @@ export default function App() {
       <CloudDocDialog
         open={cloudOpen}
         onClose={() => setCloudOpen(false)}
-        onSubmit={(urlOrId) => void openCloudUrl(urlOrId)}
+        onSubmitUrl={(urlOrId) => void openCloudUrl(urlOrId)}
+        onOpenFinderGdoc={() => void openGdocDialog()}
+        onOpenLocalPath={(path) => void openPath(path)}
       />
 
       {busy && (
