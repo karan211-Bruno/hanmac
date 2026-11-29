@@ -19,6 +19,11 @@ interface Props {
 const KIND_LABEL: Record<FileKind, string> = {
   hwp: 'HWP',
   hwpx: 'HWPX',
+  docx: 'DOCX',
+  doc: 'DOC',
+  pub: 'PUB',
+  gdoc: '구글독스',
+  rtf: 'RTF',
   html: 'HTML',
   text: 'TXT',
   markdown: 'MD',
@@ -54,7 +59,9 @@ export function StatusBar({
         >
           {name}
         </button>
-        {kind === 'hwp' && <span className="status-note">호환 모드</span>}
+        {(kind === 'hwp' || kind === 'doc' || kind === 'pub' || kind === 'gdoc') && (
+          <span className="status-note">호환 모드</span>
+        )}
       </div>
 
       <div className="status-center">

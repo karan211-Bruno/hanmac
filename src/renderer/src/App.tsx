@@ -30,6 +30,7 @@ import type {
   OpenResult
 } from '../../shared/types'
 import { AIPanel } from './components/AIPanel'
+import { CloudDocDialog } from './components/CloudDocDialog'
 import { LinkDialog } from './components/LinkDialog'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StatusBar } from './components/StatusBar'
@@ -96,6 +97,7 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(true)
   const [aiRequest, setAiRequest] = useState<{ action: AiAction; nonce: number } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [cloudOpen, setCloudOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
   const [linkInitial, setLinkInitial] = useState('')
   const [settings, setSettings] = useState<AiPublicSettings | null>(null)
@@ -148,7 +150,8 @@ export default function App() {
         HTMLAttributes: { rel: 'noopener noreferrer' }
       }),
       Placeholder.configure({
-        placeholder: '여기에 입력하거나 HWP/HWPX 파일을 끌어다 놓으세요.'
+        placeholder:
+          '여기에 입력하거나 HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub) 파일을 끌어다 놓으세요.'
       }),
       CharacterCount,
       Table.configure({ resizable: true, allowTableNodeSelection: true }),
@@ -245,7 +248,7 @@ export default function App() {
   const applyOpenResult = (result: OpenResult): void => {
     if (!editor) return
     const rawHtml =
-      result.kind === 'html'
+      result.kind === 'html' || result.kind === 'gdoc' || result.kind === 'doc' || result.kind === 'rtf'
         ? DOMPurify.sanitize(result.html, { USE_PROFILES: { html: true } })
         : result.html
     editor.commands.setContent(rawHtml || '<p></p>', false)
@@ -284,6 +287,18 @@ export default function App() {
     setBusy('문서를 여는 중…')
     try {
       applyOpenResult(await window.hanmac.openPath(path))
+    } catch (error) {
+      showToast(errorMessage(error), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const openCloudUrl = async (urlOrId: string): Promise<void> => {
+    if (!(await ensureDiscard())) return
+    setBusy('구글독스 · 온라인 문서를 불러오는 중…')
+    try {
+      applyOpenResult(await window.hanmac.openCloudUrl(urlOrId))
     } catch (error) {
       showToast(errorMessage(error), 'error')
     } finally {
@@ -340,10 +355,57 @@ export default function App() {
     }
   }
 
+  const saveDocx = async (forceDialog: boolean): Promise<void> => {
+    if (!editor) return
+    const canSaveInPlace = docState.kind === 'docx' && !!docState.path
+    const defaultPath = canSaveInPlace
+      ? docState.path
+      : siblingPath(docState.path, 'docx')
+
+    setBusy('Word(DOCX)로 저장하는 중…')
+    try {
+      const blocks = htmlToBlocks(editor.getHTML())
+      const result = await window.hanmac.saveDocx({
+        blocks,
+        title: titleFromName(docState.name),
+        defaultPath,
+        forceDialog: forceDialog || !canSaveInPlace
+      })
+      if (!result) return
+      setDocState((previous) => ({
+        ...previous,
+        path: result.path,
+        name: result.name,
+        kind: 'docx',
+        meta: { format: 'DOCX (Word)' }
+      }))
+      setDirty(false)
+      setHwpNotice(null)
+      showToast(`Word(DOCX)로 저장했습니다 · ${result.name}`, 'success')
+      void refreshRecent()
+    } catch (error) {
+      showToast(errorMessage(error), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const saveCurrentDocument = async (): Promise<void> => {
+    if (docState.kind === 'docx' || docState.kind === 'doc') {
+      await saveDocx(docState.kind !== 'docx')
+    } else {
+      await saveHwpx(false)
+    }
+  }
+
   const exportDocument = async (
-    kind: 'html' | 'text' | 'markdown' | 'pdf'
+    kind: 'docx' | 'html' | 'text' | 'markdown' | 'pdf'
   ): Promise<void> => {
     if (!editor) return
+    if (kind === 'docx') {
+      await saveDocx(true)
+      return
+    }
     setBusy('내보내는 중…')
     try {
       const title = titleFromName(docState.name)
@@ -440,14 +502,21 @@ export default function App() {
       case 'open':
         void openDialog()
         break
+      case 'open-url':
+        setCloudOpen(true)
+        break
       case 'open-path':
         if (action.path) void openPath(action.path)
         break
       case 'save':
-        void saveHwpx(false)
+        void saveCurrentDocument()
         break
       case 'save-as':
         void saveHwpx(true)
+        break
+      case 'save-docx':
+      case 'export-docx':
+        void saveDocx(true)
         break
       case 'export-html':
         void exportDocument('html')
@@ -617,8 +686,10 @@ export default function App() {
         aiOpen={aiOpen}
         onNew={() => void newDocument()}
         onOpen={() => void openDialog()}
-        onSave={() => void saveHwpx(false)}
-        onSaveAs={() => void saveHwpx(true)}
+        onOpenCloud={() => setCloudOpen(true)}
+        onSave={() => void saveCurrentDocument()}
+        onSaveAsHwpx={() => void saveHwpx(true)}
+        onSaveAsDocx={() => void saveDocx(true)}
         onExport={(kind) => void exportDocument(kind)}
         onToggleAi={() => setAiOpen((value) => !value)}
         onSettings={() => setSettingsOpen(true)}
@@ -640,6 +711,7 @@ export default function App() {
               recent={recent}
               onNew={() => void newDocument()}
               onOpen={() => void openDialog()}
+              onOpenCloud={() => setCloudOpen(true)}
               onOpenRecent={(path) => void openPath(path)}
               version={version}
             />
@@ -715,6 +787,12 @@ export default function App() {
         onApply={applyLink}
       />
 
+      <CloudDocDialog
+        open={cloudOpen}
+        onClose={() => setCloudOpen(false)}
+        onSubmit={(urlOrId) => void openCloudUrl(urlOrId)}
+      />
+
       {busy && (
         <div className="busy-overlay">
           <div className="busy-card">
@@ -729,7 +807,7 @@ export default function App() {
           <div className="drop-card">
             <Upload size={30} />
             <strong>파일을 놓아 열기</strong>
-            <span>HWP · HWPX · HTML · TXT · Markdown</span>
+            <span>HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub)</span>
           </div>
         </div>
       )}

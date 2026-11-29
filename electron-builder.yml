@@ -1,5 +1,5 @@
 appId: com.hanmac.documents
-productName: 한맥 문서
+productName: 한맥워드
 copyright: Copyright © 2026 HanMac
 afterPack: scripts/afterPack.cjs
 
@@ -38,8 +38,8 @@ mac:
     NSHighResolutionCapable: true
 
 dmg:
-  title: 한맥 문서
-  artifactName: HanMac-Electron-${version}-${arch}.${ext}
+  title: 한맥워드
+  artifactName: 한맥워드-${version}-${arch}-mac.${ext}
   window:
     width: 540
     height: 380
@@ -54,7 +54,7 @@ dmg:
 
 win:
   icon: build/icon.png
-  artifactName: HanMac-Electron-${version}-win-${arch}.${ext}
+  artifactName: 한맥워드-${version}-win-${arch}.${ext}
   target:
     - target: nsis
       arch:
@@ -73,25 +73,25 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: 한맥 문서
-  artifactName: HanMac-Electron-Setup-${version}-${arch}.${ext}
+  shortcutName: 한맥워드
+  artifactName: 한맥워드-Setup-${version}-${arch}.${ext}
 
 portable:
-  artifactName: HanMac-Electron-Portable-${version}-${arch}.${ext}
+  artifactName: 한맥워드-Portable-${version}-${arch}.${ext}
 
 linux:
   icon: build/icon.png
   maintainer: HanMac <obedadam@gmail.com>
   category: Office
-  synopsis: 한맥 문서 — HWPX · HWP 워드프로세서
-  description: 한국어 HWPX · HWP 문서 열기/편집 및 AI 도우미를 지원하는 워드프로세서
+  synopsis: 한맥워드 — HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서
+  description: 한글(HWP, HWPX), Word(DOC, DOCX), 구글독스, MS Publisher 문서 열기/편집 및 AI 도우미를 지원하는 워드프로세서
   desktop:
     entry:
-      Name: 한맥 문서
-      Comment: HWPX · HWP 워드프로세서
-      Keywords: hwp;hwpx;word;korean;한글;문서;
+      Name: 한맥워드
+      Comment: HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서
+      Keywords: hwp;hwpx;doc;docx;pub;gdoc;word;korean;한글;한맥워드;
       StartupWMClass: hanmac-electron
-  artifactName: HanMac-Electron-${version}-linux-${arch}.${ext}
+  artifactName: 한맥워드-${version}-linux-${arch}.${ext}
   target:
     - target: deb
       arch:
@@ -110,8 +110,8 @@ fileAssociations:
   - ext:
       - hwp
     name: HWP 문서
-    description: 한글 5.0 문서 (읽기 전용 · 텍스트 가져오기)
-    role: Viewer
+    description: 한글 5.0/3.0 문서
+    role: Editor
     rank: Alternate
   - ext:
       - hwpx
@@ -119,16 +119,49 @@ fileAssociations:
     description: 한글 OWPML 문서
     role: Editor
   - ext:
+      - docx
+    name: Word 문서 (DOCX)
+    description: Microsoft Word OpenXML 문서
+    role: Editor
+    rank: Alternate
+  - ext:
+      - doc
+    name: Word 97-2004 문서 (DOC)
+    description: Microsoft Word 97-2004 문서
+    role: Editor
+    rank: Alternate
+  - ext:
+      - pub
+    name: Microsoft Publisher 문서 (PUB)
+    description: Microsoft Publisher 발행물 문서
+    role: Editor
+    rank: Alternate
+  - ext:
+      - gdoc
+    name: Google Docs 문서
+    description: Google Docs 클라우드 문서
+    role: Editor
+    rank: Alternate
+  - ext:
+      - rtf
+    name: 서식 있는 텍스트 문서 (RTF)
+    description: Rich Text Format 문서
+    role: Editor
+    rank: Alternate
+  - ext:
       - html
       - htm
     name: HTML 문서
+    description: HTML 웹 문서
     role: Editor
   - ext:
       - txt
     name: 텍스트 문서
+    description: 일반 텍스트 문서
     role: Editor
   - ext:
       - md
       - markdown
     name: Markdown 문서
+    description: Markdown 문서
     role: Editor

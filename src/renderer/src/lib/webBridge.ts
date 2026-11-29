@@ -1,5 +1,17 @@
 import JSZip from 'jszip'
 import { XMLParser } from 'fast-xml-parser'
+import {
+  detectCfbKind,
+  parseDocBinary,
+  parsePub,
+  parseRtf
+} from '../../../shared/docAndPub'
+import { buildDocx, isDocxArchive, parseDocx } from '../../../shared/docx'
+import {
+  parseGdocFileContent,
+  resolveCloudDocumentInput,
+  type GdocDescriptor
+} from '../../../shared/googleDocs'
 import { blocksToHtml, blocksToText, textToHtml } from '../../../shared/hwpxHtml'
 import type {
   AiChatRequest,
@@ -1201,13 +1213,13 @@ async function parseHwpxBrowser(data: ArrayBuffer | Uint8Array): Promise<{
   }
 
   return {
-    title: '한맥 문서',
+    title: '한맥워드',
     blocks: blocks.length > 0 ? blocks : [{ type: 'paragraph', runs: [] }],
     sections: sectionNames.length
   }
 }
 
-async function buildHwpxUint8(blocks: HwpxBlock[], title = '한맥 문서'): Promise<Uint8Array> {
+async function buildHwpxUint8(blocks: HwpxBlock[], title = '한맥워드'): Promise<Uint8Array> {
   const zip = new JSZip()
   zip.file('mimetype', 'application/hwp+zip', { compression: 'STORE' })
   zip.file(
@@ -1280,9 +1292,82 @@ async function buildHwpxUint8(blocks: HwpxBlock[], title = '한맥 문서'): Pro
 
 // MARK: - Buffer Parsing
 
+async function fetchCloudInBrowser(descriptor: GdocDescriptor): Promise<OpenResult> {
+  const urls =
+    descriptor.kind === 'gdoc'
+      ? [descriptor.docxExportUrl!, descriptor.htmlExportUrl!, descriptor.txtExportUrl!].filter(
+          Boolean
+        )
+      : [descriptor.directDownloadUrl]
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url)
+      if (!res.ok) continue
+      const buf = await res.arrayBuffer()
+      if (buf.byteLength === 0) continue
+      const bytes = new Uint8Array(buf)
+      const isZip = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b
+      if (isZip && (await isDocxArchive(bytes))) {
+        const parsed = await parseDocx(bytes)
+        const text = blocksToText(parsed.blocks)
+        const name = descriptor.title || parsed.title || '구글독스 문서'
+        const result: OpenResult = {
+          path: name,
+          name,
+          kind: descriptor.kind === 'gdoc' ? 'gdoc' : 'docx',
+          html: blocksToHtml(parsed.blocks),
+          text,
+          meta: {
+            format:
+              descriptor.kind === 'gdoc'
+                ? 'Google Docs (DOCX)'
+                : 'Microsoft 온라인 문서 (DOCX)',
+            sections: parsed.sections,
+            chars: text.length,
+            warning:
+              '클라우드 문서를 서식·표와 함께 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+          }
+        }
+        addRecentPath(name, result)
+        return result
+      }
+      if (url.includes('format=txt')) {
+        const plain = new TextDecoder('utf-8').decode(bytes)
+        const name = descriptor.title || '구글독스 문서'
+        const result: OpenResult = {
+          path: name,
+          name,
+          kind: 'gdoc',
+          html: textToHtml(plain),
+          text: plain,
+          meta: {
+            format: 'Google Docs (텍스트)',
+            chars: plain.length
+          }
+        }
+        addRecentPath(name, result)
+        return result
+      }
+    } catch {
+      // try next
+    }
+  }
+  throw new Error(
+    '클라우드 문서를 불러오지 못했습니다. 문서 공유 설정이 "링크가 있는 모든 사용자"로 되어 있는지 확인해 주세요.'
+  )
+}
+
 async function parseBufferInBrowser(data: ArrayBuffer, name: string): Promise<OpenResult> {
   const bytes = new Uint8Array(data)
   const ext = (name.includes('.') ? `.${name.split('.').pop()!}` : '').toLowerCase()
+
+  if (ext === '.gdoc') {
+    const rawText = new TextDecoder('utf-8').decode(bytes)
+    const descriptor = parseGdocFileContent(rawText, name)
+    return fetchCloudInBrowser(descriptor)
+  }
+
   const isZip = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b
   const isCfb =
     bytes.length >= 8 &&
@@ -1291,7 +1376,91 @@ async function parseBufferInBrowser(data: ArrayBuffer, name: string): Promise<Op
     bytes[2] === 0x11 &&
     bytes[3] === 0xe0
 
-  if (isCfb || ext === '.hwp') {
+  if (isZip || ext === '.docx' || ext === '.hwpx') {
+    const looksLikeDocx =
+      ext === '.docx' || (isZip && ext !== '.hwpx' && (await isDocxArchive(bytes)))
+
+    if (looksLikeDocx) {
+      const parsed = await parseDocx(bytes)
+      const text = blocksToText(parsed.blocks)
+      const result: OpenResult = {
+        path: name,
+        name,
+        kind: 'docx',
+        html: blocksToHtml(parsed.blocks),
+        text,
+        meta: {
+          format: 'DOCX (Word)',
+          sections: parsed.sections,
+          chars: text.length
+        }
+      }
+      addRecentPath(name, result)
+      return result
+    }
+
+    if (isZip || ext === '.hwpx') {
+      const parsed = await parseHwpxBrowser(bytes)
+      const text = blocksToText(parsed.blocks)
+      const result: OpenResult = {
+        path: name,
+        name,
+        kind: 'hwpx',
+        html: blocksToHtml(parsed.blocks),
+        text,
+        meta: {
+          format: 'HWPX',
+          sections: parsed.sections,
+          chars: text.length
+        }
+      }
+      addRecentPath(name, result)
+      return result
+    }
+  }
+
+  if (isCfb || ext === '.hwp' || ext === '.doc' || ext === '.pub') {
+    const cfbKind = isCfb ? detectCfbKind(bytes) : 'unknown'
+
+    if (cfbKind === 'pub' || ext === '.pub') {
+      const parsed = parsePub(bytes)
+      const result: OpenResult = {
+        path: name,
+        name,
+        kind: 'pub',
+        html: blocksToHtml(parsed.blocks),
+        text: parsed.text,
+        meta: {
+          format: 'MS Publisher (.pub)',
+          sections: parsed.sections,
+          chars: parsed.text.length,
+          warning:
+            'Microsoft Publisher(.pub) 발행물에서 텍스트와 표 구조를 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+        }
+      }
+      addRecentPath(name, result)
+      return result
+    }
+
+    if (cfbKind === 'doc' || (ext === '.doc' && cfbKind !== 'hwp')) {
+      const parsed = parseDocBinary(bytes)
+      const result: OpenResult = {
+        path: name,
+        name,
+        kind: 'doc',
+        html: blocksToHtml(parsed.blocks),
+        text: parsed.text,
+        meta: {
+          format: parsed.format,
+          chars: parsed.text.length,
+          warning:
+            '구형 Word(.doc) 문서를 불러왔습니다. 편집 후 표준 DOCX 또는 HWPX 형식으로 저장할 수 있습니다.'
+        }
+      }
+      addRecentPath(name, result)
+      return result
+    }
+
     const parsed = await parseHwpBrowser(bytes)
     const meta: OpenMeta = {
       format: parsed.version.startsWith('3.') ? 'HWP 3.0' : 'HWP 5.0',
@@ -1301,8 +1470,8 @@ async function parseBufferInBrowser(data: ArrayBuffer, name: string): Promise<Op
       chars: parsed.text.length,
       usedPreview: parsed.usedPreview,
       warning: parsed.usedPreview
-        ? '배포용(미리보기) HWP 문서로 텍스트만 불러왔습니다. 저장 시 HWPX 형식으로 저장됩니다.'
-        : `HWP 문서의 서식·문단${parsed.tables > 0 ? `·표(${parsed.tables}개)` : ''}를 복원했습니다. 저장 시 HWPX 표준 형식으로 저장됩니다.`
+        ? '배포용(미리보기) HWP 문서로 텍스트만 불러왔습니다. 저장 시 HWPX 또는 DOCX 형식으로 저장됩니다.'
+        : `HWP 문서의 서식·문단${parsed.tables > 0 ? `·표(${parsed.tables}개)` : ''}를 복원했습니다. 저장 시 HWPX 또는 DOCX 표준 형식으로 저장됩니다.`
     }
     const result: OpenResult = {
       path: name,
@@ -1316,20 +1485,16 @@ async function parseBufferInBrowser(data: ArrayBuffer, name: string): Promise<Op
     return result
   }
 
-  if (isZip || ext === '.hwpx') {
-    const parsed = await parseHwpxBrowser(bytes)
-    const text = blocksToText(parsed.blocks)
+  if (ext === '.rtf') {
+    const rawRtf = new TextDecoder('ascii').decode(bytes)
+    const parsed = parseRtf(rawRtf)
     const result: OpenResult = {
       path: name,
       name,
-      kind: 'hwpx',
+      kind: 'rtf',
       html: blocksToHtml(parsed.blocks),
-      text,
-      meta: {
-        format: 'HWPX',
-        sections: parsed.sections,
-        chars: text.length
-      }
+      text: parsed.text,
+      meta: { format: 'RTF', chars: parsed.text.length }
     }
     addRecentPath(name, result)
     return result
@@ -1439,7 +1604,7 @@ export function ensureHanMacBridge(): void {
       return new Promise((resolve, reject) => {
         const input = document.createElement('input')
         input.type = 'file'
-        input.accept = '.hwp,.hwpx,.html,.htm,.txt,.md,.markdown'
+        input.accept = '.hwp,.hwpx,.docx,.doc,.pub,.gdoc,.rtf,.html,.htm,.txt,.md,.markdown'
         input.style.display = 'none'
         document.body.appendChild(input)
         input.onchange = async () => {
@@ -1471,6 +1636,11 @@ export function ensureHanMacBridge(): void {
       throw new Error('이 문서는 다시 파일 열기로 선택해 주세요.')
     },
 
+    async openCloudUrl(urlOrId: string): Promise<OpenResult> {
+      const descriptor = resolveCloudDocumentInput(urlOrId)
+      return fetchCloudInBrowser(descriptor)
+    },
+
     parseBuffer(data: ArrayBuffer, name: string): Promise<OpenResult> {
       return parseBufferInBrowser(data, name)
     },
@@ -1492,8 +1662,39 @@ export function ensureHanMacBridge(): void {
       return { path: filename, name: filename }
     },
 
+    async saveDocx(payload: SaveHwpxPayload): Promise<SaveResult | null> {
+      const safeTitle = (payload.title || '제목 없음').replace(/[\\/:*?"<>|]/g, ' ').trim()
+      const filename = `${safeTitle || '제목 없음'}.docx`
+      const bytes = await buildDocx(payload.blocks, payload.title)
+      triggerBrowserDownload(
+        bytes,
+        filename,
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      )
+      const text = blocksToText(payload.blocks)
+      addRecentPath(filename, {
+        path: filename,
+        name: filename,
+        kind: 'docx',
+        html: blocksToHtml(payload.blocks),
+        text,
+        meta: { format: 'DOCX (Word)', chars: text.length }
+      })
+      return { path: filename, name: filename }
+    },
+
     async exportFile(payload: ExportPayload): Promise<ExportResult | null> {
       const safeTitle = (payload.title || '제목 없음').replace(/[\\/:*?"<>|]/g, ' ').trim()
+      if (payload.kind === 'docx') {
+        const filename = `${safeTitle}.docx`
+        const bytes = await buildDocx(payload.blocks ?? [], payload.title)
+        triggerBrowserDownload(
+          bytes,
+          filename,
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        )
+        return { path: filename }
+      }
       if (payload.kind === 'pdf') {
         const nativeHandler = window.webkit?.messageHandlers?.hanmac
         if (nativeHandler) {
@@ -1632,7 +1833,7 @@ export function ensureHanMacBridge(): void {
     },
 
     setTitle(title: string, dirty: boolean): void {
-      document.title = `${title}${dirty ? ' — 수정됨' : ''} — 한맥 문서`
+      document.title = `${title}${dirty ? ' — 수정됨' : ''} — 한맥워드`
     },
 
     async confirmDiscard(): Promise<boolean> {

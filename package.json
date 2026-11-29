@@ -1,7 +1,7 @@
 {
   "name": "hanmac-electron",
   "version": "0.1.0",
-  "description": "한맥 문서 — Electron + TipTap 기반 워드프로세서",
+  "description": "한맥워드 — HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서",
   "main": "./out/main/index.js",
   "desktopName": "hanmac-electron",
   "author": "HanMac <obedadam@gmail.com>",

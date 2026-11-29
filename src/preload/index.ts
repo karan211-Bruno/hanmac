@@ -10,9 +10,11 @@ import type {
 const api: HanMacAPI = {
   openDialog: () => ipcRenderer.invoke('dialog:open'),
   openPath: (path: string) => ipcRenderer.invoke('file:open-path', path),
+  openCloudUrl: (urlOrId: string) => ipcRenderer.invoke('file:open-cloud-url', urlOrId),
   parseBuffer: (data: ArrayBuffer, name: string) =>
     ipcRenderer.invoke('file:parse-buffer', data, name),
   saveHwpx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-hwpx', payload),
+  saveDocx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-docx', payload),
   exportFile: (payload: ExportPayload) => ipcRenderer.invoke('file:export', payload),
   getSettings: () => ipcRenderer.invoke('app:get-settings'),
   setSettings: (patch) => ipcRenderer.invoke('app:set-settings', patch),

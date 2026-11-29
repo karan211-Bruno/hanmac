@@ -6,6 +6,7 @@ import {
   FileText,
   FileType2,
   FolderOpen,
+  Globe,
   Save,
   Settings,
   Sparkles
@@ -21,8 +22,10 @@ interface Props {
   aiOpen: boolean
   onNew: () => void
   onOpen: () => void
+  onOpenCloud: () => void
   onSave: () => void
-  onSaveAs: () => void
+  onSaveAsHwpx: () => void
+  onSaveAsDocx: () => void
   onExport: (kind: ExportKind) => void
   onToggleAi: () => void
   onSettings: () => void
@@ -31,6 +34,11 @@ interface Props {
 const KIND_LABEL: Record<FileKind, string> = {
   hwp: 'HWP',
   hwpx: 'HWPX',
+  docx: 'DOCX',
+  doc: 'DOC',
+  pub: 'PUB',
+  gdoc: '구글독스',
+  rtf: 'RTF',
   html: 'HTML',
   text: 'TXT',
   markdown: 'MD',
@@ -45,8 +53,10 @@ export function Titlebar({
   aiOpen,
   onNew,
   onOpen,
+  onOpenCloud,
   onSave,
-  onSaveAs,
+  onSaveAsHwpx,
+  onSaveAsDocx,
   onExport,
   onToggleAi,
   onSettings
@@ -79,8 +89,16 @@ export function Titlebar({
         <button type="button" title="새 문서 (⌘N)" aria-label="새 문서 (⌘N)" onClick={onNew}>
           <FilePlus2 size={16} />
         </button>
-        <button type="button" title="열기 (⌘O)" aria-label="열기 (⌘O)" onClick={onOpen}>
+        <button type="button" title="파일 열기 (⌘O)" aria-label="파일 열기 (⌘O)" onClick={onOpen}>
           <FolderOpen size={16} />
+        </button>
+        <button
+          type="button"
+          title="구글독스 · MS 온라인 문서 열기 (⌘⇧O)"
+          aria-label="구글독스 · MS 온라인 문서 열기 (⌘⇧O)"
+          onClick={onOpenCloud}
+        >
+          <Globe size={16} />
         </button>
         <button type="button" title="저장 (⌘S)" aria-label="저장 (⌘S)" onClick={onSave}>
           <Save size={16} />
@@ -101,10 +119,19 @@ export function Titlebar({
                 type="button"
                 onClick={() => {
                   setExportOpen(false)
-                  onSaveAs()
+                  onSaveAsHwpx()
                 }}
               >
-                <Save size={14} /> HWPX 다른 이름으로 저장…
+                <Save size={14} /> HWPX(한글)로 저장…
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onSaveAsDocx()
+                }}
+              >
+                <Save size={14} /> DOCX(Word)로 저장…
               </button>
               <div className="tool-menu-separator" />
               <button

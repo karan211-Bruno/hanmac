@@ -187,6 +187,27 @@ button {
   color: var(--green);
 }
 
+.kind-badge.docx,
+.kind-badge.doc {
+  background: #e2eaf6;
+  color: #26569c;
+}
+
+.kind-badge.pub {
+  background: #e1f1ee;
+  color: #166b5e;
+}
+
+.kind-badge.gdoc {
+  background: #e6effc;
+  color: #1a66d2;
+}
+
+.kind-badge.rtf {
+  background: #f2eadf;
+  color: #825b28;
+}
+
 .kind-badge.html {
   background: #e4e9f0;
   color: var(--blue);
@@ -1093,6 +1114,27 @@ button {
 .status-kind.hwpx {
   background: var(--green-soft);
   color: var(--green);
+}
+
+.status-kind.docx,
+.status-kind.doc {
+  background: #e2eaf6;
+  color: #26569c;
+}
+
+.status-kind.pub {
+  background: #e1f1ee;
+  color: #166b5e;
+}
+
+.status-kind.gdoc {
+  background: #e6effc;
+  color: #1a66d2;
+}
+
+.status-kind.rtf {
+  background: #f2eadf;
+  color: #825b28;
 }
 
 .status-kind.html {

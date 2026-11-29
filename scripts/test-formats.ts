@@ -3,6 +3,17 @@ import { existsSync, readFileSync } from 'node:fs'
 import JSZip from 'jszip'
 import { buildHwpx, parseHwpx } from '../src/main/formats/hwpx'
 import { parseHwp } from '../src/main/formats/hwp'
+import {
+  detectCfbKind,
+  parseDocBinary,
+  parsePub,
+  parseRtf
+} from '../src/shared/docAndPub'
+import { buildDocx, isDocxArchive, parseDocx } from '../src/shared/docx'
+import {
+  parseGdocFileContent,
+  resolveCloudDocumentInput
+} from '../src/shared/googleDocs'
 import { blocksToHtml, blocksToText } from '../src/shared/hwpxHtml'
 import type { HwpxBlock, HwpxParagraph, HwpxRun } from '../src/shared/types'
 
@@ -281,10 +292,107 @@ async function testHwpx(): Promise<void> {
   console.log(`  XML ${sectionXml.length.toLocaleString()}자 · 표 ${table.rows.length}×${table.rows[0].length}`)
 }
 
+async function testDocx(): Promise<void> {
+  const docxBytes = await buildDocx(SAMPLE_BLOCKS, '한맥워드 DOCX 검증')
+  assert.equal(await isDocxArchive(docxBytes), true, '생성된 DOCX가 인식되어야 합니다.')
+
+  const parsed = await parseDocx(docxBytes)
+  assert.equal(parsed.title, '한맥워드 DOCX 검증')
+  assert.ok(parsed.blocks.length >= 6, 'DOCX 블록이 복원되어야 합니다.')
+
+  const title = findParagraph(parsed.blocks, '한맥 문서 HWPX 검증')
+  assert.equal(title.heading, 1, 'DOCX 제목 수준')
+  assert.equal(title.align, 'center', 'DOCX 가운데 정렬')
+  assert.equal(findRun(parsed.blocks, '굵게').bold, true)
+  assert.equal(findRun(parsed.blocks, '기울임').italic, true)
+  assert.equal(findRun(parsed.blocks, '밑줄').underline, true)
+  assert.equal(findRun(parsed.blocks, '취소선').strike, true)
+  assert.equal(findRun(parsed.blocks, '색상').color, '#2f6b57')
+
+  const table = parsed.blocks.find((b) => b.type === 'table')
+  assert.ok(table && table.type === 'table', 'DOCX 표가 복원되어야 합니다.')
+  assert.equal(table.rows.length, 2)
+  assert.equal(table.rows[0].length, 2)
+
+  console.log(
+    `✓ DOCX 왕복: ${parsed.blocks.length}블록 · ${docxBytes.length.toLocaleString()}바이트 · 표 ${table.rows.length}×${table.rows[0].length}`
+  )
+
+  const realDocx =
+    '/Users/newborn/Library/Mobile Documents/com~apple~CloudDocs/Documents/주보 내보내기/YG1[2026.8.02].docx'
+  if (existsSync(realDocx)) {
+    const realBuf = readFileSync(realDocx)
+    assert.equal(await isDocxArchive(realBuf), true)
+    const realParsed = await parseDocx(realBuf)
+    const realText = blocksToText(realParsed.blocks)
+    assert.ok(realText.length > 50, '실제 DOCX 본문이 추출되어야 합니다.')
+    console.log(
+      `✓ 실제 DOCX 파일 검증 (${realDocx.split('/').pop()}): ${realText.length.toLocaleString()}자 · ${realParsed.blocks.length}블록`
+    )
+  }
+}
+
+function testDocAndRtf(): void {
+  const rtfDoc =
+    '{\\rtf1\\ansi\\uc1\\pard\\b \\u54620?\\u47589?\\u50892?\\u46300?\\b0  RTF \\i \\u47928?\\u49436?\\i0\\par \\u46160?\\u48264?\\u51704? \\u47928?\\u45800?\\par}'
+  const rtfBytes = Buffer.from(rtfDoc, 'ascii')
+  const parsedDoc = parseDocBinary(rtfBytes)
+  assert.match(parsedDoc.text, /한맥워드 RTF 문서/)
+  assert.match(parsedDoc.text, /두번째 문단/)
+  const rtfParsed = parseRtf(rtfDoc)
+  assert.equal(findRun(rtfParsed.blocks, '한맥워드').bold, true)
+  assert.equal(findRun(rtfParsed.blocks, '문서').italic, true)
+  console.log(`✓ DOC / RTF 파싱 검증: "${parsedDoc.text.replace(/\n/g, ' / ')}"`)
+}
+
+function testPub(): void {
+  const realPub =
+    '/Users/newborn/Library/CloudStorage/GoogleDrive-obedadam@gmail.com/다른 컴퓨터/내 노트북 (2)/문서/nuevo joobo.pub'
+  if (!existsSync(realPub)) {
+    console.warn(`⚠ PUB 샘플이 없어 건너뜁니다: ${realPub}`)
+    return
+  }
+  const pubBuf = readFileSync(realPub)
+  assert.equal(detectCfbKind(pubBuf), 'pub', 'CFB가 MS Publisher(.pub)로 감지되어야 합니다.')
+  const parsed = parsePub(pubBuf)
+  assert.ok(parsed.text.length > 200, 'PUB 텍스트가 추출되어야 합니다.')
+  assert.match(parsed.text, /예배/, 'PUB 한글 본문이 포함되어야 합니다.')
+  console.log(
+    `✓ Microsoft Publisher (.pub) 파싱 검증 (nuevo joobo.pub): ${parsed.text.length.toLocaleString()}자 · ${parsed.blocks.length}블록`
+  )
+}
+
+function testCloudDescriptors(): void {
+  const gdocJson =
+    '{"":"경고","doc_id":"1Pz5BEb9DygWQn69O8J98xZi1ZB3MGFx5pBo1JWCkpjY","resource_key":"","email":"obedadam@gmail.com"}'
+  const gdoc = parseGdocFileContent(gdocJson, '기획서.gdoc')
+  assert.equal(gdoc.kind, 'gdoc')
+  assert.equal(gdoc.docId, '1Pz5BEb9DygWQn69O8J98xZi1ZB3MGFx5pBo1JWCkpjY')
+  assert.equal(gdoc.title, '기획서')
+  assert.match(gdoc.docxExportUrl ?? '', /export\?format=docx/)
+
+  const fromUrl = resolveCloudDocumentInput(
+    'https://docs.google.com/document/d/1Pz5BEb9DygWQn69O8J98xZi1ZB3MGFx5pBo1JWCkpjY/edit?usp=sharing'
+  )
+  assert.equal(fromUrl.kind, 'gdoc')
+  assert.equal(fromUrl.docId, '1Pz5BEb9DygWQn69O8J98xZi1ZB3MGFx5pBo1JWCkpjY')
+
+  const msPublic = resolveCloudDocumentInput(
+    'https://onedrive.live.com/view.aspx?resid=12345&authkey=!ABCDE'
+  )
+  assert.equal(msPublic.kind, 'ms-public')
+  assert.match(msPublic.directDownloadUrl, /download=1/)
+  console.log('✓ Google Docs (.gdoc / URL) 및 Microsoft 온라인 공개 문서 링크 해석 검증 완료')
+}
+
 async function main(): Promise<void> {
-  console.log('한맥 문서 — 형식 테스트\n')
+  console.log('한맥워드 — 다중 문서 형식 테스트\n')
   testHwp()
   await testHwpx()
+  await testDocx()
+  testDocAndRtf()
+  testPub()
+  testCloudDescriptors()
   console.log('\n모든 형식 테스트를 통과했습니다.')
 }
 

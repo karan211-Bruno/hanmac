@@ -1,6 +1,17 @@
 // 메인 프로세스, 프리로드, 렌더러가 공유하는 타입.
 
-export type FileKind = 'hwp' | 'hwpx' | 'html' | 'text' | 'markdown' | 'new'
+export type FileKind =
+  | 'hwp'
+  | 'hwpx'
+  | 'docx'
+  | 'doc'
+  | 'pub'
+  | 'gdoc'
+  | 'rtf'
+  | 'html'
+  | 'text'
+  | 'markdown'
+  | 'new'
 
 export interface OpenMeta {
   format: string
@@ -90,11 +101,12 @@ export interface SaveResult {
   name: string
 }
 
-export type ExportKind = 'html' | 'text' | 'markdown' | 'pdf'
+export type ExportKind = 'docx' | 'html' | 'text' | 'markdown' | 'pdf'
 
 export interface ExportPayload {
   kind: ExportKind
   title: string
+  blocks?: HwpxBlock[]
   html?: string
   text?: string
   defaultPath?: string | null
@@ -152,8 +164,11 @@ export interface AiModelInfo {
 export type MenuActionType =
   | 'new'
   | 'open'
+  | 'open-url'
   | 'save'
   | 'save-as'
+  | 'save-docx'
+  | 'export-docx'
   | 'export-html'
   | 'export-text'
   | 'export-markdown'
@@ -193,8 +208,10 @@ export interface MenuAction {
 export interface HanMacAPI {
   openDialog(): Promise<OpenResult | null>
   openPath(path: string): Promise<OpenResult>
+  openCloudUrl(urlOrId: string): Promise<OpenResult>
   parseBuffer(data: ArrayBuffer, name: string): Promise<OpenResult>
   saveHwpx(payload: SaveHwpxPayload): Promise<SaveResult | null>
+  saveDocx(payload: SaveHwpxPayload): Promise<SaveResult | null>
   exportFile(payload: ExportPayload): Promise<ExportResult | null>
   getSettings(): Promise<AiPublicSettings>
   setSettings(patch: AiSettingsPatch): Promise<AiPublicSettings>

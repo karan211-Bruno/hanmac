@@ -4,12 +4,16 @@ import {
   dialog,
   ipcMain,
   Menu,
+  session,
   shell,
   type MenuItemConstructorOptions
 } from 'electron'
+import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
+import { promisify } from 'node:util'
 import { parseHwp, HwpError } from './formats/hwp'
 import { buildHwpx, parseHwpx, HwpxError } from './formats/hwpx'
 import { chat, listModels } from './ai'
@@ -20,6 +24,19 @@ import {
   getRecent,
   updateSettings
 } from './store'
+import {
+  detectCfbKind,
+  isCfbBytes,
+  parseDocBinary,
+  parsePub,
+  parseRtf
+} from '../shared/docAndPub'
+import { buildDocx, isDocxArchive, parseDocx, DocxError } from '../shared/docx'
+import {
+  parseGdocFileContent,
+  resolveCloudDocumentInput,
+  type GdocDescriptor
+} from '../shared/googleDocs'
 import { blocksToHtml, blocksToText, escapeHtml, textToHtml } from '../shared/hwpxHtml'
 import type {
   AiChatRequest,
@@ -34,7 +51,9 @@ import type {
   SaveResult
 } from '../shared/types'
 
-app.setName('한맥 문서')
+const execFileAsync = promisify(execFile)
+
+app.setName('한맥워드')
 
 let mainWindow: BrowserWindow | null = null
 let pendingOpenPath: string | null = null
@@ -68,9 +87,9 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     app.setAboutPanelOptions({
-      applicationName: '한맥 문서',
+      applicationName: '한맥워드',
       applicationVersion: app.getVersion(),
-      copyright: 'HWPX · HWP 텍스트 · AI 문서 도우미'
+      copyright: 'HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher · AI 워드프로세서'
     })
 
     const iconPath = app.isPackaged
@@ -114,7 +133,7 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     backgroundColor: '#ece9e1',
-    title: '한맥 문서',
+    title: '한맥워드',
     ...(process.platform !== 'darwin' && existsSync(iconPath) ? { icon: iconPath } : {}),
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     trafficLightPosition: { x: 16, y: 18 },
@@ -182,11 +201,29 @@ function registerIpc(): void {
       title: '문서 열기',
       properties: ['openFile'],
       filters: [
-        { name: '한글 문서', extensions: ['hwp', 'hwpx'] },
         {
           name: '지원하는 모든 문서',
-          extensions: ['hwp', 'hwpx', 'html', 'htm', 'txt', 'md', 'markdown']
+          extensions: [
+            'hwp',
+            'hwpx',
+            'docx',
+            'doc',
+            'pub',
+            'gdoc',
+            'rtf',
+            'html',
+            'htm',
+            'txt',
+            'md',
+            'markdown'
+          ]
         },
+        { name: '한글 문서 (HWP, HWPX)', extensions: ['hwp', 'hwpx'] },
+        {
+          name: 'Microsoft Word · Publisher (DOCX, DOC, PUB)',
+          extensions: ['docx', 'doc', 'pub', 'rtf']
+        },
+        { name: 'Google Docs (.gdoc)', extensions: ['gdoc'] },
         { name: '모든 파일', extensions: ['*'] }
       ]
     })
@@ -196,6 +233,11 @@ function registerIpc(): void {
 
   ipcMain.handle('file:open-path', async (_event, path: string): Promise<OpenResult> => {
     return openFile(path)
+  })
+
+  ipcMain.handle('file:open-cloud-url', async (_event, urlOrId: string): Promise<OpenResult> => {
+    const descriptor = resolveCloudDocumentInput(urlOrId)
+    return fetchCloudDocument(descriptor)
   })
 
   ipcMain.handle(
@@ -211,7 +253,7 @@ function registerIpc(): void {
     async (_event, payload: SaveHwpxPayload): Promise<SaveResult | null> => {
       const buffer = await buildHwpx(payload.blocks, payload.title)
       let target = payload.defaultPath ?? null
-      if (target && /\.hwp$/i.test(target)) target = null
+      if (target && /\.(hwp|doc|pub|gdoc)$/i.test(target)) target = null
 
       if (!target || payload.forceDialog) {
         if (!mainWindow) return null
@@ -233,17 +275,45 @@ function registerIpc(): void {
   )
 
   ipcMain.handle(
+    'file:save-docx',
+    async (_event, payload: SaveHwpxPayload): Promise<SaveResult | null> => {
+      const bytes = await buildDocx(payload.blocks, payload.title)
+      let target = payload.defaultPath ?? null
+      if (target && /\.(hwp|hwpx|doc|pub|gdoc)$/i.test(target)) target = null
+
+      if (!target || payload.forceDialog) {
+        if (!mainWindow) return null
+        const result = await dialog.showSaveDialog(mainWindow, {
+          title: 'Word 문서(DOCX)로 저장',
+          defaultPath: target ?? `${safeFileName(payload.title) || '제목 없음'}.docx`,
+          filters: [{ name: 'Microsoft Word 문서 (DOCX)', extensions: ['docx'] }]
+        })
+        if (result.canceled || !result.filePath) return null
+        target = result.filePath
+      }
+
+      if (!/\.docx$/i.test(target)) target += '.docx'
+      await writeFile(target, Buffer.from(bytes))
+      addRecent(target)
+      buildMenu()
+      return { path: target, name: basename(target) }
+    }
+  )
+
+  ipcMain.handle(
     'file:export',
     async (_event, payload: ExportPayload): Promise<ExportResult | null> => {
       if (!mainWindow) return null
       const extension =
-        payload.kind === 'html'
-          ? 'html'
-          : payload.kind === 'markdown'
-            ? 'md'
-            : payload.kind === 'pdf'
-              ? 'pdf'
-              : 'txt'
+        payload.kind === 'docx'
+          ? 'docx'
+          : payload.kind === 'html'
+            ? 'html'
+            : payload.kind === 'markdown'
+              ? 'md'
+              : payload.kind === 'pdf'
+                ? 'pdf'
+                : 'txt'
       const result = await dialog.showSaveDialog(mainWindow, {
         title: '내보내기',
         defaultPath:
@@ -252,25 +322,27 @@ function registerIpc(): void {
         filters: [
           {
             name:
-              payload.kind === 'html'
-                ? 'HTML 문서'
-                : payload.kind === 'markdown'
-                  ? 'Markdown 문서'
-                  : payload.kind === 'pdf'
-                    ? 'PDF 문서'
-                    : '텍스트 문서',
+              payload.kind === 'docx'
+                ? 'Microsoft Word 문서 (DOCX)'
+                : payload.kind === 'html'
+                  ? 'HTML 문서'
+                  : payload.kind === 'markdown'
+                    ? 'Markdown 문서'
+                    : payload.kind === 'pdf'
+                      ? 'PDF 문서'
+                      : '텍스트 문서',
             extensions: [extension]
           }
         ]
       })
       if (result.canceled || !result.filePath) return null
-      if (/\.hwp$/i.test(result.filePath)) {
+      if (/\.(hwp|doc|pub)$/i.test(result.filePath)) {
         await dialog.showMessageBox(mainWindow, {
           type: 'warning',
           buttons: ['확인'],
           defaultId: 0,
-          message: 'HWP 파일은 덮어쓸 수 없습니다.',
-          detail: '원본 HWP를 보존하기 위해 다른 이름이나 확장자를 선택해 주세요.'
+          message: '원본 바이너리 파일은 덮어쓸 수 없습니다.',
+          detail: '원본 문서를 보존하기 위해 다른 이름이나 확장자를 선택해 주세요.'
         })
         return null
       }
@@ -278,6 +350,9 @@ function registerIpc(): void {
 
       if (payload.kind === 'pdf') {
         await exportPdf(target, payload.title, payload.html ?? '')
+      } else if (payload.kind === 'docx') {
+        const bytes = await buildDocx(payload.blocks ?? [], payload.title)
+        await writeFile(target, Buffer.from(bytes))
       } else {
         const content =
           payload.kind === 'html'
@@ -352,7 +427,7 @@ function registerIpc(): void {
     const win = BrowserWindow.fromWebContents(event.sender)
     if (!win) return
     isDirty = dirty
-    win.setTitle(`${title}${dirty ? ' — 수정됨' : ''} — 한맥 문서`)
+    win.setTitle(`${title}${dirty ? ' — 수정됨' : ''} — 한맥워드`)
     win.setDocumentEdited(dirty)
   })
 }
@@ -368,20 +443,344 @@ async function openFile(path: string): Promise<OpenResult> {
   return result
 }
 
+async function convertWithMacTextUtil(
+  buffer: Buffer,
+  ext: string
+): Promise<{ html: string; text: string } | null> {
+  if (process.platform !== 'darwin' || !existsSync('/usr/bin/textutil')) return null
+  let tempDir: string | null = null
+  try {
+    tempDir = await mkdtemp(join(tmpdir(), 'hanmac-doc-'))
+    const inputPath = join(tempDir, `input${ext}`)
+    const htmlPath = join(tempDir, 'output.html')
+    const txtPath = join(tempDir, 'output.txt')
+    await writeFile(inputPath, buffer)
+    await execFileAsync('/usr/bin/textutil', ['-convert', 'html', '-output', htmlPath, inputPath])
+    await execFileAsync('/usr/bin/textutil', ['-convert', 'txt', '-output', txtPath, inputPath])
+    const rawHtml = await readFile(htmlPath, 'utf8')
+    const text = (await readFile(txtPath, 'utf8')).trim()
+    const bodyMatch = rawHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i)
+    const bodyHtml = (bodyMatch ? bodyMatch[1] : rawHtml).trim()
+    if (!text && !bodyHtml) return null
+    return { html: bodyHtml, text }
+  } catch {
+    return null
+  } finally {
+    if (tempDir) {
+      await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+    }
+  }
+}
+
+async function fetchCloudDocument(descriptor: GdocDescriptor): Promise<OpenResult> {
+  const cloudSession = session.fromPartition('persist:hanmac-cloud')
+  const candidateUrls =
+    descriptor.kind === 'gdoc'
+      ? [
+          descriptor.docxExportUrl!,
+          descriptor.htmlExportUrl!,
+          descriptor.txtExportUrl!
+        ].filter(Boolean)
+      : [descriptor.directDownloadUrl]
+
+  for (const url of candidateUrls) {
+    try {
+      const response = await cloudSession.fetch(url, { redirect: 'follow' })
+      if (!response.ok) continue
+      const finalUrl = response.url || url
+      if (/accounts\.google\.com|login\.live\.com|login\.microsoftonline\.com/i.test(finalUrl)) {
+        continue
+      }
+      const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
+      const arrayBuf = await response.arrayBuffer()
+      const buf = Buffer.from(arrayBuf)
+      if (buf.length === 0) continue
+
+      const isZip = buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b
+      if (isZip && (await isDocxArchive(buf))) {
+        const parsed = await parseDocx(buf)
+        const text = blocksToText(parsed.blocks)
+        const docTitle = descriptor.title || parsed.title || '구글독스 문서'
+        return {
+          path: null,
+          name: `${docTitle}`,
+          kind: descriptor.kind === 'gdoc' ? 'gdoc' : 'docx',
+          html: blocksToHtml(parsed.blocks),
+          text,
+          meta: {
+            format:
+              descriptor.kind === 'gdoc'
+                ? 'Google Docs (DOCX 변환)'
+                : 'Microsoft 온라인 문서 (DOCX)',
+            sections: parsed.sections,
+            chars: text.length,
+            warning:
+              descriptor.kind === 'gdoc'
+                ? 'Google Docs 문서를 서식·표와 함께 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+                : '온라인 공유 문서를 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+          }
+        }
+      }
+
+      // Check if it's another binary format (HWP, HWPX, DOC, PUB)
+      if (isZip || isCfbBytes(buf)) {
+        const fallbackName = descriptor.title || '온라인 문서'
+        return parseBuffer(buf, fallbackName)
+      }
+
+      if (contentType.includes('text/html') && url.includes('format=html')) {
+        const htmlText = buf.toString('utf8')
+        if (!/<input[^>]+type=["']password["']/i.test(htmlText)) {
+          const bodyMatch = htmlText.match(/<body[^>]*>([\s\S]*?)<\/body>/i)
+          const bodyHtml = bodyMatch ? bodyMatch[1] : htmlText
+          const plain = stripHtml(bodyHtml)
+          const docTitle = descriptor.title || '구글독스 문서'
+          return {
+            path: null,
+            name: docTitle,
+            kind: 'gdoc',
+            html: bodyHtml,
+            text: plain,
+            meta: {
+              format: 'Google Docs (HTML)',
+              chars: plain.length,
+              warning:
+                'Google Docs 문서를 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+            }
+          }
+        }
+      }
+
+      if (contentType.includes('text/plain') && url.includes('format=txt')) {
+        const plain = buf.toString('utf8')
+        const docTitle = descriptor.title || '구글독스 문서'
+        return {
+          path: null,
+          name: docTitle,
+          kind: 'gdoc',
+          html: textToHtml(plain),
+          text: plain,
+          meta: {
+            format: 'Google Docs (텍스트)',
+            chars: plain.length,
+            warning:
+              'Google Docs 문서를 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+          }
+        }
+      }
+    } catch {
+      // try next or interactive login
+    }
+  }
+
+  // 비공개 Google Docs / OneDrive 문서인 경우 로그인 팝업을 통해 다운로드 시도
+  return fetchCloudDocumentInteractive(descriptor)
+}
+
+async function fetchCloudDocumentInteractive(descriptor: GdocDescriptor): Promise<OpenResult> {
+  return new Promise<OpenResult>((resolve, reject) => {
+    const authWin = new BrowserWindow({
+      width: 520,
+      height: 680,
+      parent: mainWindow ?? undefined,
+      modal: false,
+      title:
+        descriptor.kind === 'gdoc'
+          ? 'Google Docs 로그인하여 문서 불러오기'
+          : '온라인 문서 불러오기',
+      webPreferences: {
+        partition: 'persist:hanmac-cloud',
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true
+      }
+    })
+
+    let settled = false
+    const cloudSession = authWin.webContents.session
+    const targetUrl = descriptor.docxExportUrl ?? descriptor.directDownloadUrl
+
+    const handleDownload = (
+      _event: Electron.Event,
+      item: Electron.DownloadItem
+    ): void => {
+      const tempPath = join(tmpdir(), `hanmac-cloud-${Date.now()}-${item.getFilename()}`)
+      item.setSavePath(tempPath)
+      item.once('done', async (_e, state) => {
+        if (settled) return
+        settled = true
+        cloudSession.removeListener('will-download', handleDownload)
+        if (!authWin.isDestroyed()) authWin.close()
+        if (state !== 'completed') {
+          reject(new Error('클라우드 문서 다운로드가 취소되었거나 실패했습니다.'))
+          return
+        }
+        try {
+          const buf = await readFile(tempPath)
+          await rm(tempPath, { force: true }).catch(() => undefined)
+          const parsed = await parseBuffer(
+            buf,
+            descriptor.title ? `${descriptor.title}.docx` : item.getFilename()
+          )
+          if (descriptor.kind === 'gdoc') {
+            parsed.kind = 'gdoc'
+            parsed.name = descriptor.title || parsed.name.replace(/\.docx$/i, '')
+            parsed.meta.format = 'Google Docs'
+            parsed.meta.warning =
+              'Google Docs 문서를 서식·표와 함께 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+          }
+          resolve(parsed)
+        } catch (err) {
+          reject(err)
+        }
+      })
+    }
+
+    cloudSession.on('will-download', handleDownload)
+
+    authWin.on('closed', () => {
+      cloudSession.removeListener('will-download', handleDownload)
+      if (!settled) {
+        settled = true
+        reject(
+          new Error(
+            '비공개 클라우드 문서여서 로그인이 필요합니다. 문서 공유 설정을 "링크가 있는 모든 사용자"로 바꾸거나 로그인 창에서 로그인을 완료해 주세요.'
+          )
+        )
+      }
+    })
+
+    void authWin.loadURL(targetUrl)
+  })
+}
+
 async function parseBuffer(
   buffer: Buffer,
   name: string,
   extension = extname(name).toLowerCase()
 ): Promise<OpenResult> {
-  const isZip = buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b
-  const isCfb =
-    buffer.length >= 8 &&
-    buffer[0] === 0xd0 &&
-    buffer[1] === 0xcf &&
-    buffer[2] === 0x11 &&
-    buffer[3] === 0xe0
+  // 1. Google Docs (.gdoc) shortcut file
+  if (extension === '.gdoc') {
+    const rawText = decodeText(buffer)
+    const descriptor = parseGdocFileContent(rawText, name)
+    return fetchCloudDocument(descriptor)
+  }
 
-  if (isCfb || extension === '.hwp') {
+  const isZip = buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b
+  const isCfb = isCfbBytes(buffer)
+
+  // 2. ZIP-based formats: DOCX vs HWPX
+  if (isZip || extension === '.docx' || extension === '.hwpx') {
+    const looksLikeDocx =
+      extension === '.docx' || (isZip && extension !== '.hwpx' && (await isDocxArchive(buffer)))
+
+    if (looksLikeDocx) {
+      try {
+        const parsed = await parseDocx(buffer)
+        const text = blocksToText(parsed.blocks)
+        return {
+          path: null,
+          name,
+          kind: 'docx',
+          html: blocksToHtml(parsed.blocks),
+          text,
+          meta: {
+            format: 'DOCX (Word)',
+            sections: parsed.sections,
+            chars: text.length
+          }
+        }
+      } catch (error) {
+        if (error instanceof DocxError) throw new Error(error.message)
+        throw error
+      }
+    }
+
+    if (isZip || extension === '.hwpx') {
+      try {
+        const parsed = await parseHwpx(buffer)
+        const text = blocksToText(parsed.blocks)
+        return {
+          path: null,
+          name,
+          kind: 'hwpx',
+          html: blocksToHtml(parsed.blocks),
+          text,
+          meta: {
+            format: 'HWPX',
+            sections: parsed.sections,
+            chars: text.length
+          }
+        }
+      } catch (error) {
+        if (error instanceof HwpxError) throw new Error(error.message)
+        throw error
+      }
+    }
+  }
+
+  // 3. OLE2 CFB formats: HWP 5.0 vs Microsoft Word (.doc) vs Microsoft Publisher (.pub)
+  if (isCfb || extension === '.hwp' || extension === '.doc' || extension === '.pub') {
+    const cfbKind = isCfb ? detectCfbKind(buffer) : 'unknown'
+
+    // 3a. Microsoft Publisher (.pub)
+    if (cfbKind === 'pub' || extension === '.pub') {
+      const parsed = parsePub(buffer)
+      return {
+        path: null,
+        name,
+        kind: 'pub',
+        html: blocksToHtml(parsed.blocks),
+        text: parsed.text,
+        meta: {
+          format: 'MS Publisher (.pub)',
+          sections: parsed.sections,
+          chars: parsed.text.length,
+          warning:
+            'Microsoft Publisher(.pub) 발행물에서 텍스트와 표 구조를 불러왔습니다. 편집 후 HWPX 또는 DOCX로 저장할 수 있습니다.'
+        }
+      }
+    }
+
+    // 3b. Microsoft Word 97-2004 (.doc)
+    if (cfbKind === 'doc' || (extension === '.doc' && cfbKind !== 'hwp')) {
+      try {
+        const parsed = parseDocBinary(buffer)
+        return {
+          path: null,
+          name,
+          kind: 'doc',
+          html: blocksToHtml(parsed.blocks),
+          text: parsed.text,
+          meta: {
+            format: parsed.format,
+            chars: parsed.text.length,
+            warning:
+              '구형 Word(.doc) 문서를 불러왔습니다. 편집 후 표준 DOCX 또는 HWPX 형식으로 저장할 수 있습니다.'
+          }
+        }
+      } catch (docErr) {
+        const converted = await convertWithMacTextUtil(buffer, '.doc')
+        if (converted) {
+          return {
+            path: null,
+            name,
+            kind: 'doc',
+            html: converted.html,
+            text: converted.text,
+            meta: {
+              format: 'DOC (Word)',
+              chars: converted.text.length,
+              warning:
+                '구형 Word(.doc) 문서를 불러왔습니다. 편집 후 표준 DOCX 또는 HWPX 형식으로 저장할 수 있습니다.'
+            }
+          }
+        }
+        throw docErr
+      }
+    }
+
+    // 3c. HWP 5.0 / 3.0
     try {
       const parsed = parseHwp(buffer)
       const meta: OpenMeta = {
@@ -393,8 +792,8 @@ async function parseBuffer(
         chars: parsed.text.length,
         usedPreview: parsed.usedPreview,
         warning: parsed.usedPreview
-          ? '배포용(ViewText) 또는 특수 HWP 문서여서 미리보기 텍스트로 불러왔습니다. 저장은 HWPX 형식으로 됩니다.'
-          : '구형 HWP 문서를 서식·표와 함께 불러왔습니다. 편집 후 저장하면 표준 HWPX 형식으로 저장됩니다.'
+          ? '배포용(ViewText) 또는 특수 HWP 문서여서 미리보기 텍스트로 불러왔습니다. 저장은 HWPX 또는 DOCX 형식으로 됩니다.'
+          : '구형 HWP 문서를 서식·표와 함께 불러왔습니다. 편집 후 저장하면 표준 HWPX 또는 DOCX 형식으로 저장됩니다.'
       }
       return {
         path: null,
@@ -410,25 +809,27 @@ async function parseBuffer(
     }
   }
 
-  if (isZip || extension === '.hwpx') {
-    try {
-      const parsed = await parseHwpx(buffer)
-      const text = blocksToText(parsed.blocks)
+  // 4. RTF (.rtf)
+  if (extension === '.rtf' || buffer.subarray(0, 16).toString('ascii').trimStart().startsWith('{\\rtf')) {
+    const converted = await convertWithMacTextUtil(buffer, '.rtf')
+    if (converted) {
       return {
         path: null,
         name,
-        kind: 'hwpx',
-        html: blocksToHtml(parsed.blocks),
-        text,
-        meta: {
-          format: 'HWPX',
-          sections: parsed.sections,
-          chars: text.length
-        }
+        kind: 'rtf',
+        html: converted.html,
+        text: converted.text,
+        meta: { format: 'RTF', chars: converted.text.length }
       }
-    } catch (error) {
-      if (error instanceof HwpxError) throw new Error(error.message)
-      throw error
+    }
+    const parsed = parseRtf(buffer.toString('ascii'))
+    return {
+      path: null,
+      name,
+      kind: 'rtf',
+      html: blocksToHtml(parsed.blocks),
+      text: parsed.text,
+      meta: { format: 'RTF', chars: parsed.text.length }
     }
   }
 
@@ -506,7 +907,7 @@ function safeFileName(value: string): string {
 function fileFromArgv(argv: string[]): string | null {
   for (const arg of argv.slice(1)) {
     if (arg.startsWith('-')) continue
-    if (!/\.(hwp|hwpx|html?|txt|md|markdown)$/i.test(arg)) continue
+    if (!/\.(hwp|hwpx|docx?|pub|gdoc|rtf|html?|txt|md|markdown)$/i.test(arg)) continue
     if (existsSync(arg)) return arg
   }
   return null
@@ -612,6 +1013,11 @@ function buildMenu(): void {
           accelerator: 'CmdOrCtrl+O',
           click: () => send({ type: 'open' })
         },
+        {
+          label: '구글독스 · 온라인 문서 URL로 열기…',
+          accelerator: 'CmdOrCtrl+Shift+O',
+          click: () => send({ type: 'open-url' })
+        },
         { type: 'separator' },
         {
           label: '저장',
@@ -619,18 +1025,23 @@ function buildMenu(): void {
           click: () => send({ type: 'save' })
         },
         {
-          label: '다른 이름으로 저장…',
+          label: 'HWPX 다른 이름으로 저장…',
           accelerator: 'CmdOrCtrl+Shift+S',
           click: () => send({ type: 'save-as' })
+        },
+        {
+          label: 'Word(DOCX)로 저장…',
+          click: () => send({ type: 'save-docx' })
         },
         { type: 'separator' },
         {
           label: '내보내기',
           submenu: [
+            { label: 'Word (DOCX)…', click: () => send({ type: 'export-docx' }) },
+            { label: 'PDF…', click: () => send({ type: 'export-pdf' }) },
             { label: 'HTML…', click: () => send({ type: 'export-html' }) },
-            { label: '텍스트…', click: () => send({ type: 'export-text' }) },
             { label: 'Markdown…', click: () => send({ type: 'export-markdown' }) },
-            { label: 'PDF…', click: () => send({ type: 'export-pdf' }) }
+            { label: '텍스트…', click: () => send({ type: 'export-text' }) }
           ]
         },
         { type: 'separator' },
@@ -750,18 +1161,18 @@ function buildMenu(): void {
       role: 'help',
       submenu: [
         {
-          label: '한맥 문서 정보',
+          label: '한맥워드 정보',
           click: () => app.showAboutPanel()
         },
         {
-          label: 'HWP/HWPX 안내',
+          label: '지원 문서 형식 안내',
           click: () => {
             void dialog.showMessageBox({
               type: 'info',
-              title: 'HWP/HWPX 안내',
-              message: 'HWP 및 HWPX 문서 지원 안내',
+              title: '한맥워드 문서 지원 안내',
+              message: 'HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 지원',
               detail:
-                '구형 .hwp(HWP 5.0/3.0)와 표준 .hwpx 문서를 서식·표와 함께 읽어들입니다. 편집 후 저장할 때는 원본 .hwp를 덮어쓰지 않고 표준 HWPX 형식으로 저장합니다.'
+                '한글(.hwp, .hwpx), Microsoft Word(.doc, .docx), Microsoft Publisher(.pub), Google Docs(.gdoc 및 공유 URL) 문서를 서식·표와 함께 읽고 편집할 수 있습니다. 편집 후에는 표준 HWPX 또는 DOCX, PDF, HTML, Markdown으로 저장할 수 있습니다.'
             })
           }
         }

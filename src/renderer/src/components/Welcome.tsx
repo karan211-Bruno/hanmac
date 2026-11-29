@@ -1,9 +1,10 @@
-import { Clock3, FilePlus2, FileText, FolderOpen, Sparkles } from 'lucide-react'
+import { Clock3, FilePlus2, FileText, FolderOpen, Globe, Sparkles } from 'lucide-react'
 
 interface Props {
   recent: string[]
   onNew: () => void
   onOpen: () => void
+  onOpenCloud: () => void
   onOpenRecent: (path: string) => void
   version: string
 }
@@ -24,26 +25,43 @@ function kindOf(path: string): string {
     ? 'HWPX'
     : extension === 'hwp'
       ? 'HWP'
-      : extension === 'md' || extension === 'markdown'
-        ? 'MD'
-        : extension === 'html' || extension === 'htm'
-          ? 'HTML'
-          : 'TXT'
+      : extension === 'docx'
+        ? 'DOCX'
+        : extension === 'doc'
+          ? 'DOC'
+          : extension === 'pub'
+            ? 'PUB'
+            : extension === 'gdoc'
+              ? 'GDOC'
+              : extension === 'rtf'
+                ? 'RTF'
+                : extension === 'md' || extension === 'markdown'
+                  ? 'MD'
+                  : extension === 'html' || extension === 'htm'
+                    ? 'HTML'
+                    : 'TXT'
 }
 
-export function Welcome({ recent, onNew, onOpen, onOpenRecent, version }: Props) {
+export function Welcome({
+  recent,
+  onNew,
+  onOpen,
+  onOpenCloud,
+  onOpenRecent,
+  version
+}: Props) {
   return (
     <div className="welcome">
       <div className="welcome-card">
         <div className="welcome-mark" aria-hidden="true">
           한
         </div>
-        <p className="welcome-eyebrow">HANMAC DOCUMENTS</p>
-        <h1>한맥 문서</h1>
+        <p className="welcome-eyebrow">HANMAC WORD</p>
+        <h1>한맥워드</h1>
         <p className="welcome-sub">
-          한글 문서를 열고, 쓰고, HWPX로 저장하세요.
+          HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 문서를 열고 편집하세요.
           <br />
-          AI 도우미가 요약·교정·번역을 도와줍니다.
+          표준 HWPX 및 Word(DOCX) 저장과 AI 요약·교정·번역을 지원합니다.
         </p>
 
         <div className="welcome-actions">
@@ -55,6 +73,10 @@ export function Welcome({ recent, onNew, onOpen, onOpenRecent, version }: Props)
             <FolderOpen size={17} />
             파일 열기
           </button>
+          <button type="button" className="secondary-button" onClick={onOpenCloud}>
+            <Globe size={17} />
+            구글독스 · 온라인 문서
+          </button>
         </div>
 
         <div className="welcome-recent">
@@ -64,8 +86,9 @@ export function Welcome({ recent, onNew, onOpen, onOpenRecent, version }: Props)
           </div>
           {recent.length === 0 ? (
             <p className="welcome-empty">
-              최근 문서가 없습니다. <strong>.hwp</strong> 또는 <strong>.hwpx</strong> 파일을
-              끌어다 놓아도 됩니다.
+              최근 문서가 없습니다. <strong>.hwp</strong>, <strong>.hwpx</strong>,{' '}
+              <strong>.docx</strong>, <strong>.doc</strong>, <strong>.pub</strong>,{' '}
+              <strong>.gdoc</strong> 파일을 끌어다 놓아도 됩니다.
             </p>
           ) : (
             <ul>
@@ -84,7 +107,7 @@ export function Welcome({ recent, onNew, onOpen, onOpenRecent, version }: Props)
         </div>
 
         <div className="welcome-footer">
-          <span>HWP · HWPX · HTML · TXT · Markdown</span>
+          <span>HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher</span>
           <span className="welcome-ai">
             <Sparkles size={12} /> Ollama / OpenAI 호환
           </span>

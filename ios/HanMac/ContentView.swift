@@ -37,7 +37,7 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
             }
 
         case "exportPdf":
-            let title = (body["title"] as? String) ?? "한맥 문서"
+            let title = (body["title"] as? String) ?? "한맥워드"
             let html = (body["html"] as? String) ?? ""
             DispatchQueue.main.async {
                 self.presentPrintOrPdf(title: title, bodyHtml: html)
@@ -126,7 +126,7 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
             completionHandler(true)
             return
         }
-        let alert = UIAlertController(title: "한맥 문서", message: message, preferredStyle: .alert)
+        let alert = UIAlertController(title: "한맥워드", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "취소", style: .cancel) { _ in completionHandler(false) })
         alert.addAction(UIAlertAction(title: "확인", style: .destructive) { _ in completionHandler(true) })
         presenter.present(alert, animated: true)
@@ -137,7 +137,7 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
             completionHandler()
             return
         }
-        let alert = UIAlertController(title: "한맥 문서", message: message, preferredStyle: .alert)
+        let alert = UIAlertController(title: "한맥워드", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "확인", style: .default) { _ in completionHandler() })
         presenter.present(alert, animated: true)
     }
