@@ -45,6 +45,10 @@ declare global {
         }
       }
     }
+    AndroidHanMac?: {
+      saveFile(filename: string, mimeType: string, base64: string): void
+      exportPdf(title: string, html: string): void
+    }
     __hanmacNativeOpenBase64?: (base64: string, name: string, path?: string) => void
     __hanmacNativeMenuAction?: (action: MenuAction) => void
   }
@@ -1547,6 +1551,10 @@ function base64ToArrayBuffer(base64: string): ArrayBuffer {
 }
 
 function triggerBrowserDownload(bytes: Uint8Array, filename: string, mime: string): void {
+  if (window.AndroidHanMac?.saveFile) {
+    window.AndroidHanMac.saveFile(filename, mime, uint8ToBase64(bytes))
+    return
+  }
   const nativeHandler = window.webkit?.messageHandlers?.hanmac
   if (nativeHandler) {
     nativeHandler.postMessage({
@@ -1729,6 +1737,10 @@ export function ensureHanMacBridge(): void {
         return { path: filename }
       }
       if (payload.kind === 'pdf') {
+        if (window.AndroidHanMac?.exportPdf) {
+          window.AndroidHanMac.exportPdf(safeTitle, payload.html ?? '')
+          return { path: `${safeTitle}.pdf` }
+        }
         const nativeHandler = window.webkit?.messageHandlers?.hanmac
         if (nativeHandler) {
           nativeHandler.postMessage({
