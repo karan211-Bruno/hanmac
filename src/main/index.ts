@@ -1427,6 +1427,12 @@ function buildMenu(): void {
       label: '보기',
       submenu: [
         {
+          label: '읽기 모드 (책처럼 보기)',
+          accelerator: 'CmdOrCtrl+Shift+R',
+          click: () => send({ type: 'toggle-reading' })
+        },
+        { type: 'separator' },
+        {
           label: '도구 막대 보기 / 가리기',
           click: () => send({ type: 'toggle-toolbar' })
         },

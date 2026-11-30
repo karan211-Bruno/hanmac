@@ -39,6 +39,7 @@ import { CloudDocDialog } from './components/CloudDocDialog'
 import { EditorContextMenu } from './components/EditorContextMenu'
 import { FuriganaDialog } from './components/FuriganaDialog'
 import { LinkDialog } from './components/LinkDialog'
+import { ReadingModeView } from './components/ReadingModeView'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StatusBar } from './components/StatusBar'
 import { Titlebar } from './components/Titlebar'
@@ -110,6 +111,7 @@ export default function App() {
   const [stats, setStats] = useState<Stats>({ pages: 1, chars: 0, words: 0 })
   const [hasSelection, setHasSelection] = useState(false)
   const [welcome, setWelcome] = useState(true)
+  const [readingMode, setReadingMode] = useState(false)
   const [toolbarOpen, setToolbarOpen] = useState(true)
   const [statusBarOpen, setStatusBarOpen] = useState(true)
   const [aiOpen, setAiOpen] = useState(true)
@@ -989,6 +991,10 @@ export default function App() {
       case 'zoom-reset':
         setZoom(1)
         break
+      case 'toggle-reading':
+        setWelcome(false)
+        setReadingMode((value) => !value)
+        break
       case 'toggle-toolbar':
         setToolbarOpen((value) => !value)
         break
@@ -1088,6 +1094,7 @@ export default function App() {
         dirty={dirty}
         path={docState.path}
         aiOpen={aiOpen}
+        readingMode={readingMode}
         zoom={zoom}
         onZoomChange={(next) => setZoom(clampZoom(next))}
         onMenuAction={(type) => handleMenuAction({ type })}
@@ -1098,11 +1105,15 @@ export default function App() {
         onSaveAsHwpx={() => void saveHwpx(true)}
         onSaveAsDocx={() => void saveDocx(true)}
         onExport={(kind) => void exportDocument(kind)}
+        onToggleReading={() => {
+          setWelcome(false)
+          setReadingMode((value) => !value)
+        }}
         onToggleAi={() => setAiOpen((value) => !value)}
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {editor && toolbarOpen && (
+      {editor && toolbarOpen && !readingMode && (
         <Toolbar
           editor={editor}
           aiOpen={aiOpen}
@@ -1113,36 +1124,46 @@ export default function App() {
       )}
 
       <div className="workspace">
-        <main className="canvas" ref={canvasRef}>
-          {welcome && (
-            <Welcome
-              recent={recent}
-              onNew={() => void newDocument()}
-              onOpen={() => void openDialog()}
-              onOpenCloud={() => setCloudOpen(true)}
-              onOpenRecent={(path) => void openPath(path)}
-              version={version}
-            />
-          )}
-
-          {!welcome && hwpNotice && (
-            <div className="notice">
-              <Info size={15} />
-              <span>{hwpNotice}</span>
-              <button type="button" onClick={() => setHwpNotice(null)} title="안내 닫기">
-                <X size={13} />
-              </button>
-            </div>
-          )}
-
-          <div
-            className="page"
-            style={{ zoom, display: welcome ? 'none' : undefined }}
+        {readingMode && !welcome ? (
+          <ReadingModeView
+            title={docState.name}
+            html={editor?.getHTML() ?? '<p></p>'}
+            zoom={zoom}
+            onExitReading={() => setReadingMode(false)}
             onContextMenu={onEditorContextMenu}
-          >
-            <EditorContent editor={editor} />
-          </div>
-        </main>
+          />
+        ) : (
+          <main className="canvas" ref={canvasRef}>
+            {welcome && (
+              <Welcome
+                recent={recent}
+                onNew={() => void newDocument()}
+                onOpen={() => void openDialog()}
+                onOpenCloud={() => setCloudOpen(true)}
+                onOpenRecent={(path) => void openPath(path)}
+                version={version}
+              />
+            )}
+
+            {!welcome && hwpNotice && (
+              <div className="notice">
+                <Info size={15} />
+                <span>{hwpNotice}</span>
+                <button type="button" onClick={() => setHwpNotice(null)} title="안내 닫기">
+                  <X size={13} />
+                </button>
+              </div>
+            )}
+
+            <div
+              className="page"
+              style={{ zoom, display: welcome ? 'none' : undefined }}
+              onContextMenu={onEditorContextMenu}
+            >
+              <EditorContent editor={editor} />
+            </div>
+          </main>
+        )}
 
         <AIPanel
           open={aiOpen}

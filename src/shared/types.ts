@@ -221,6 +221,7 @@ export type MenuActionType =
   | 'zoom-in'
   | 'zoom-out'
   | 'zoom-reset'
+  | 'toggle-reading'
   | 'toggle-toolbar'
   | 'toggle-statusbar'
   | 'toggle-ai'

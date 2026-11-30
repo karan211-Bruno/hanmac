@@ -32924,7 +32924,7 @@ function getDefaultExportFromCjs(x) {
 function requireUseSyncExternalStoreShim_production_min() {
 	if (hasRequiredUseSyncExternalStoreShim_production_min) return useSyncExternalStoreShim_production_min;
 	hasRequiredUseSyncExternalStoreShim_production_min = 1;
-	var e = import_react$12.default;
+	var e = import_react$13.default;
 	function h(a, b) {
 		return a === b && (0 !== a || 1 / a === 1 / b) || a !== a && b !== b;
 	}
@@ -33030,7 +33030,7 @@ function getInstance() {
 function requireWithSelector_production_min() {
 	if (hasRequiredWithSelector_production_min) return withSelector_production_min;
 	hasRequiredWithSelector_production_min = 1;
-	var h = import_react$12.default, n = shimExports;
+	var h = import_react$13.default, n = shimExports;
 	function p(a, b) {
 		return a === b && (0 !== a || 1 / a === 1 / b) || a !== a && b !== b;
 	}
@@ -33107,21 +33107,21 @@ function requireWithSelector_production_min() {
 */
 function useEditorState(options) {
 	var _a;
-	const [editorStateManager] = (0, import_react$12.useState)(() => new EditorStateManager(options.editor));
+	const [editorStateManager] = (0, import_react$13.useState)(() => new EditorStateManager(options.editor));
 	const selectedState = withSelectorExports.useSyncExternalStoreWithSelector(editorStateManager.subscribe, editorStateManager.getSnapshot, editorStateManager.getServerSnapshot, options.selector, (_a = options.equalityFn) !== null && _a !== void 0 ? _a : deepEqual);
 	useIsomorphicLayoutEffect(() => {
 		return editorStateManager.watch(options.editor);
 	}, [options.editor, editorStateManager]);
-	(0, import_react$12.useDebugValue)(selectedState);
+	(0, import_react$13.useDebugValue)(selectedState);
 	return selectedState;
 }
 function useEditor(options = {}, deps = []) {
-	const mostRecentOptions = (0, import_react$12.useRef)(options);
+	const mostRecentOptions = (0, import_react$13.useRef)(options);
 	mostRecentOptions.current = options;
-	const [instanceManager] = (0, import_react$12.useState)(() => new EditorInstanceManager(mostRecentOptions));
+	const [instanceManager] = (0, import_react$13.useState)(() => new EditorInstanceManager(mostRecentOptions));
 	const editor = shimExports.useSyncExternalStore(instanceManager.subscribe, instanceManager.getEditor, instanceManager.getServerSnapshot);
-	(0, import_react$12.useDebugValue)(editor);
-	(0, import_react$12.useEffect)(instanceManager.onRender(deps));
+	(0, import_react$13.useDebugValue)(editor);
+	(0, import_react$13.useEffect)(instanceManager.onRender(deps));
 	useEditorState({
 		editor,
 		selector: ({ transactionNumber }) => {
@@ -33132,9 +33132,9 @@ function useEditor(options = {}, deps = []) {
 	});
 	return editor;
 }
-var import_react$12, import_react_dom, shim, useSyncExternalStoreShim_production_min, hasRequiredUseSyncExternalStoreShim_production_min, shimExports, mergeRefs, Portals, PureEditorContent, EditorContentWithKey, EditorContent, deepEqual, withSelector, withSelector_production_min, hasRequiredWithSelector_production_min, withSelectorExports, useIsomorphicLayoutEffect, EditorStateManager, isDev, isSSR, isNext, EditorInstanceManager, EditorContext, ReactNodeViewContext, useReactNodeView;
+var import_react$13, import_react_dom, shim, useSyncExternalStoreShim_production_min, hasRequiredUseSyncExternalStoreShim_production_min, shimExports, mergeRefs, Portals, PureEditorContent, EditorContentWithKey, EditorContent, deepEqual, withSelector, withSelector_production_min, hasRequiredWithSelector_production_min, withSelectorExports, useIsomorphicLayoutEffect, EditorStateManager, isDev, isSSR, isNext, EditorInstanceManager, EditorContext, ReactNodeViewContext, useReactNodeView;
 var init_dist$26 = __esmMin((() => {
-	import_react$12 = /* @__PURE__ */ __toESM(require_react(), 1);
+	import_react$13 = /* @__PURE__ */ __toESM(require_react(), 1);
 	import_react_dom = /* @__PURE__ */ __toESM(require_react_dom(), 1);
 	init_dist$42();
 	init_dist$42();
@@ -33152,13 +33152,13 @@ var init_dist$26 = __esmMin((() => {
 	};
 	Portals = ({ contentComponent }) => {
 		const renderers = shimExports.useSyncExternalStore(contentComponent.subscribe, contentComponent.getSnapshot, contentComponent.getServerSnapshot);
-		return import_react$12.createElement(import_react$12.Fragment, null, Object.values(renderers));
+		return import_react$13.createElement(import_react$13.Fragment, null, Object.values(renderers));
 	};
-	PureEditorContent = class extends import_react$12.Component {
+	PureEditorContent = class extends import_react$13.Component {
 		constructor(props) {
 			var _a;
 			super(props);
-			this.editorContentRef = import_react$12.createRef();
+			this.editorContentRef = import_react$13.createRef();
 			this.initialized = false;
 			this.state = { hasContentComponentInitialized: Boolean((_a = props.editor) === null || _a === void 0 ? void 0 : _a.contentComponent) };
 		}
@@ -33201,23 +33201,23 @@ var init_dist$26 = __esmMin((() => {
 		}
 		render() {
 			const { editor, innerRef, ...rest } = this.props;
-			return import_react$12.createElement(import_react$12.Fragment, null, import_react$12.createElement("div", {
+			return import_react$13.createElement(import_react$13.Fragment, null, import_react$13.createElement("div", {
 				ref: mergeRefs(innerRef, this.editorContentRef),
 				...rest
-			}), (editor === null || editor === void 0 ? void 0 : editor.contentComponent) && import_react$12.createElement(Portals, { contentComponent: editor.contentComponent }));
+			}), (editor === null || editor === void 0 ? void 0 : editor.contentComponent) && import_react$13.createElement(Portals, { contentComponent: editor.contentComponent }));
 		}
 	};
-	EditorContentWithKey = (0, import_react$12.forwardRef)((props, ref) => {
-		const key = import_react$12.useMemo(() => {
+	EditorContentWithKey = (0, import_react$13.forwardRef)((props, ref) => {
+		const key = import_react$13.useMemo(() => {
 			return Math.floor(Math.random() * 4294967295).toString();
 		}, [props.editor]);
-		return import_react$12.createElement(PureEditorContent, {
+		return import_react$13.createElement(PureEditorContent, {
 			key,
 			innerRef: ref,
 			...props
 		});
 	});
-	EditorContent = import_react$12.memo(EditorContentWithKey);
+	EditorContent = import_react$13.memo(EditorContentWithKey);
 	deepEqual = /*@__PURE__*/ getDefaultExportFromCjs(function equal(a, b) {
 		if (a === b) return true;
 		if (a && b && typeof a == "object" && typeof b == "object") {
@@ -33266,7 +33266,7 @@ var init_dist$26 = __esmMin((() => {
 	withSelector_production_min = {};
 	withSelector.exports = requireWithSelector_production_min();
 	withSelectorExports = withSelector.exports;
-	useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react$12.useLayoutEffect : import_react$12.useEffect;
+	useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react$13.useLayoutEffect : import_react$13.useEffect;
 	EditorStateManager = class {
 		constructor(initialEditor) {
 			this.transactionNumber = 0;
@@ -33544,14 +33544,14 @@ var init_dist$26 = __esmMin((() => {
 			}, 1);
 		}
 	};
-	EditorContext = (0, import_react$12.createContext)({ editor: null });
+	EditorContext = (0, import_react$13.createContext)({ editor: null });
 	EditorContext.Consumer;
-	ReactNodeViewContext = (0, import_react$12.createContext)({ onDragStart: void 0 });
-	useReactNodeView = () => (0, import_react$12.useContext)(ReactNodeViewContext);
-	import_react$12.forwardRef((props, ref) => {
+	ReactNodeViewContext = (0, import_react$13.createContext)({ onDragStart: void 0 });
+	useReactNodeView = () => (0, import_react$13.useContext)(ReactNodeViewContext);
+	import_react$13.forwardRef((props, ref) => {
 		const { onDragStart } = useReactNodeView();
 		const Tag = props.as || "div";
-		return import_react$12.createElement(Tag, {
+		return import_react$13.createElement(Tag, {
 			...props,
 			ref,
 			"data-node-view-wrapper": "",
@@ -38083,11 +38083,11 @@ var init_hasA11yProp = __esmMin((() => {
 	};
 }));
 // node_modules/lucide-react/dist/esm/context.mjs
-var import_react$11, LucideContext, useLucideContext;
+var import_react$12, LucideContext, useLucideContext;
 var init_context = __esmMin((() => {
-	import_react$11 = /* @__PURE__ */ __toESM(require_react(), 1);
-	LucideContext = (0, import_react$11.createContext)({});
-	useLucideContext = () => (0, import_react$11.useContext)(LucideContext);
+	import_react$12 = /* @__PURE__ */ __toESM(require_react(), 1);
+	LucideContext = (0, import_react$12.createContext)({});
+	useLucideContext = () => (0, import_react$12.useContext)(LucideContext);
 }));
 /**
 * @license lucide-react v1.61.0 - ISC
@@ -38096,14 +38096,14 @@ var init_context = __esmMin((() => {
 * See the LICENSE file in the root directory of this source tree.
 */
 // node_modules/lucide-react/dist/esm/Icon.mjs
-var import_react$10, Icon;
+var import_react$11, Icon;
 var init_Icon = __esmMin((() => {
-	import_react$10 = /* @__PURE__ */ __toESM(require_react(), 1);
+	import_react$11 = /* @__PURE__ */ __toESM(require_react(), 1);
 	init_mergeClasses();
 	init_buildLucideIconForReact();
 	init_hasA11yProp();
 	init_context();
-	Icon = (0, import_react$10.forwardRef)(({ color, size, width, height, strokeWidth, absoluteStrokeWidth, nonScalingStroke, className = "", children, iconNode = [], icon = {
+	Icon = (0, import_react$11.forwardRef)(({ color, size, width, height, strokeWidth, absoluteStrokeWidth, nonScalingStroke, className = "", children, iconNode = [], icon = {
 		node: iconNode,
 		aliases: [],
 		size: 24
@@ -38127,10 +38127,10 @@ var init_Icon = __esmMin((() => {
 			hasA11yProp: hasAccessibleProp,
 			attributes: rest
 		});
-		return (0, import_react$10.createElement)(name, {
+		return (0, import_react$11.createElement)(name, {
 			ref,
 			...svgAttributes
-		}, [...builtIconNode.map(([tag, attrs]) => (0, import_react$10.createElement)(tag, attrs)), ...Array.isArray(children) ? children : [children]]);
+		}, [...builtIconNode.map(([tag, attrs]) => (0, import_react$11.createElement)(tag, attrs)), ...Array.isArray(children) ? children : [children]]);
 	});
 }));
 // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
@@ -38142,7 +38142,7 @@ var init_Icon = __esmMin((() => {
 */
 function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
-	const Component = (0, import_react$9.forwardRef)(({ className, ...props }, ref) => (0, import_react$9.createElement)(Icon, {
+	const Component = (0, import_react$10.forwardRef)(({ className, ...props }, ref) => (0, import_react$10.createElement)(Icon, {
 		ref,
 		icon: iconData,
 		className,
@@ -38151,18 +38151,18 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	if (iconData.name) Component.displayName = toPascalCase(iconData.name);
 	return Component;
 }
-var import_react$9;
+var import_react$10;
 var init_createLucideIcon = __esmMin((() => {
-	import_react$9 = /* @__PURE__ */ __toESM(require_react(), 1);
+	import_react$10 = /* @__PURE__ */ __toESM(require_react(), 1);
 	init_toLucideIconData();
 	init_toPascalCase();
 	init_Icon();
 }));
 // node_modules/lucide-react/dist/esm/icons/bold.mjs
-var __iconData$58, Bold;
+var __iconData$67, Bold;
 var init_bold = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$58 = {
+	__iconData$67 = {
 		name: "bold",
 		size: 24,
 		node: [["path", {
@@ -38176,14 +38176,38 @@ var init_bold = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$58.node;
-	Bold = createLucideIcon(__iconData$58);
+	__iconData$67.node;
+	Bold = createLucideIcon(__iconData$67);
+}));
+// node_modules/lucide-react/dist/esm/icons/book-open.mjs
+var __iconData$66, BookOpen;
+var init_book_open = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$66 = {
+		name: "book-open",
+		size: 24,
+		node: [["path", {
+			d: "M12 5v16",
+			key: "1f6ucr"
+		}], ["path", {
+			d: "M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z",
+			key: "1fyvmf"
+		}]]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$66.node;
+	BookOpen = createLucideIcon(__iconData$66);
 }));
 // node_modules/lucide-react/dist/esm/icons/briefcase.mjs
-var __iconData$57, Briefcase;
+var __iconData$65, Briefcase;
 var init_briefcase = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$57 = {
+	__iconData$65 = {
 		name: "briefcase",
 		size: 24,
 		node: [["path", {
@@ -38204,14 +38228,14 @@ var init_briefcase = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$57.node;
-	Briefcase = createLucideIcon(__iconData$57);
+	__iconData$65.node;
+	Briefcase = createLucideIcon(__iconData$65);
 }));
 // node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData$56, Check;
+var __iconData$64, Check;
 var init_check = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$56 = {
+	__iconData$64 = {
 		name: "check",
 		size: 24,
 		node: [["path", {
@@ -38225,14 +38249,56 @@ var init_check = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$56.node;
-	Check = createLucideIcon(__iconData$56);
+	__iconData$64.node;
+	Check = createLucideIcon(__iconData$64);
+}));
+// node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
+var __iconData$63, ChevronLeft;
+var init_chevron_left = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$63 = {
+		name: "chevron-left",
+		size: 24,
+		node: [["path", {
+			d: "m15 18-6-6 6-6",
+			key: "1wnfg3"
+		}]]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$63.node;
+	ChevronLeft = createLucideIcon(__iconData$63);
+}));
+// node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
+var __iconData$62, ChevronRight;
+var init_chevron_right = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$62 = {
+		name: "chevron-right",
+		size: 24,
+		node: [["path", {
+			d: "m9 18 6-6-6-6",
+			key: "mthhwq"
+		}]]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$62.node;
+	ChevronRight = createLucideIcon(__iconData$62);
 }));
 // node_modules/lucide-react/dist/esm/icons/circle-alert.mjs
-var __iconData$55, CircleAlert;
+var __iconData$61, CircleAlert;
 var init_circle_alert = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$55 = {
+	__iconData$61 = {
 		name: "circle-alert",
 		size: 24,
 		node: [
@@ -38265,14 +38331,14 @@ var init_circle_alert = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$55.node;
-	CircleAlert = createLucideIcon(__iconData$55);
+	__iconData$61.node;
+	CircleAlert = createLucideIcon(__iconData$61);
 }));
 // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
-var __iconData$54, ClipboardPaste;
+var __iconData$60, ClipboardPaste;
 var init_clipboard_paste = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$54 = {
+	__iconData$60 = {
 		name: "clipboard-paste",
 		size: 24,
 		node: [
@@ -38308,14 +38374,14 @@ var init_clipboard_paste = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$54.node;
-	ClipboardPaste = createLucideIcon(__iconData$54);
+	__iconData$60.node;
+	ClipboardPaste = createLucideIcon(__iconData$60);
 }));
 // node_modules/lucide-react/dist/esm/icons/clock-3.mjs
-var __iconData$53, Clock3;
+var __iconData$59, Clock3;
 var init_clock_3 = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$53 = {
+	__iconData$59 = {
 		name: "clock-3",
 		size: 24,
 		node: [["circle", {
@@ -38334,14 +38400,43 @@ var init_clock_3 = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$53.node;
-	Clock3 = createLucideIcon(__iconData$53);
+	__iconData$59.node;
+	Clock3 = createLucideIcon(__iconData$59);
+}));
+// node_modules/lucide-react/dist/esm/icons/columns-2.mjs
+var __iconData$58, Columns2;
+var init_columns_2 = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$58 = {
+		name: "columns-2",
+		size: 24,
+		node: [["rect", {
+			width: "18",
+			height: "18",
+			x: "3",
+			y: "3",
+			rx: "2",
+			key: "afitv7"
+		}], ["path", {
+			d: "M12 3v18",
+			key: "108xh3"
+		}]],
+		aliases: ["columns"]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$58.node;
+	Columns2 = createLucideIcon(__iconData$58);
 }));
 // node_modules/lucide-react/dist/esm/icons/columns-3.mjs
-var __iconData$52, Columns3;
+var __iconData$57, Columns3;
 var init_columns_3 = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$52 = {
+	__iconData$57 = {
 		name: "columns-3",
 		size: 24,
 		node: [
@@ -38370,14 +38465,14 @@ var init_columns_3 = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$52.node;
-	Columns3 = createLucideIcon(__iconData$52);
+	__iconData$57.node;
+	Columns3 = createLucideIcon(__iconData$57);
 }));
 // node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData$51, Copy;
+var __iconData$56, Copy;
 var init_copy = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$51 = {
+	__iconData$56 = {
 		name: "copy",
 		size: 24,
 		node: [["rect", {
@@ -38399,14 +38494,14 @@ var init_copy = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$51.node;
-	Copy = createLucideIcon(__iconData$51);
+	__iconData$56.node;
+	Copy = createLucideIcon(__iconData$56);
 }));
 // node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData$50, Download;
+var __iconData$55, Download;
 var init_download = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$50 = {
+	__iconData$55 = {
 		name: "download",
 		size: 24,
 		node: [
@@ -38430,14 +38525,14 @@ var init_download = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$50.node;
-	Download = createLucideIcon(__iconData$50);
+	__iconData$55.node;
+	Download = createLucideIcon(__iconData$55);
 }));
 // node_modules/lucide-react/dist/esm/icons/eraser.mjs
-var __iconData$49, Eraser;
+var __iconData$54, Eraser;
 var init_eraser = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$49 = {
+	__iconData$54 = {
 		name: "eraser",
 		size: 24,
 		node: [["path", {
@@ -38454,14 +38549,14 @@ var init_eraser = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$49.node;
-	Eraser = createLucideIcon(__iconData$49);
+	__iconData$54.node;
+	Eraser = createLucideIcon(__iconData$54);
 }));
 // node_modules/lucide-react/dist/esm/icons/file-code-corner.mjs
-var __iconData$48, FileCodeCorner;
+var __iconData$53, FileCodeCorner;
 var init_file_code_corner = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$48 = {
+	__iconData$53 = {
 		name: "file-code-corner",
 		size: 24,
 		node: [
@@ -38490,14 +38585,14 @@ var init_file_code_corner = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$48.node;
-	FileCodeCorner = createLucideIcon(__iconData$48);
+	__iconData$53.node;
+	FileCodeCorner = createLucideIcon(__iconData$53);
 }));
 // node_modules/lucide-react/dist/esm/icons/file-down.mjs
-var __iconData$47, FileDown;
+var __iconData$52, FileDown;
 var init_file_down = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$47 = {
+	__iconData$52 = {
 		name: "file-down",
 		size: 24,
 		node: [
@@ -38525,14 +38620,14 @@ var init_file_down = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$47.node;
-	FileDown = createLucideIcon(__iconData$47);
+	__iconData$52.node;
+	FileDown = createLucideIcon(__iconData$52);
 }));
 // node_modules/lucide-react/dist/esm/icons/file-plus-corner.mjs
-var __iconData$46, FilePlusCorner;
+var __iconData$51, FilePlusCorner;
 var init_file_plus_corner = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$46 = {
+	__iconData$51 = {
 		name: "file-plus-corner",
 		size: 24,
 		node: [
@@ -38561,14 +38656,14 @@ var init_file_plus_corner = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$46.node;
-	FilePlusCorner = createLucideIcon(__iconData$46);
+	__iconData$51.node;
+	FilePlusCorner = createLucideIcon(__iconData$51);
 }));
 // node_modules/lucide-react/dist/esm/icons/file-spreadsheet.mjs
-var __iconData$45, FileSpreadsheet;
+var __iconData$50, FileSpreadsheet;
 var init_file_spreadsheet = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$45 = {
+	__iconData$50 = {
 		name: "file-spreadsheet",
 		size: 24,
 		node: [
@@ -38604,14 +38699,14 @@ var init_file_spreadsheet = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$45.node;
-	FileSpreadsheet = createLucideIcon(__iconData$45);
+	__iconData$50.node;
+	FileSpreadsheet = createLucideIcon(__iconData$50);
 }));
 // node_modules/lucide-react/dist/esm/icons/file-text.mjs
-var __iconData$44, FileText;
+var __iconData$49, FileText;
 var init_file_text = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$44 = {
+	__iconData$49 = {
 		name: "file-text",
 		size: 24,
 		node: [
@@ -38643,14 +38738,14 @@ var init_file_text = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$44.node;
-	FileText = createLucideIcon(__iconData$44);
+	__iconData$49.node;
+	FileText = createLucideIcon(__iconData$49);
 }));
 // node_modules/lucide-react/dist/esm/icons/file-type-corner.mjs
-var __iconData$43, FileTypeCorner;
+var __iconData$48, FileTypeCorner;
 var init_file_type_corner = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$43 = {
+	__iconData$48 = {
 		name: "file-type-corner",
 		size: 24,
 		node: [
@@ -38683,14 +38778,14 @@ var init_file_type_corner = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$43.node;
-	FileTypeCorner = createLucideIcon(__iconData$43);
+	__iconData$48.node;
+	FileTypeCorner = createLucideIcon(__iconData$48);
 }));
 // node_modules/lucide-react/dist/esm/icons/folder-open.mjs
-var __iconData$42, FolderOpen;
+var __iconData$47, FolderOpen;
 var init_folder_open = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$42 = {
+	__iconData$47 = {
 		name: "folder-open",
 		size: 24,
 		node: [["path", {
@@ -38704,14 +38799,14 @@ var init_folder_open = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$42.node;
-	FolderOpen = createLucideIcon(__iconData$42);
+	__iconData$47.node;
+	FolderOpen = createLucideIcon(__iconData$47);
 }));
 // node_modules/lucide-react/dist/esm/icons/globe.mjs
-var __iconData$41, Globe;
+var __iconData$46, Globe;
 var init_globe = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$41 = {
+	__iconData$46 = {
 		name: "globe",
 		size: 24,
 		node: [
@@ -38737,14 +38832,14 @@ var init_globe = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$41.node;
-	Globe = createLucideIcon(__iconData$41);
+	__iconData$46.node;
+	Globe = createLucideIcon(__iconData$46);
 }));
 // node_modules/lucide-react/dist/esm/icons/highlighter.mjs
-var __iconData$40, Highlighter;
+var __iconData$45, Highlighter;
 var init_highlighter = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$40 = {
+	__iconData$45 = {
 		name: "highlighter",
 		size: 24,
 		node: [["path", {
@@ -38761,14 +38856,14 @@ var init_highlighter = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$40.node;
-	Highlighter = createLucideIcon(__iconData$40);
+	__iconData$45.node;
+	Highlighter = createLucideIcon(__iconData$45);
 }));
 // node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData$39, Info;
+var __iconData$44, Info;
 var init_info = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$39 = {
+	__iconData$44 = {
 		name: "info",
 		size: 24,
 		node: [
@@ -38794,14 +38889,14 @@ var init_info = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$39.node;
-	Info = createLucideIcon(__iconData$39);
+	__iconData$44.node;
+	Info = createLucideIcon(__iconData$44);
 }));
 // node_modules/lucide-react/dist/esm/icons/italic.mjs
-var __iconData$38, Italic;
+var __iconData$43, Italic;
 var init_italic = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$38 = {
+	__iconData$43 = {
 		name: "italic",
 		size: 24,
 		node: [
@@ -38834,14 +38929,14 @@ var init_italic = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$38.node;
-	Italic = createLucideIcon(__iconData$38);
+	__iconData$43.node;
+	Italic = createLucideIcon(__iconData$43);
 }));
 // node_modules/lucide-react/dist/esm/icons/languages.mjs
-var __iconData$37, Languages;
+var __iconData$42, Languages;
 var init_languages = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$37 = {
+	__iconData$42 = {
 		name: "languages",
 		size: 24,
 		node: [
@@ -38877,14 +38972,14 @@ var init_languages = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$37.node;
-	Languages = createLucideIcon(__iconData$37);
+	__iconData$42.node;
+	Languages = createLucideIcon(__iconData$42);
 }));
 // node_modules/lucide-react/dist/esm/icons/link-2.mjs
-var __iconData$36, Link2;
+var __iconData$41, Link2;
 var init_link_2 = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$36 = {
+	__iconData$41 = {
 		name: "link-2",
 		size: 24,
 		node: [
@@ -38911,14 +39006,14 @@ var init_link_2 = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$36.node;
-	Link2 = createLucideIcon(__iconData$36);
+	__iconData$41.node;
+	Link2 = createLucideIcon(__iconData$41);
 }));
 // node_modules/lucide-react/dist/esm/icons/list-indent-decrease.mjs
-var __iconData$35, ListIndentDecrease;
+var __iconData$40, ListIndentDecrease;
 var init_list_indent_decrease = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$35 = {
+	__iconData$40 = {
 		name: "list-indent-decrease",
 		size: 24,
 		node: [
@@ -38947,14 +39042,14 @@ var init_list_indent_decrease = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$35.node;
-	ListIndentDecrease = createLucideIcon(__iconData$35);
+	__iconData$40.node;
+	ListIndentDecrease = createLucideIcon(__iconData$40);
 }));
 // node_modules/lucide-react/dist/esm/icons/list-indent-increase.mjs
-var __iconData$34, ListIndentIncrease;
+var __iconData$39, ListIndentIncrease;
 var init_list_indent_increase = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$34 = {
+	__iconData$39 = {
 		name: "list-indent-increase",
 		size: 24,
 		node: [
@@ -38983,14 +39078,14 @@ var init_list_indent_increase = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$34.node;
-	ListIndentIncrease = createLucideIcon(__iconData$34);
+	__iconData$39.node;
+	ListIndentIncrease = createLucideIcon(__iconData$39);
 }));
 // node_modules/lucide-react/dist/esm/icons/list-ordered.mjs
-var __iconData$33, ListOrdered;
+var __iconData$38, ListOrdered;
 var init_list_ordered = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$33 = {
+	__iconData$38 = {
 		name: "list-ordered",
 		size: 24,
 		node: [
@@ -39026,14 +39121,14 @@ var init_list_ordered = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$33.node;
-	ListOrdered = createLucideIcon(__iconData$33);
+	__iconData$38.node;
+	ListOrdered = createLucideIcon(__iconData$38);
 }));
 // node_modules/lucide-react/dist/esm/icons/list.mjs
-var __iconData$32, List;
+var __iconData$37, List;
 var init_list = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$32 = {
+	__iconData$37 = {
 		name: "list",
 		size: 24,
 		node: [
@@ -39069,14 +39164,14 @@ var init_list = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$32.node;
-	List = createLucideIcon(__iconData$32);
+	__iconData$37.node;
+	List = createLucideIcon(__iconData$37);
 }));
 // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
-var __iconData$31, LoaderCircle;
+var __iconData$36, LoaderCircle;
 var init_loader_circle = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$31 = {
+	__iconData$36 = {
 		name: "loader-circle",
 		size: 24,
 		node: [["path", {
@@ -39091,14 +39186,14 @@ var init_loader_circle = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$31.node;
-	LoaderCircle = createLucideIcon(__iconData$31);
+	__iconData$36.node;
+	LoaderCircle = createLucideIcon(__iconData$36);
 }));
 // node_modules/lucide-react/dist/esm/icons/merge.mjs
-var __iconData$30, Merge;
+var __iconData$35, Merge;
 var init_merge = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$30 = {
+	__iconData$35 = {
 		name: "merge",
 		size: 24,
 		node: [
@@ -39122,14 +39217,14 @@ var init_merge = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$30.node;
-	Merge = createLucideIcon(__iconData$30);
+	__iconData$35.node;
+	Merge = createLucideIcon(__iconData$35);
 }));
 // node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData$29, Minus;
+var __iconData$34, Minus;
 var init_minus = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$29 = {
+	__iconData$34 = {
 		name: "minus",
 		size: 24,
 		node: [["path", {
@@ -39143,14 +39238,35 @@ var init_minus = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$29.node;
-	Minus = createLucideIcon(__iconData$29);
+	__iconData$34.node;
+	Minus = createLucideIcon(__iconData$34);
+}));
+// node_modules/lucide-react/dist/esm/icons/moon.mjs
+var __iconData$33, Moon;
+var init_moon = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$33 = {
+		name: "moon",
+		size: 24,
+		node: [["path", {
+			d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+			key: "kfwtm"
+		}]]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$33.node;
+	Moon = createLucideIcon(__iconData$33);
 }));
 // node_modules/lucide-react/dist/esm/icons/palette.mjs
-var __iconData$28, Palette;
+var __iconData$32, Palette;
 var init_palette = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$28 = {
+	__iconData$32 = {
 		name: "palette",
 		size: 24,
 		node: [
@@ -39194,14 +39310,14 @@ var init_palette = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$28.node;
-	Palette = createLucideIcon(__iconData$28);
+	__iconData$32.node;
+	Palette = createLucideIcon(__iconData$32);
 }));
 // node_modules/lucide-react/dist/esm/icons/pen-line.mjs
-var __iconData$27, PenLine;
+var __iconData$31, PenLine;
 var init_pen_line = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$27 = {
+	__iconData$31 = {
 		name: "pen-line",
 		size: 24,
 		node: [["path", {
@@ -39219,14 +39335,14 @@ var init_pen_line = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$27.node;
-	PenLine = createLucideIcon(__iconData$27);
+	__iconData$31.node;
+	PenLine = createLucideIcon(__iconData$31);
 }));
 // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-var __iconData$26, Pencil;
+var __iconData$30, Pencil;
 var init_pencil = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$26 = {
+	__iconData$30 = {
 		name: "pencil",
 		size: 24,
 		node: [["path", {
@@ -39243,14 +39359,14 @@ var init_pencil = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$26.node;
-	Pencil = createLucideIcon(__iconData$26);
+	__iconData$30.node;
+	Pencil = createLucideIcon(__iconData$30);
 }));
 // node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData$25, Plus;
+var __iconData$29, Plus;
 var init_plus = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$25 = {
+	__iconData$29 = {
 		name: "plus",
 		size: 24,
 		node: [["path", {
@@ -39267,14 +39383,14 @@ var init_plus = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$25.node;
-	Plus = createLucideIcon(__iconData$25);
+	__iconData$29.node;
+	Plus = createLucideIcon(__iconData$29);
 }));
 // node_modules/lucide-react/dist/esm/icons/printer.mjs
-var __iconData$24, Printer;
+var __iconData$28, Printer;
 var init_printer = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$24 = {
+	__iconData$28 = {
 		name: "printer",
 		size: 24,
 		node: [
@@ -39302,14 +39418,14 @@ var init_printer = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$24.node;
-	Printer = createLucideIcon(__iconData$24);
+	__iconData$28.node;
+	Printer = createLucideIcon(__iconData$28);
 }));
 // node_modules/lucide-react/dist/esm/icons/quote.mjs
-var __iconData$23, Quote;
+var __iconData$27, Quote;
 var init_quote = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$23 = {
+	__iconData$27 = {
 		name: "quote",
 		size: 24,
 		node: [["path", {
@@ -39326,14 +39442,14 @@ var init_quote = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$23.node;
-	Quote = createLucideIcon(__iconData$23);
+	__iconData$27.node;
+	Quote = createLucideIcon(__iconData$27);
 }));
 // node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData$22, Redo2;
+var __iconData$26, Redo2;
 var init_redo_2 = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$22 = {
+	__iconData$26 = {
 		name: "redo-2",
 		size: 24,
 		node: [["path", {
@@ -39350,14 +39466,14 @@ var init_redo_2 = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$22.node;
-	Redo2 = createLucideIcon(__iconData$22);
+	__iconData$26.node;
+	Redo2 = createLucideIcon(__iconData$26);
 }));
 // node_modules/lucide-react/dist/esm/icons/replace.mjs
-var __iconData$21, Replace;
+var __iconData$25, Replace;
 var init_replace = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$21 = {
+	__iconData$25 = {
 		name: "replace",
 		size: 24,
 		node: [
@@ -39401,14 +39517,38 @@ var init_replace = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$21.node;
-	Replace = createLucideIcon(__iconData$21);
+	__iconData$25.node;
+	Replace = createLucideIcon(__iconData$25);
+}));
+// node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
+var __iconData$24, RotateCcw;
+var init_rotate_ccw = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$24 = {
+		name: "rotate-ccw",
+		size: 24,
+		node: [["path", {
+			d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+			key: "1357e3"
+		}], ["path", {
+			d: "M3 3v5h5",
+			key: "1xhq8a"
+		}]]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$24.node;
+	RotateCcw = createLucideIcon(__iconData$24);
 }));
 // node_modules/lucide-react/dist/esm/icons/rows-3.mjs
-var __iconData$20, Rows3;
+var __iconData$23, Rows3;
 var init_rows_3 = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$20 = {
+	__iconData$23 = {
 		name: "rows-3",
 		size: 24,
 		node: [
@@ -39437,14 +39577,14 @@ var init_rows_3 = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$20.node;
-	Rows3 = createLucideIcon(__iconData$20);
+	__iconData$23.node;
+	Rows3 = createLucideIcon(__iconData$23);
 }));
 // node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData$19, Save;
+var __iconData$22, Save;
 var init_save = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$19 = {
+	__iconData$22 = {
 		name: "save",
 		size: 24,
 		node: [
@@ -39468,14 +39608,14 @@ var init_save = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$19.node;
-	Save = createLucideIcon(__iconData$19);
+	__iconData$22.node;
+	Save = createLucideIcon(__iconData$22);
 }));
 // node_modules/lucide-react/dist/esm/icons/scissors.mjs
-var __iconData$18, Scissors;
+var __iconData$21, Scissors;
 var init_scissors = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$18 = {
+	__iconData$21 = {
 		name: "scissors",
 		size: 24,
 		node: [
@@ -39511,14 +39651,49 @@ var init_scissors = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$18.node;
-	Scissors = createLucideIcon(__iconData$18);
+	__iconData$21.node;
+	Scissors = createLucideIcon(__iconData$21);
+}));
+// node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
+var __iconData$20, ScrollText;
+var init_scroll_text = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$20 = {
+		name: "scroll-text",
+		size: 24,
+		node: [
+			["path", {
+				d: "M15 12h-5",
+				key: "r7krc0"
+			}],
+			["path", {
+				d: "M15 8h-5",
+				key: "1khuty"
+			}],
+			["path", {
+				d: "M19 17V5a2 2 0 0 0-2-2H4",
+				key: "zz82l3"
+			}],
+			["path", {
+				d: "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3",
+				key: "1ph1d7"
+			}]
+		]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$20.node;
+	ScrollText = createLucideIcon(__iconData$20);
 }));
 // node_modules/lucide-react/dist/esm/icons/send.mjs
-var __iconData$17, Send;
+var __iconData$19, Send;
 var init_send = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$17 = {
+	__iconData$19 = {
 		name: "send",
 		size: 24,
 		node: [["path", {
@@ -39535,14 +39710,14 @@ var init_send = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$17.node;
-	Send = createLucideIcon(__iconData$17);
+	__iconData$19.node;
+	Send = createLucideIcon(__iconData$19);
 }));
 // node_modules/lucide-react/dist/esm/icons/settings.mjs
-var __iconData$16, Settings;
+var __iconData$18, Settings;
 var init_settings = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$16 = {
+	__iconData$18 = {
 		name: "settings",
 		size: 24,
 		node: [["path", {
@@ -39561,14 +39736,69 @@ var init_settings = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$16.node;
-	Settings = createLucideIcon(__iconData$16);
+	__iconData$18.node;
+	Settings = createLucideIcon(__iconData$18);
+}));
+// node_modules/lucide-react/dist/esm/icons/sliders-horizontal.mjs
+var __iconData$17, SlidersHorizontal;
+var init_sliders_horizontal = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$17 = {
+		name: "sliders-horizontal",
+		size: 24,
+		node: [
+			["path", {
+				d: "M10 5H3",
+				key: "1qgfaw"
+			}],
+			["path", {
+				d: "M12 19H3",
+				key: "yhmn1j"
+			}],
+			["path", {
+				d: "M14 3v4",
+				key: "1sua03"
+			}],
+			["path", {
+				d: "M16 17v4",
+				key: "1q0r14"
+			}],
+			["path", {
+				d: "M21 12h-9",
+				key: "1o4lsq"
+			}],
+			["path", {
+				d: "M21 19h-5",
+				key: "1rlt1p"
+			}],
+			["path", {
+				d: "M21 5h-7",
+				key: "1oszz2"
+			}],
+			["path", {
+				d: "M8 10v4",
+				key: "tgpxqk"
+			}],
+			["path", {
+				d: "M8 12H3",
+				key: "a7s4jb"
+			}]
+		]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$17.node;
+	SlidersHorizontal = createLucideIcon(__iconData$17);
 }));
 // node_modules/lucide-react/dist/esm/icons/sparkles.mjs
-var __iconData$15, Sparkles;
+var __iconData$16, Sparkles;
 var init_sparkles = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$15 = {
+	__iconData$16 = {
 		name: "sparkles",
 		size: 24,
 		node: [
@@ -39599,14 +39829,14 @@ var init_sparkles = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$15.node;
-	Sparkles = createLucideIcon(__iconData$15);
+	__iconData$16.node;
+	Sparkles = createLucideIcon(__iconData$16);
 }));
 // node_modules/lucide-react/dist/esm/icons/split.mjs
-var __iconData$14, Split;
+var __iconData$15, Split;
 var init_split = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$14 = {
+	__iconData$15 = {
 		name: "split",
 		size: 24,
 		node: [
@@ -39634,14 +39864,14 @@ var init_split = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$14.node;
-	Split = createLucideIcon(__iconData$14);
+	__iconData$15.node;
+	Split = createLucideIcon(__iconData$15);
 }));
 // node_modules/lucide-react/dist/esm/icons/square-check-big.mjs
-var __iconData$13, SquareCheckBig;
+var __iconData$14, SquareCheckBig;
 var init_square_check_big = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$13 = {
+	__iconData$14 = {
 		name: "square-check-big",
 		size: 24,
 		node: [["path", {
@@ -39659,14 +39889,14 @@ var init_square_check_big = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$13.node;
-	SquareCheckBig = createLucideIcon(__iconData$13);
+	__iconData$14.node;
+	SquareCheckBig = createLucideIcon(__iconData$14);
 }));
 // node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData$12, Square;
+var __iconData$13, Square;
 var init_square = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$12 = {
+	__iconData$13 = {
 		name: "square",
 		size: 24,
 		node: [["rect", {
@@ -39684,14 +39914,14 @@ var init_square = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
-	__iconData$12.node;
-	Square = createLucideIcon(__iconData$12);
+	__iconData$13.node;
+	Square = createLucideIcon(__iconData$13);
 }));
 // node_modules/lucide-react/dist/esm/icons/strikethrough.mjs
-var __iconData$11, Strikethrough;
+var __iconData$12, Strikethrough;
 var init_strikethrough = __esmMin((() => {
 	init_createLucideIcon();
-	__iconData$11 = {
+	__iconData$12 = {
 		name: "strikethrough",
 		size: 24,
 		node: [
@@ -39718,8 +39948,65 @@ var init_strikethrough = __esmMin((() => {
 	* This source code is licensed under the ISC license.
 	* See the LICENSE file in the root directory of this source tree.
 	*/
+	__iconData$12.node;
+	Strikethrough = createLucideIcon(__iconData$12);
+}));
+// node_modules/lucide-react/dist/esm/icons/sun.mjs
+var __iconData$11, Sun;
+var init_sun = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$11 = {
+		name: "sun",
+		size: 24,
+		node: [
+			["circle", {
+				cx: "12",
+				cy: "12",
+				r: "4",
+				key: "4exip2"
+			}],
+			["path", {
+				d: "M12 2v2",
+				key: "tus03m"
+			}],
+			["path", {
+				d: "M12 20v2",
+				key: "1lh1kg"
+			}],
+			["path", {
+				d: "m4.93 4.93 1.41 1.41",
+				key: "149t6j"
+			}],
+			["path", {
+				d: "m17.66 17.66 1.41 1.41",
+				key: "ptbguv"
+			}],
+			["path", {
+				d: "M2 12h2",
+				key: "1t8f8n"
+			}],
+			["path", {
+				d: "M20 12h2",
+				key: "1q8mjw"
+			}],
+			["path", {
+				d: "m6.34 17.66-1.41 1.41",
+				key: "1m8zz5"
+			}],
+			["path", {
+				d: "m19.07 4.93-1.41 1.41",
+				key: "1shlcs"
+			}]
+		]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
 	__iconData$11.node;
-	Strikethrough = createLucideIcon(__iconData$11);
+	Sun = createLucideIcon(__iconData$11);
 }));
 // node_modules/lucide-react/dist/esm/icons/table.mjs
 var __iconData$10, Table;
@@ -40090,11 +40377,15 @@ var init_x = __esmMin((() => {
 var init_lucide_react = __esmMin((() => {
 	init_createLucideIcon();
 	init_bold();
+	init_book_open();
 	init_briefcase();
 	init_check();
+	init_chevron_left();
+	init_chevron_right();
 	init_circle_alert();
 	init_clipboard_paste();
 	init_clock_3();
+	init_columns_2();
 	init_columns_3();
 	init_copy();
 	init_download();
@@ -40119,6 +40410,7 @@ var init_lucide_react = __esmMin((() => {
 	init_loader_circle();
 	init_merge();
 	init_minus();
+	init_moon();
 	init_palette();
 	init_pen_line();
 	init_pencil();
@@ -40127,16 +40419,20 @@ var init_lucide_react = __esmMin((() => {
 	init_quote();
 	init_redo_2();
 	init_replace();
+	init_rotate_ccw();
 	init_rows_3();
 	init_save();
 	init_scissors();
+	init_scroll_text();
 	init_send();
 	init_settings();
+	init_sliders_horizontal();
 	init_sparkles();
 	init_split();
 	init_square_check_big();
 	init_square();
 	init_strikethrough();
+	init_sun();
 	init_table();
 	init_text_align_center();
 	init_text_align_end();
@@ -40998,14 +41294,14 @@ var require_jsx_runtime = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // src/renderer/src/components/AIPanel.tsx
 function AIPanel({ open, settings, request, getSelection, getDocumentText, hasSelection, onInsert, onOpenSettings, onClose, onToast }) {
-	const [prompt, setPrompt] = (0, import_react$8.useState)("");
-	const [useSelection, setUseSelection] = (0, import_react$8.useState)(true);
-	const [result, setResult] = (0, import_react$8.useState)("");
-	const [error, setError] = (0, import_react$8.useState)(null);
-	const [streaming, setStreaming] = (0, import_react$8.useState)(false);
-	const [lastAction, setLastAction] = (0, import_react$8.useState)(null);
-	const activeIdRef = (0, import_react$8.useRef)(null);
-	(0, import_react$8.useEffect)(() => {
+	const [prompt, setPrompt] = (0, import_react$9.useState)("");
+	const [useSelection, setUseSelection] = (0, import_react$9.useState)(true);
+	const [result, setResult] = (0, import_react$9.useState)("");
+	const [error, setError] = (0, import_react$9.useState)(null);
+	const [streaming, setStreaming] = (0, import_react$9.useState)(false);
+	const [lastAction, setLastAction] = (0, import_react$9.useState)(null);
+	const activeIdRef = (0, import_react$9.useRef)(null);
+	(0, import_react$9.useEffect)(() => {
 		return window.hanmac.onAiChunk((chunk) => {
 			if (chunk.requestId !== activeIdRef.current) return;
 			if (chunk.delta) setResult((previous) => previous + chunk.delta);
@@ -41053,9 +41349,9 @@ function AIPanel({ open, settings, request, getSelection, getDocumentText, hasSe
 			setStreaming(false);
 		}
 	};
-	const runRef = (0, import_react$8.useRef)(run);
+	const runRef = (0, import_react$9.useRef)(run);
 	runRef.current = run;
-	(0, import_react$8.useEffect)(() => {
+	(0, import_react$9.useEffect)(() => {
 		if (!request) return;
 		runRef.current(request.action);
 	}, [request?.nonce]);
@@ -41076,65 +41372,65 @@ function AIPanel({ open, settings, request, getSelection, getDocumentText, hasSe
 	};
 	const modelName = settings ? settings.provider === "ollama" ? settings.ollamaModel : settings.openaiModel : "";
 	const providerName = settings ? settings.provider === "ollama" ? "Ollama" : "OpenAI 호환" : "설정 필요";
-	return /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("aside", {
+	return /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("aside", {
 		className: `ai-panel ${open ? "open" : "closed"}`,
 		"aria-hidden": !open,
-		children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+		children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 			className: "ai-head",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 				className: "ai-title",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Sparkles, { size: 16 }), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", { children: "AI 도우미" })]
-			}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Sparkles, { size: 16 }), /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", { children: "AI 도우미" })]
+			}), /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 				className: "ai-head-actions",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("button", {
 					type: "button",
 					onClick: onOpenSettings,
 					title: "AI 설정",
-					children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Settings, { size: 15 })
-				}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
+					children: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Settings, { size: 15 })
+				}), /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("button", {
 					type: "button",
 					onClick: onClose,
 					title: "AI 패널 닫기",
-					children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(X, { size: 15 })
+					children: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(X, { size: 15 })
 				})]
 			})]
-		}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
+		}), /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("div", {
 			className: "ai-body",
-			children: !settings ? /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+			children: !settings ? /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 				className: "ai-setup",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
+					/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("div", {
 						className: "ai-setup-icon",
-						children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Sparkles, { size: 22 })
+						children: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Sparkles, { size: 22 })
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("h3", { children: "AI 설정이 필요합니다" }),
-					/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("p", { children: "Ollama 또는 OpenAI 호환 API를 연결하면 요약·교정·번역을 사용할 수 있습니다." }),
-					/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
+					/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("h3", { children: "AI 설정이 필요합니다" }),
+					/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("p", { children: "Ollama 또는 OpenAI 호환 API를 연결하면 요약·교정·번역을 사용할 수 있습니다." }),
+					/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("button", {
 						type: "button",
 						className: "primary-button",
 						onClick: onOpenSettings,
 						children: "AI 설정 열기"
 					})
 				]
-			}) : /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)(import_jsx_runtime$11.Fragment, { children: [
-				/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+			}) : /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)(import_jsx_runtime$12.Fragment, { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 					className: "ai-provider",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", { className: `provider-dot ${settings.provider}` }),
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", { className: `provider-dot ${settings.provider}` }),
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", {
 							className: "provider-name",
 							children: providerName
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", {
 							className: "ai-model",
 							title: modelName,
 							children: modelName || "모델 없음"
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("div", {
 					className: "ai-actions",
-					children: ACTIONS.map((action) => /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("button", {
+					children: ACTIONS.map((action) => /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("button", {
 						type: "button",
 						className: `ai-chip ${lastAction === action.id && (streaming || result) ? "active" : ""}`,
 						onClick: () => void run(action.id),
@@ -41142,24 +41438,24 @@ function AIPanel({ open, settings, request, getSelection, getDocumentText, hasSe
 						children: [action.icon, action.label]
 					}, action.id))
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("label", {
+				/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("label", {
 					className: "ai-toggle",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("input", {
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("input", {
 							type: "checkbox",
 							checked: useSelection,
 							onChange: (event) => setUseSelection(event.target.checked)
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", { children: "선택 영역 사용" }),
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", { children: "선택 영역 사용" }),
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", {
 							className: `ai-selection-state ${hasSelection ? "has" : ""}`,
 							children: hasSelection ? "선택됨" : "선택 없음"
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 					className: "ai-prompt",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("textarea", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("textarea", {
 						value: prompt,
 						onChange: (event) => setPrompt(event.target.value),
 						onKeyDown: (event) => {
@@ -41170,62 +41466,62 @@ function AIPanel({ open, settings, request, getSelection, getDocumentText, hasSe
 						},
 						placeholder: "AI에게 무엇을 할까요? 예: 이 문단을 더 정중하게 고쳐 줘.",
 						rows: 3
-					}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
+					}), /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("button", {
 						type: "button",
 						className: "ai-send",
 						title: "보내기 (⌘↵)",
 						disabled: streaming || !prompt.trim(),
 						onClick: () => void run("custom", prompt),
-						children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Send, { size: 14 })
+						children: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Send, { size: 14 })
 					})]
 				}),
-				(streaming || result || error) && /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+				(streaming || result || error) && /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 					className: `ai-result ${error ? "error" : ""}`,
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 							className: "ai-result-head",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", { children: error ? "오류" : streaming ? "생성 중…" : "결과" }), streaming ? /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("button", {
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", { children: error ? "오류" : streaming ? "생성 중…" : "결과" }), streaming ? /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("button", {
 								type: "button",
 								onClick: cancel,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Square, { size: 11 }), "중지"]
-							}) : result ? /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("button", {
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Square, { size: 11 }), "중지"]
+							}) : result ? /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("button", {
 								type: "button",
 								onClick: () => void copy(),
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Copy, { size: 13 }), "복사"]
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Copy, { size: 13 }), "복사"]
 							}) : null]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 							className: "ai-result-text",
 							children: [
 								error ?? result,
-								streaming && /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", { className: "ai-cursor" }),
-								streaming && !result && !error && /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("span", {
+								streaming && /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("span", { className: "ai-cursor" }),
+								streaming && !result && !error && /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("span", {
 									className: "ai-thinking",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(LoaderCircle, {
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(LoaderCircle, {
 										size: 13,
 										className: "spin"
 									}), "모델이 응답을 준비하고 있습니다…"]
 								})
 							]
 						}),
-						!streaming && (result || error) && /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+						!streaming && (result || error) && /* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 							className: "ai-result-actions",
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("button", {
+								/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("button", {
 									type: "button",
 									onClick: () => onInsert(result, false),
 									disabled: !result,
 									title: "커서 위치에 삽입",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Plus, { size: 13 }), "삽입"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Plus, { size: 13 }), "삽입"]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("button", {
+								/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("button", {
 									type: "button",
 									onClick: () => onInsert(result, true),
 									disabled: !result || !hasSelection,
 									title: "선택한 텍스트를 결과로 교체",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Replace, { size: 13 }), "선택 영역 교체"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Replace, { size: 13 }), "선택 영역 교체"]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
+								/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("button", {
 									type: "button",
 									className: "icon-only",
 									onClick: () => {
@@ -41234,17 +41530,17 @@ function AIPanel({ open, settings, request, getSelection, getDocumentText, hasSe
 										setLastAction(null);
 									},
 									title: "결과 지우기",
-									children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Trash, { size: 13 })
+									children: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Trash, { size: 13 })
 								})
 							]
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$12.jsxs)("div", {
 					className: "ai-hint",
 					children: [
 						"결과는 참고용입니다. 중요한 내용은 직접 확인하세요.",
-						/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("br", {}),
+						/* @__PURE__ */ (0, import_jsx_runtime$12.jsx)("br", {}),
 						"선택 영역이 없으면 문서 전체를 사용합니다."
 					]
 				})
@@ -41252,57 +41548,57 @@ function AIPanel({ open, settings, request, getSelection, getDocumentText, hasSe
 		})]
 	});
 }
-var import_react$8, import_jsx_runtime$11, ACTIONS;
+var import_react$9, import_jsx_runtime$12, ACTIONS;
 var init_AIPanel = __esmMin((() => {
 	init_lucide_react();
-	import_react$8 = /* @__PURE__ */ __toESM(require_react());
+	import_react$9 = /* @__PURE__ */ __toESM(require_react());
 	init_ai();
 	init_document();
-	import_jsx_runtime$11 = require_jsx_runtime();
+	import_jsx_runtime$12 = require_jsx_runtime();
 	ACTIONS = [
 		{
 			id: "summarize",
 			label: "요약",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Sparkles, { size: 14 })
+			icon: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Sparkles, { size: 14 })
 		},
 		{
 			id: "refine",
 			label: "다듬기",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(WandSparkles, { size: 14 })
+			icon: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(WandSparkles, { size: 14 })
 		},
 		{
 			id: "formal",
 			label: "격식체",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Briefcase, { size: 14 })
+			icon: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Briefcase, { size: 14 })
 		},
 		{
 			id: "concise",
 			label: "간결하게",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Scissors, { size: 14 })
+			icon: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Scissors, { size: 14 })
 		},
 		{
 			id: "translate-en",
 			label: "영어로",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Languages, { size: 14 })
+			icon: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Languages, { size: 14 })
 		},
 		{
 			id: "translate-ko",
 			label: "한국어로",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Languages, { size: 14 })
+			icon: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(Languages, { size: 14 })
 		},
 		{
 			id: "continue",
 			label: "이어쓰기",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(PenLine, { size: 14 })
+			icon: /* @__PURE__ */ (0, import_jsx_runtime$12.jsx)(PenLine, { size: 14 })
 		}
 	];
 }));
 // src/renderer/src/components/CloudDocDialog.tsx
 function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLocalPath }) {
-	const [url, setUrl] = (0, import_react$7.useState)("");
-	const [localGdocs, setLocalGdocs] = (0, import_react$7.useState)([]);
-	const [loadingList, setLoadingList] = (0, import_react$7.useState)(false);
-	(0, import_react$7.useEffect)(() => {
+	const [url, setUrl] = (0, import_react$8.useState)("");
+	const [localGdocs, setLocalGdocs] = (0, import_react$8.useState)([]);
+	const [loadingList, setLoadingList] = (0, import_react$8.useState)(false);
+	(0, import_react$8.useEffect)(() => {
 		if (!open) return;
 		setUrl("");
 		let active = true;
@@ -41326,10 +41622,10 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 		onSubmitUrl(trimmed);
 		onClose();
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("div", {
+	return /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
 		className: "modal-backdrop",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("form", {
+		children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("form", {
 			className: "modal link-modal",
 			style: {
 				width: "540px",
@@ -41338,32 +41634,32 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 			onClick: (event) => event.stopPropagation(),
 			onSubmit: submit,
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("header", {
+				/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("header", {
 					className: "modal-header",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("h2", { children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Globe, { size: 17 }), " 구글독스 · MS 온라인 문서 불러오기"] }), /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("button", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("h2", { children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(Globe, { size: 17 }), " 구글독스 · MS 온라인 문서 불러오기"] }), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
 						type: "button",
 						onClick: onClose,
 						title: "닫기",
-						children: /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(X, { size: 16 })
+						children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(X, { size: 16 })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
 					className: "modal-body",
 					style: {
 						display: "flex",
 						flexDirection: "column",
 						gap: "14px"
 					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("label", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("label", {
 						className: "field",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", { children: "URL로 불러오기 (Google Docs · OneDrive · SharePoint)" }), /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("input", {
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", { children: "URL로 불러오기 (Google Docs · OneDrive · SharePoint)" }), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("input", {
 							type: "text",
 							value: url,
 							autoFocus: true,
 							onChange: (event) => setUrl(event.target.value),
 							placeholder: "https://docs.google.com/document/d/... 또는 OneDrive 공유 링크"
 						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
+					}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
 						style: {
 							borderTop: "1px solid #e2dccf",
 							paddingTop: "12px",
@@ -41371,21 +41667,21 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 							flexDirection: "column",
 							gap: "8px"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
 							style: {
 								display: "flex",
 								alignItems: "center",
 								justifyContent: "space-between",
 								gap: "8px"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
 								style: {
 									fontSize: "12px",
 									fontWeight: 600,
 									color: "#4b463e"
 								},
 								children: "Finder에서 구글독스(.gdoc) 파일 찾기"
-							}), /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
+							}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("button", {
 								type: "button",
 								className: "secondary-button",
 								style: {
@@ -41396,9 +41692,9 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 									onClose();
 									onOpenFinderGdoc();
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(FolderOpen, { size: 14 }), " Finder에서 찾기…"]
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(FolderOpen, { size: 14 }), " Finder에서 찾기…"]
 							})]
-						}), loadingList ? /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
+						}), loadingList ? /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
 							style: {
 								display: "flex",
 								alignItems: "center",
@@ -41407,11 +41703,11 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 								color: "#7b7363",
 								padding: "6px 0"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(LoaderCircle, {
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(LoaderCircle, {
 								size: 13,
 								className: "spin"
 							}), " Google Drive의 .gdoc 문서를 찾는 중…"]
-						}) : localGdocs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("div", {
+						}) : localGdocs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
 							style: {
 								maxHeight: "180px",
 								overflowY: "auto",
@@ -41419,7 +41715,7 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 								borderRadius: "8px",
 								background: "#faf8f3"
 							},
-							children: localGdocs.map((item) => /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
+							children: localGdocs.map((item) => /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("button", {
 								type: "button",
 								onClick: () => {
 									onClose();
@@ -41441,14 +41737,14 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 									fontSize: "12.5px"
 								},
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(FileText, {
+									/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)(FileText, {
 										size: 14,
 										style: {
 											flex: "0 0 auto",
 											color: "#1a66d2"
 										}
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {
+									/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
 										style: {
 											flex: "1 1 auto",
 											overflow: "hidden",
@@ -41458,7 +41754,7 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 										},
 										children: item.name
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {
+									/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
 										style: {
 											flex: "0 0 auto",
 											fontSize: "10px",
@@ -41472,7 +41768,7 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 									})
 								]
 							}, item.path))
-						}) : /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("p", {
+						}) : /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("p", {
 							style: {
 								margin: 0,
 								fontSize: "12px",
@@ -41480,25 +41776,25 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 							},
 							children: [
 								"위 ",
-								/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("strong", { children: "Finder에서 찾기…" }),
+								/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("strong", { children: "Finder에서 찾기…" }),
 								" 버튼을 눌러 Google Drive 폴더의",
 								" ",
-								/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("code", { children: ".gdoc" }),
+								/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("code", { children: ".gdoc" }),
 								" 파일을 직접 선택하거나, Finder에서 바로 끌어다 놓을 수 있습니다."
 							]
 						})]
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("footer", {
+				/* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("footer", {
 					className: "modal-footer",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {}), /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
 						className: "footer-right",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("button", {
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
 							type: "button",
 							className: "ghost-button",
 							onClick: onClose,
 							children: "취소"
-						}), /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("button", {
+						}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("button", {
 							type: "submit",
 							className: "primary-button",
 							disabled: !url.trim(),
@@ -41510,16 +41806,16 @@ function CloudDocDialog({ open, onClose, onSubmitUrl, onOpenFinderGdoc, onOpenLo
 		})
 	});
 }
-var import_react$7, import_jsx_runtime$10;
+var import_react$8, import_jsx_runtime$11;
 var init_CloudDocDialog = __esmMin((() => {
 	init_lucide_react();
-	import_react$7 = /* @__PURE__ */ __toESM(require_react());
-	import_jsx_runtime$10 = require_jsx_runtime();
+	import_react$8 = /* @__PURE__ */ __toESM(require_react());
+	import_jsx_runtime$11 = require_jsx_runtime();
 }));
 // src/renderer/src/components/EditorContextMenu.tsx
 function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onCut, onCopy, onPaste, onSelectAll, onAutoFurigana, onEditFurigana, onClearFurigana, onBold, onItalic, onUnderline, onClearFormat, onAiTranslate, onAiRefine }) {
-	const menuRef = (0, import_react$6.useRef)(null);
-	(0, import_react$6.useEffect)(() => {
+	const menuRef = (0, import_react$7.useRef)(null);
+	(0, import_react$7.useEffect)(() => {
 		if (!open) return;
 		const onPointerDown = (event) => {
 			if (!menuRef.current?.contains(event.target)) onClose();
@@ -41542,7 +41838,7 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 		onClose();
 		fn();
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("div", {
+	return /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
 		ref: menuRef,
 		className: "tool-menu editor-context-menu",
 		style: {
@@ -41554,8 +41850,8 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 		},
 		onContextMenu: (e) => e.preventDefault(),
 		children: [
-			hasSelection && /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)(import_jsx_runtime$9.Fragment, { children: [
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("div", {
+			hasSelection && /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)(import_jsx_runtime$10.Fragment, { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
 					style: {
 						padding: "5px 10px 4px",
 						fontSize: "11px",
@@ -41574,35 +41870,35 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 						"”"
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 					type: "button",
 					onClick: () => run(onAutoFurigana),
 					style: {
 						fontWeight: 600,
 						color: "#9d3a27"
 					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Languages, { size: 14 }), " 요미카타(문자읽기) 위에 표시"]
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Languages, { size: 14 }), " 요미카타(문자읽기) 위에 표시"]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 					type: "button",
 					onClick: () => run(onEditFurigana),
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Pencil, { size: 14 }), " 요미카타(문자읽기) 직접 입력/수정…"]
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Pencil, { size: 14 }), " 요미카타(문자읽기) 직접 입력/수정…"]
 				}),
-				hasFurigana && /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+				hasFurigana && /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 					type: "button",
 					onClick: () => run(onClearFurigana),
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(X, { size: 14 }), " 요미카타(문자읽기) 지우기"]
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(X, { size: 14 }), " 요미카타(문자읽기) 지우기"]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("div", { className: "tool-menu-separator" })
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("div", { className: "tool-menu-separator" })
 			] }),
-			/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+			/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 				type: "button",
 				disabled: !hasSelection,
 				onClick: () => run(onCut),
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Scissors, { size: 14 }),
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Scissors, { size: 14 }),
 					" 오려두기",
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("span", {
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {
 						style: {
 							marginLeft: "auto",
 							opacity: .55,
@@ -41612,14 +41908,14 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+			/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 				type: "button",
 				disabled: !hasSelection,
 				onClick: () => run(onCopy),
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Copy, { size: 14 }),
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Copy, { size: 14 }),
 					" 복사",
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("span", {
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {
 						style: {
 							marginLeft: "auto",
 							opacity: .55,
@@ -41629,13 +41925,13 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+			/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 				type: "button",
 				onClick: () => run(onPaste),
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(ClipboardPaste, { size: 14 }),
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(ClipboardPaste, { size: 14 }),
 					" 붙여넣기",
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("span", {
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {
 						style: {
 							marginLeft: "auto",
 							opacity: .55,
@@ -41645,13 +41941,13 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+			/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 				type: "button",
 				onClick: () => run(onSelectAll),
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(SquareCheckBig, { size: 14 }),
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(SquareCheckBig, { size: 14 }),
 					" 전체 선택",
-					/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("span", {
+					/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("span", {
 						style: {
 							marginLeft: "auto",
 							opacity: .55,
@@ -41661,16 +41957,16 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 					})
 				]
 			}),
-			hasSelection && /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)(import_jsx_runtime$9.Fragment, { children: [
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("div", { className: "tool-menu-separator" }),
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("div", {
+			hasSelection && /* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)(import_jsx_runtime$10.Fragment, { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("div", { className: "tool-menu-separator" }),
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("div", {
 					style: {
 						display: "flex",
 						gap: "4px",
 						padding: "2px 6px"
 					},
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("button", {
 							type: "button",
 							title: "볼드체 (⌘B)",
 							style: {
@@ -41679,9 +41975,9 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 								padding: "6px"
 							},
 							onClick: () => run(onBold),
-							children: /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Bold, { size: 14 })
+							children: /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Bold, { size: 14 })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("button", {
 							type: "button",
 							title: "이탤릭체 (⌘I)",
 							style: {
@@ -41690,9 +41986,9 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 								padding: "6px"
 							},
 							onClick: () => run(onItalic),
-							children: /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Italic, { size: 14 })
+							children: /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Italic, { size: 14 })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("button", {
 							type: "button",
 							title: "밑줄체 (⌘U)",
 							style: {
@@ -41701,9 +41997,9 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 								padding: "6px"
 							},
 							onClick: () => run(onUnderline),
-							children: /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Underline, { size: 14 })
+							children: /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Underline, { size: 14 })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("button", {
 							type: "button",
 							title: "포맷 지우기",
 							style: {
@@ -41712,35 +42008,35 @@ function EditorContextMenu({ open, x, y, selectedText, hasFurigana, onClose, onC
 								padding: "6px"
 							},
 							onClick: () => run(onClearFormat),
-							children: /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Eraser, { size: 14 })
+							children: /* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Eraser, { size: 14 })
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("div", { className: "tool-menu-separator" }),
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)("div", { className: "tool-menu-separator" }),
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 					type: "button",
 					onClick: () => run(onAiTranslate),
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Sparkles, { size: 14 }), " AI 선택 영역 번역"]
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Sparkles, { size: 14 }), " AI 선택 영역 번역"]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
+				/* @__PURE__ */ (0, import_jsx_runtime$10.jsxs)("button", {
 					type: "button",
 					onClick: () => run(onAiRefine),
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Sparkles, { size: 14 }), " AI 선택 영역 다듬기"]
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$10.jsx)(Sparkles, { size: 14 }), " AI 선택 영역 다듬기"]
 				})
 			] })
 		]
 	});
 }
-var import_react$6, import_jsx_runtime$9;
+var import_react$7, import_jsx_runtime$10;
 var init_EditorContextMenu = __esmMin((() => {
 	init_lucide_react();
-	import_react$6 = /* @__PURE__ */ __toESM(require_react());
-	import_jsx_runtime$9 = require_jsx_runtime();
+	import_react$7 = /* @__PURE__ */ __toESM(require_react());
+	import_jsx_runtime$10 = require_jsx_runtime();
 }));
 // src/renderer/src/components/FuriganaDialog.tsx
 function FuriganaDialog({ open, baseText, initialReading, onClose, onApply }) {
-	const [reading, setReading] = (0, import_react$5.useState)("");
-	(0, import_react$5.useEffect)(() => {
+	const [reading, setReading] = (0, import_react$6.useState)("");
+	(0, import_react$6.useEffect)(() => {
 		if (open) setReading(initialReading);
 	}, [open, initialReading]);
 	if (!open) return null;
@@ -41750,31 +42046,31 @@ function FuriganaDialog({ open, baseText, initialReading, onClose, onApply }) {
 		onApply(trimmed.length > 0 ? trimmed : null);
 		onClose();
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("div", {
+	return /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("div", {
 		className: "modal-backdrop",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("form", {
+		children: /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("form", {
 			className: "modal link-modal",
 			onClick: (event) => event.stopPropagation(),
 			onSubmit: submit,
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("header", {
+				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("header", {
 					className: "modal-header",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("h2", { children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)(Languages, { size: 17 }), " 요미카타(문자읽기 · 후리가나) 설정"] }), /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("button", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("h2", { children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Languages, { size: 17 }), " 요미카타(문자읽기 · 후리가나) 설정"] }), /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("button", {
 						type: "button",
 						onClick: onClose,
 						title: "닫기",
-						children: /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)(X, { size: 16 })
+						children: /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(X, { size: 16 })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("div", {
 					className: "modal-body",
 					style: {
 						display: "flex",
 						flexDirection: "column",
 						gap: "12px"
 					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("div", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("div", {
 						style: {
 							padding: "16px 14px 12px",
 							borderRadius: "8px",
@@ -41783,7 +42079,7 @@ function FuriganaDialog({ open, baseText, initialReading, onClose, onApply }) {
 							textAlign: "center",
 							fontSize: "20px"
 						},
-						children: /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("span", {
+						children: /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("span", {
 							className: "hanmac-ruby",
 							"data-ruby": reading.trim() || "よみかた",
 							style: {
@@ -41792,9 +42088,9 @@ function FuriganaDialog({ open, baseText, initialReading, onClose, onApply }) {
 							},
 							children: baseText || "漢字"
 						})
-					}), /* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("label", {
+					}), /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("label", {
 						className: "field",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("span", { children: "글자 위에 작게 표시할 요미카타(읽기)" }), /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("input", {
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("span", { children: "글자 위에 작게 표시할 요미카타(읽기)" }), /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("input", {
 							type: "text",
 							value: reading,
 							autoFocus: true,
@@ -41803,24 +42099,24 @@ function FuriganaDialog({ open, baseText, initialReading, onClose, onApply }) {
 						})]
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("footer", {
+				/* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("footer", {
 					className: "modal-footer",
-					children: [initialReading ? /* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("button", {
+					children: [initialReading ? /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("button", {
 						type: "button",
 						className: "ghost-button danger",
 						onClick: () => {
 							onApply(null);
 							onClose();
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)(Trash, { size: 14 }), " 요미카타 지우기"]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("span", {}), /* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)(Trash, { size: 14 }), " 요미카타 지우기"]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("span", {}), /* @__PURE__ */ (0, import_jsx_runtime$9.jsxs)("div", {
 						className: "footer-right",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("button", {
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("button", {
 							type: "button",
 							className: "ghost-button",
 							onClick: onClose,
 							children: "취소"
-						}), /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("button", {
+						}), /* @__PURE__ */ (0, import_jsx_runtime$9.jsx)("button", {
 							type: "submit",
 							className: "primary-button",
 							children: "적용"
@@ -41831,11 +42127,11 @@ function FuriganaDialog({ open, baseText, initialReading, onClose, onApply }) {
 		})
 	});
 }
-var import_react$5, import_jsx_runtime$8;
+var import_react$6, import_jsx_runtime$9;
 var init_FuriganaDialog = __esmMin((() => {
 	init_lucide_react();
-	import_react$5 = /* @__PURE__ */ __toESM(require_react());
-	import_jsx_runtime$8 = require_jsx_runtime();
+	import_react$6 = /* @__PURE__ */ __toESM(require_react());
+	import_jsx_runtime$9 = require_jsx_runtime();
 }));
 // src/renderer/src/components/LinkDialog.tsx
 function normalizeUrl(value) {
@@ -41845,11 +42141,11 @@ function normalizeUrl(value) {
 	return `https://${trimmed}`;
 }
 function LinkDialog({ open, initialUrl, onClose, onApply }) {
-	const [url, setUrl] = (0, import_react$4.useState)("");
-	(0, import_react$4.useEffect)(() => {
+	const [url, setUrl] = (0, import_react$5.useState)("");
+	(0, import_react$5.useEffect)(() => {
 		if (open) setUrl(initialUrl);
 	}, [open, initialUrl]);
-	(0, import_react$4.useEffect)(() => {
+	(0, import_react$5.useEffect)(() => {
 		if (!open) return;
 		const onKeyDown = (event) => {
 			if (event.key === "Escape") onClose();
@@ -41862,35 +42158,35 @@ function LinkDialog({ open, initialUrl, onClose, onApply }) {
 		onApply(normalizeUrl(url) || null);
 		onClose();
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+	return /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("div", {
 		className: "modal-backdrop",
 		onMouseDown: (event) => {
 			if (event.target === event.currentTarget) onClose();
 		},
-		children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+		children: /* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("div", {
 			className: "modal link-modal",
 			role: "dialog",
 			"aria-modal": "true",
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("div", {
 					className: "modal-head",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("p", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("p", {
 						className: "modal-eyebrow",
 						children: "링크"
-					}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("h2", { children: "링크 넣기" })] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+					}), /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("h2", { children: "링크 넣기" })] }), /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("button", {
 						type: "button",
 						className: "icon-button",
 						onClick: onClose,
 						title: "닫기",
-						children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(X, { size: 17 })
+						children: /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)(X, { size: 17 })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("div", {
 					className: "field",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("label", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("label", {
 						htmlFor: "link-url",
 						children: "주소"
-					}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("input", {
+					}), /* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("input", {
 						id: "link-url",
 						autoFocus: true,
 						value: url,
@@ -41901,10 +42197,10 @@ function LinkDialog({ open, initialUrl, onClose, onApply }) {
 						placeholder: "https://example.com"
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				/* @__PURE__ */ (0, import_jsx_runtime$8.jsxs)("div", {
 					className: "modal-actions",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("button", {
 							type: "button",
 							className: "secondary-button",
 							onClick: () => {
@@ -41913,14 +42209,14 @@ function LinkDialog({ open, initialUrl, onClose, onApply }) {
 							},
 							children: "링크 삭제"
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { className: "spacer" }),
-						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("div", { className: "spacer" }),
+						/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("button", {
 							type: "button",
 							className: "secondary-button",
 							onClick: onClose,
 							children: "취소"
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime$8.jsx)("button", {
 							type: "button",
 							className: "primary-button",
 							onClick: apply,
@@ -41932,11 +42228,1050 @@ function LinkDialog({ open, initialUrl, onClose, onApply }) {
 		})
 	});
 }
-var import_react$4, import_jsx_runtime$7;
+var import_react$5, import_jsx_runtime$8;
 var init_LinkDialog = __esmMin((() => {
+	init_lucide_react();
+	import_react$5 = /* @__PURE__ */ __toESM(require_react());
+	import_jsx_runtime$8 = require_jsx_runtime();
+}));
+// src/renderer/src/components/ReadingModeView.tsx
+function loadPrefs() {
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (!raw) return { ...DEFAULT_PREFS };
+		const parsed = JSON.parse(raw);
+		return {
+			...DEFAULT_PREFS,
+			...parsed,
+			fontSize: typeof parsed.fontSize === "number" ? Math.max(12, Math.min(36, parsed.fontSize)) : DEFAULT_PREFS.fontSize,
+			lineHeight: typeof parsed.lineHeight === "number" ? Math.max(1.3, Math.min(2.8, parsed.lineHeight)) : DEFAULT_PREFS.lineHeight,
+			paraSpacing: typeof parsed.paraSpacing === "number" ? Math.max(.2, Math.min(2, parsed.paraSpacing)) : DEFAULT_PREFS.paraSpacing
+		};
+	} catch {
+		return { ...DEFAULT_PREFS };
+	}
+}
+/** HTML 본문을 문단/표/제목 단위 블록 배열과 페이지들로 분할한다. */
+function paginateHtml(html, prefs) {
+	if (typeof DOMParser === "undefined") return [[html || "<p></p>"]];
+	const root = new DOMParser().parseFromString(`<div id="read-root">${html}</div>`, "text/html").getElementById("read-root");
+	if (!root) return [[html || "<p></p>"]];
+	const charsPerLine = prefs.margin === "narrow" ? Math.max(18, Math.floor(460 / prefs.fontSize)) : prefs.margin === "wide" ? Math.max(22, Math.floor(640 / prefs.fontSize)) : Math.max(20, Math.floor(540 / prefs.fontSize));
+	const linesPerPage = Math.max(10, Math.floor(780 / (prefs.fontSize * prefs.lineHeight)));
+	const pages = [];
+	let currentPage = [];
+	let currentLines = 0;
+	const flushPage = () => {
+		if (currentPage.length > 0) {
+			pages.push(currentPage);
+			currentPage = [];
+			currentLines = 0;
+		}
+	};
+	const children = Array.from(root.children);
+	if (children.length === 0) return [[root.innerHTML || "<p></p>"]];
+	for (const el of children) {
+		const htmlEl = el;
+		if (htmlEl.classList.contains("page-break") || htmlEl.getAttribute("data-page-break") === "true") {
+			flushPage();
+			continue;
+		}
+		const tag = htmlEl.tagName.toLowerCase();
+		const textLen = (htmlEl.textContent ?? "").trim().length;
+		let estLines = 1;
+		if (tag === "table") estLines = (htmlEl.querySelectorAll("tr").length || 1) * 2.2 + 1.5;
+		else if (/^h[1-4]$/.test(tag)) estLines = Math.ceil(Math.max(1, textLen) / (charsPerLine * .7)) + 1.8;
+		else estLines = Math.max(1, Math.ceil(textLen / charsPerLine)) + prefs.paraSpacing * .65;
+		if (currentLines + estLines > linesPerPage && currentPage.length > 0) flushPage();
+		currentPage.push(htmlEl.outerHTML);
+		currentLines += estLines;
+	}
+	flushPage();
+	return pages.length > 0 ? pages : [["<p></p>"]];
+}
+function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
+	const [prefs, setPrefs] = (0, import_react$4.useState)(() => loadPrefs());
+	const [pageIndex, setPageIndex] = (0, import_react$4.useState)(0);
+	const [controlsOpen, setControlsOpen] = (0, import_react$4.useState)(true);
+	(0, import_react$4.useEffect)(() => {
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+		} catch {}
+	}, [prefs]);
+	const pages = (0, import_react$4.useMemo)(() => paginateHtml(html, prefs), [html, prefs]);
+	const totalPages = pages.length;
+	const step = prefs.layout === "spread" ? 2 : 1;
+	(0, import_react$4.useEffect)(() => {
+		setPageIndex((prev) => {
+			const clamped = Math.max(0, Math.min(prev, Math.max(0, totalPages - 1)));
+			return prefs.layout === "spread" ? clamped - clamped % 2 : clamped;
+		});
+	}, [totalPages, prefs.layout]);
+	const canPrev = pageIndex > 0;
+	const canNext = pageIndex + step < totalPages;
+	const goPrev = () => {
+		setPageIndex((prev) => Math.max(0, prev - step));
+	};
+	const goNext = () => {
+		setPageIndex((prev) => Math.min(Math.max(0, totalPages - 1), prev + step));
+	};
+	(0, import_react$4.useEffect)(() => {
+		if (prefs.layout === "scroll") return;
+		const onKeyDown = (event) => {
+			const target = event.target;
+			if (target && /^(input|select|textarea)$/i.test(target.tagName)) return;
+			if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+				event.preventDefault();
+				setPageIndex((prev) => prev + step < totalPages ? prev + step : prev);
+			} else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+				event.preventDefault();
+				setPageIndex((prev) => Math.max(0, prev - step));
+			} else if (event.key === "Escape") onExitReading();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [
+		prefs.layout,
+		step,
+		totalPages,
+		onExitReading
+	]);
+	const updatePref = (key, value) => {
+		setPrefs((prev) => ({
+			...prev,
+			[key]: value
+		}));
+	};
+	const resetPrefs = () => {
+		setPrefs({ ...DEFAULT_PREFS });
+	};
+	const theme = THEME_CONFIG[prefs.theme];
+	const fontFamilyCss = prefs.font === "serif" ? "\"함초롬바탕\", \"AppleMyungjo\", \"Nanum Myeongjo\", \"Batang\", \"Georgia\", serif" : prefs.font === "sans" ? "\"함초롬돋움\", \"Apple SD Gothic Neo\", \"Pretendard\", \"Malgun Gothic\", sans-serif" : void 0;
+	const paddingHorizontal = prefs.margin === "narrow" ? "92px" : prefs.margin === "wide" ? "44px" : "68px";
+	const dynamicCss = `
+    .reading-book-content {
+      color: ${theme.ink};
+      font-size: ${prefs.fontSize}px !important;
+      line-height: ${prefs.lineHeight} !important;
+      ${fontFamilyCss ? `font-family: ${fontFamilyCss} !important;` : ""}
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    .reading-book-content p,
+    .reading-book-content span,
+    .reading-book-content li {
+      font-size: inherit !important;
+      line-height: inherit !important;
+      ${fontFamilyCss ? `font-family: inherit !important;` : ""}
+      color: inherit;
+    }
+    .reading-book-content p {
+      margin: 0 0 ${prefs.paraSpacing}em !important;
+      ${prefs.align !== "original" ? `text-align: ${prefs.align} !important;` : ""}
+      ${prefs.firstLineIndent ? "text-indent: 1em;" : "text-indent: 0;"}
+    }
+    .reading-book-content h1,
+    .reading-book-content h2,
+    .reading-book-content h3,
+    .reading-book-content h4 {
+      color: ${theme.ink};
+      line-height: 1.38 !important;
+      margin: 1.1em 0 0.5em !important;
+      text-indent: 0 !important;
+    }
+    .reading-book-content h1 { font-size: ${Math.round(prefs.fontSize * 1.65)}px !important; }
+    .reading-book-content h2 { font-size: ${Math.round(prefs.fontSize * 1.38)}px !important; }
+    .reading-book-content h3 { font-size: ${Math.round(prefs.fontSize * 1.18)}px !important; }
+    .reading-book-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9em 0;
+    }
+    .reading-book-content td,
+    .reading-book-content th {
+      border: 1px solid ${theme.border};
+      padding: 8px 10px;
+      text-indent: 0 !important;
+    }
+    .reading-book-content blockquote {
+      border-left: 3px solid #a8432f;
+      margin: 1em 0;
+      padding: 0.2em 0 0.2em 1em;
+      color: ${theme.muted};
+    }
+    .reading-book-content .hanmac-ruby::before {
+      color: ${theme.muted};
+    }
+  `;
+	const leftPageBlocks = pages[pageIndex] ?? ["<p></p>"];
+	const rightPageBlocks = prefs.layout === "spread" && pageIndex + 1 < totalPages ? pages[pageIndex + 1] : null;
+	return /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+		className: "reading-mode-container",
+		style: {
+			flex: "1 1 auto",
+			display: "flex",
+			flexDirection: "column",
+			minWidth: 0,
+			minHeight: 0,
+			backgroundColor: theme.canvasBg,
+			color: theme.ink,
+			transition: "background-color 0.2s ease"
+		},
+		onContextMenu,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("style", { children: dynamicCss }),
+			/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				className: "reading-toolbar",
+				style: {
+					flex: "0 0 auto",
+					display: "flex",
+					flexWrap: "wrap",
+					alignItems: "center",
+					gap: "8px",
+					padding: "8px 16px",
+					backgroundColor: theme.barBg,
+					borderBottom: `1px solid ${theme.border}`,
+					fontSize: "12px"
+				},
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+						style: {
+							display: "flex",
+							alignItems: "center",
+							gap: "6px",
+							fontWeight: 700
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(BookOpen, {
+							size: 15,
+							style: { color: "#a8432f" }
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "책 읽기 모드" })]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: {
+						width: "1px",
+						height: "18px",
+						backgroundColor: theme.border,
+						margin: "0 4px"
+					} }),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+						style: {
+							display: "inline-flex",
+							borderRadius: "7px",
+							border: `1px solid ${theme.border}`,
+							overflow: "hidden"
+						},
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+								type: "button",
+								onClick: () => updatePref("layout", "spread"),
+								title: "두 쪽 펼침 (양면 책처럼 보기)",
+								style: {
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "4px",
+									padding: "4px 9px",
+									border: "none",
+									cursor: "pointer",
+									fontSize: "11.5px",
+									fontWeight: prefs.layout === "spread" ? 700 : 500,
+									backgroundColor: prefs.layout === "spread" ? "#a8432f" : "transparent",
+									color: prefs.layout === "spread" ? "#fff" : theme.ink
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Columns2, { size: 13 }), " 두 쪽 책"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+								type: "button",
+								onClick: () => updatePref("layout", "single"),
+								title: "한 쪽씩 책장 넘기기",
+								style: {
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "4px",
+									padding: "4px 9px",
+									border: "none",
+									borderLeft: `1px solid ${theme.border}`,
+									cursor: "pointer",
+									fontSize: "11.5px",
+									fontWeight: prefs.layout === "single" ? 700 : 500,
+									backgroundColor: prefs.layout === "single" ? "#a8432f" : "transparent",
+									color: prefs.layout === "single" ? "#fff" : theme.ink
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(FileText, { size: 13 }), " 한 쪽 책"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+								type: "button",
+								onClick: () => updatePref("layout", "scroll"),
+								title: "위아래 연속 스크롤 보기",
+								style: {
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "4px",
+									padding: "4px 9px",
+									border: "none",
+									borderLeft: `1px solid ${theme.border}`,
+									cursor: "pointer",
+									fontSize: "11.5px",
+									fontWeight: prefs.layout === "scroll" ? 700 : 500,
+									backgroundColor: prefs.layout === "scroll" ? "#a8432f" : "transparent",
+									color: prefs.layout === "scroll" ? "#fff" : theme.ink
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ScrollText, { size: 13 }), " 연속 스크롤"]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "4px",
+							padding: "2px 6px",
+							borderRadius: "7px",
+							border: `1px solid ${theme.border}`
+						},
+						title: "읽기 화면 글자 크기",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+								type: "button",
+								onClick: () => updatePref("fontSize", Math.max(12, prefs.fontSize - 1)),
+								style: {
+									border: "none",
+									background: "transparent",
+									color: theme.ink,
+									cursor: "pointer",
+									padding: "2px 5px",
+									fontWeight: 700
+								},
+								title: "글자 작게",
+								children: "가-"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("span", {
+								style: {
+									minWidth: "38px",
+									textAlign: "center",
+									fontWeight: 700
+								},
+								children: [prefs.fontSize, "px"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+								type: "button",
+								onClick: () => updatePref("fontSize", Math.min(36, prefs.fontSize + 1)),
+								style: {
+									border: "none",
+									background: "transparent",
+									color: theme.ink,
+									cursor: "pointer",
+									padding: "2px 5px",
+									fontWeight: 700
+								},
+								title: "글자 크게",
+								children: "가+"
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+						value: prefs.font,
+						onChange: (e) => updatePref("font", e.target.value),
+						title: "읽기 서체 선택",
+						style: {
+							height: "27px",
+							padding: "0 8px",
+							borderRadius: "6px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: theme.pageBg,
+							color: theme.ink,
+							fontSize: "11.5px"
+						},
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+								value: "serif",
+								children: "명조 (책 본문체)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+								value: "sans",
+								children: "고딕 (산세리프)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+								value: "original",
+								children: "원본 서체 유지"
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+						type: "button",
+						onClick: () => setControlsOpen((v) => !v),
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "4px",
+							height: "27px",
+							padding: "0 9px",
+							borderRadius: "6px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: controlsOpen ? "rgba(168, 67, 47, 0.12)" : "transparent",
+							color: theme.ink,
+							cursor: "pointer",
+							fontSize: "11.5px",
+							fontWeight: 600
+						},
+						title: "문단 모양(줄 간격·문단 간격·정렬·들여쓰기·여백) 상세 설정",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(SlidersHorizontal, { size: 13 }), " 문단 모양"]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "4px",
+							padding: "2px 6px",
+							borderRadius: "7px",
+							border: `1px solid ${theme.border}`
+						},
+						children: [
+							"paper",
+							"white",
+							"sepia",
+							"night"
+						].map((tKey) => {
+							const tConf = THEME_CONFIG[tKey];
+							const active = prefs.theme === tKey;
+							return /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+								type: "button",
+								onClick: () => updatePref("theme", tKey),
+								title: tConf.label,
+								style: {
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "3px",
+									padding: "2px 7px",
+									borderRadius: "5px",
+									border: active ? "1.5px solid #a8432f" : `1px solid ${tConf.border}`,
+									backgroundColor: tConf.pageBg,
+									color: tConf.ink,
+									cursor: "pointer",
+									fontSize: "11px",
+									fontWeight: active ? 700 : 500
+								},
+								children: [tKey === "night" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Moon, { size: 11 }) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Sun, { size: 11 }), tConf.label]
+							}, tKey);
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: { flex: "1 1 auto" } }),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+						type: "button",
+						onClick: onExitReading,
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "5px",
+							height: "28px",
+							padding: "0 12px",
+							borderRadius: "7px",
+							border: "none",
+							backgroundColor: "#a8432f",
+							color: "#fff",
+							cursor: "pointer",
+							fontSize: "12px",
+							fontWeight: 600
+						},
+						title: "편집 모드로 돌아가기 (⇧⌘R 또는 Esc)",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(PenLine, { size: 13 }), " 편집 모드로 전환"]
+					})
+				]
+			}),
+			controlsOpen && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				style: {
+					flex: "0 0 auto",
+					display: "flex",
+					flexWrap: "wrap",
+					alignItems: "center",
+					gap: "14px",
+					padding: "7px 16px",
+					backgroundColor: theme.barBg,
+					borderBottom: `1px solid ${theme.border}`,
+					fontSize: "11.5px",
+					color: theme.ink
+				},
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "6px"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+							style: {
+								color: theme.muted,
+								fontWeight: 600
+							},
+							children: "줄 간격"
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+							value: String(prefs.lineHeight),
+							onChange: (e) => updatePref("lineHeight", Number(e.target.value)),
+							style: {
+								height: "24px",
+								padding: "0 6px",
+								borderRadius: "5px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg,
+								color: theme.ink,
+								fontSize: "11.5px"
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "1.55",
+									children: "좁게 (1.55)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "1.8",
+									children: "표준 (1.80)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "1.95",
+									children: "책 본문 (1.95)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "2.2",
+									children: "넓게 (2.20)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "2.5",
+									children: "아주 넓게 (2.50)"
+								})
+							]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "6px"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+							style: {
+								color: theme.muted,
+								fontWeight: 600
+							},
+							children: "문단 간격"
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+							value: String(prefs.paraSpacing),
+							onChange: (e) => updatePref("paraSpacing", Number(e.target.value)),
+							style: {
+								height: "24px",
+								padding: "0 6px",
+								borderRadius: "5px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg,
+								color: theme.ink,
+								fontSize: "11.5px"
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "0.35",
+									children: "촘촘하게"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "0.75",
+									children: "보통 (책 스타일)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "1.15",
+									children: "여유 있게"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "1.6",
+									children: "넓게"
+								})
+							]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "4px"
+						},
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+								style: {
+									color: theme.muted,
+									fontWeight: 600
+								},
+								children: "정렬"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+								type: "button",
+								onClick: () => updatePref("align", "justify"),
+								title: "양쪽(좌우) 정렬",
+								style: {
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "3px",
+									padding: "3px 7px",
+									borderRadius: "5px",
+									border: `1px solid ${theme.border}`,
+									backgroundColor: prefs.align === "justify" ? "rgba(168, 67, 47, 0.16)" : "transparent",
+									color: theme.ink,
+									cursor: "pointer",
+									fontWeight: prefs.align === "justify" ? 700 : 500
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(TextAlignJustify, { size: 12 }), " 양쪽"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+								type: "button",
+								onClick: () => updatePref("align", "left"),
+								title: "왼쪽 정렬",
+								style: {
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "3px",
+									padding: "3px 7px",
+									borderRadius: "5px",
+									border: `1px solid ${theme.border}`,
+									backgroundColor: prefs.align === "left" ? "rgba(168, 67, 47, 0.16)" : "transparent",
+									color: theme.ink,
+									cursor: "pointer",
+									fontWeight: prefs.align === "left" ? 700 : 500
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(TextAlignStart, { size: 12 }), " 왼쪽"]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+						type: "button",
+						onClick: () => updatePref("firstLineIndent", !prefs.firstLineIndent),
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "4px",
+							padding: "3px 8px",
+							borderRadius: "5px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: prefs.firstLineIndent ? "rgba(168, 67, 47, 0.16)" : "transparent",
+							color: theme.ink,
+							cursor: "pointer",
+							fontWeight: prefs.firstLineIndent ? 700 : 500
+						},
+						title: "문단 첫 줄 1글자 들여쓰기",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ListIndentIncrease, { size: 12 }),
+							" 첫 줄 들여쓰기 ",
+							prefs.firstLineIndent ? "켜짐" : "꺼짐"
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "6px"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+							style: {
+								color: theme.muted,
+								fontWeight: 600
+							},
+							children: "여백"
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+							value: prefs.margin,
+							onChange: (e) => updatePref("margin", e.target.value),
+							style: {
+								height: "24px",
+								padding: "0 6px",
+								borderRadius: "5px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg,
+								color: theme.ink,
+								fontSize: "11.5px"
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "narrow",
+									children: "넓은 여백 (집중 독서)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "normal",
+									children: "표준 책 여백"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "wide",
+									children: "좁은 여백 (많은 글자)"
+								})
+							]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+						type: "button",
+						onClick: resetPrefs,
+						style: {
+							display: "inline-flex",
+							alignItems: "center",
+							gap: "4px",
+							padding: "3px 8px",
+							borderRadius: "5px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: "transparent",
+							color: theme.muted,
+							cursor: "pointer"
+						},
+						title: "읽기 모양 기본값으로 초기화",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(RotateCcw, { size: 12 }), " 기본값"]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				style: {
+					flex: "1 1 auto",
+					minHeight: 0,
+					overflow: "auto",
+					display: "flex",
+					alignItems: prefs.layout === "scroll" ? "flex-start" : "center",
+					justifyContent: "center",
+					padding: "24px 28px",
+					position: "relative"
+				},
+				children: [
+					prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						type: "button",
+						onClick: goPrev,
+						disabled: !canPrev,
+						title: "이전 쪽 (←)",
+						style: {
+							position: "sticky",
+							left: "8px",
+							zIndex: 5,
+							width: "38px",
+							height: "64px",
+							borderRadius: "10px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: theme.pageBg,
+							color: theme.ink,
+							opacity: canPrev ? .9 : .25,
+							cursor: canPrev ? "pointer" : "default",
+							display: "grid",
+							placeItems: "center",
+							boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
+							marginRight: "14px",
+							flex: "0 0 auto"
+						},
+						children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronLeft, { size: 22 })
+					}),
+					prefs.layout === "spread" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+						style: {
+							zoom,
+							display: "grid",
+							gridTemplateColumns: "1fr 1fr",
+							width: "min(1180px, 92vw)",
+							minHeight: "760px",
+							backgroundColor: theme.pageBg,
+							border: `1px solid ${theme.border}`,
+							borderRadius: "6px",
+							boxShadow: "0 22px 48px rgba(20, 16, 10, 0.18), 0 2px 8px rgba(20, 16, 10, 0.08)",
+							position: "relative",
+							overflow: "hidden"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
+							style: {
+								display: "flex",
+								flexDirection: "column",
+								justifyContent: "space-between",
+								padding: `44px ${paddingHorizontal} 36px`,
+								borderRight: `1px solid ${theme.border}`,
+								backgroundImage: "linear-gradient(90deg, transparent 92%, rgba(0,0,0,0.045) 100%)"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+								style: {
+									fontSize: "11px",
+									color: theme.muted,
+									marginBottom: "22px",
+									borderBottom: `1px solid ${theme.border}`,
+									paddingBottom: "8px",
+									display: "flex",
+									justifyContent: "space-between"
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "한맥워드" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+								className: "reading-book-content",
+								dangerouslySetInnerHTML: { __html: leftPageBlocks.join("") }
+							})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("footer", {
+								style: {
+									marginTop: "24px",
+									fontSize: "11.5px",
+									color: theme.muted,
+									textAlign: "left"
+								},
+								children: [
+									"— ",
+									pageIndex + 1,
+									" —"
+								]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
+							style: {
+								display: "flex",
+								flexDirection: "column",
+								justifyContent: "space-between",
+								padding: `44px ${paddingHorizontal} 36px`,
+								backgroundImage: "linear-gradient(270deg, transparent 92%, rgba(0,0,0,0.035) 100%)"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+								style: {
+									fontSize: "11px",
+									color: theme.muted,
+									marginBottom: "22px",
+									borderBottom: `1px solid ${theme.border}`,
+									paddingBottom: "8px",
+									display: "flex",
+									justifyContent: "space-between"
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? title : "" }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? `${pageIndex + 2} / ${totalPages}` : "" })]
+							}), rightPageBlocks ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+								className: "reading-book-content",
+								dangerouslySetInnerHTML: { __html: rightPageBlocks.join("") }
+							}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+								style: {
+									height: "420px",
+									display: "grid",
+									placeItems: "center",
+									color: theme.muted,
+									fontSize: "13px",
+									fontStyle: "italic"
+								},
+								children: "— 문서의 마지막 쪽입니다 —"
+							})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("footer", {
+								style: {
+									marginTop: "24px",
+									fontSize: "11.5px",
+									color: theme.muted,
+									textAlign: "right"
+								},
+								children: rightPageBlocks ? `— ${pageIndex + 2} —` : ""
+							})]
+						})]
+					}) : prefs.layout === "single" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
+						style: {
+							zoom,
+							width: "min(760px, 90vw)",
+							minHeight: "820px",
+							display: "flex",
+							flexDirection: "column",
+							justifyContent: "space-between",
+							padding: `52px ${paddingHorizontal} 42px`,
+							backgroundColor: theme.pageBg,
+							border: `1px solid ${theme.border}`,
+							borderRadius: "6px",
+							boxShadow: "0 18px 42px rgba(20, 16, 10, 0.15)"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+							style: {
+								fontSize: "11px",
+								color: theme.muted,
+								marginBottom: "24px",
+								borderBottom: `1px solid ${theme.border}`,
+								paddingBottom: "8px",
+								display: "flex",
+								justifyContent: "space-between"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("span", { children: [
+								pageIndex + 1,
+								" / ",
+								totalPages,
+								"쪽"
+							] })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+							className: "reading-book-content",
+							dangerouslySetInnerHTML: { __html: leftPageBlocks.join("") }
+						})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("footer", {
+							style: {
+								marginTop: "28px",
+								fontSize: "12px",
+								color: theme.muted,
+								textAlign: "center"
+							},
+							children: [
+								"— ",
+								pageIndex + 1,
+								" / ",
+								totalPages,
+								" —"
+							]
+						})]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
+						style: {
+							zoom,
+							width: "min(820px, 94vw)",
+							padding: `56px ${paddingHorizontal} 72px`,
+							backgroundColor: theme.pageBg,
+							border: `1px solid ${theme.border}`,
+							borderRadius: "6px",
+							boxShadow: "0 16px 38px rgba(20, 16, 10, 0.14)"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+							style: {
+								fontSize: "11.5px",
+								color: theme.muted,
+								marginBottom: "26px",
+								borderBottom: `1px solid ${theme.border}`,
+								paddingBottom: "10px",
+								display: "flex",
+								justifyContent: "space-between"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "연속 읽기 모드" })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+							className: "reading-book-content",
+							dangerouslySetInnerHTML: { __html: html }
+						})]
+					}),
+					prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						type: "button",
+						onClick: goNext,
+						disabled: !canNext,
+						title: "다음 쪽 (→)",
+						style: {
+							position: "sticky",
+							right: "8px",
+							zIndex: 5,
+							width: "38px",
+							height: "64px",
+							borderRadius: "10px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: theme.pageBg,
+							color: theme.ink,
+							opacity: canNext ? .9 : .25,
+							cursor: canNext ? "pointer" : "default",
+							display: "grid",
+							placeItems: "center",
+							boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
+							marginLeft: "14px",
+							flex: "0 0 auto"
+						},
+						children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronRight, { size: 22 })
+					})
+				]
+			}),
+			prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				style: {
+					flex: "0 0 auto",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					gap: "14px",
+					padding: "7px 18px",
+					backgroundColor: theme.barBg,
+					borderTop: `1px solid ${theme.border}`,
+					fontSize: "12px",
+					color: theme.muted
+				},
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						type: "button",
+						onClick: goPrev,
+						disabled: !canPrev,
+						style: {
+							padding: "3px 10px",
+							borderRadius: "5px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: theme.pageBg,
+							color: theme.ink,
+							opacity: canPrev ? 1 : .4,
+							cursor: canPrev ? "pointer" : "default",
+							fontSize: "11.5px"
+						},
+						children: "← 이전 쪽"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("input", {
+						type: "range",
+						min: 0,
+						max: Math.max(0, totalPages - 1),
+						step,
+						value: pageIndex,
+						onChange: (e) => setPageIndex(Number(e.target.value)),
+						style: {
+							width: "200px",
+							accentColor: "#a8432f"
+						}
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+						style: {
+							minWidth: "90px",
+							textAlign: "center",
+							fontWeight: 600,
+							color: theme.ink
+						},
+						children: prefs.layout === "spread" && rightPageBlocks ? `${pageIndex + 1}–${pageIndex + 2} / ${totalPages}쪽` : `${pageIndex + 1} / ${totalPages}쪽`
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						type: "button",
+						onClick: goNext,
+						disabled: !canNext,
+						style: {
+							padding: "3px 10px",
+							borderRadius: "5px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: theme.pageBg,
+							color: theme.ink,
+							opacity: canNext ? 1 : .4,
+							cursor: canNext ? "pointer" : "default",
+							fontSize: "11.5px"
+						},
+						children: "다음 쪽 →"
+					})
+				]
+			})
+		]
+	});
+}
+var import_react$4, import_jsx_runtime$7, STORAGE_KEY, DEFAULT_PREFS, THEME_CONFIG;
+var init_ReadingModeView = __esmMin((() => {
 	init_lucide_react();
 	import_react$4 = /* @__PURE__ */ __toESM(require_react());
 	import_jsx_runtime$7 = require_jsx_runtime();
+	STORAGE_KEY = "hanmac.readingPrefs.v1";
+	DEFAULT_PREFS = {
+		layout: "spread",
+		theme: "paper",
+		font: "serif",
+		fontSize: 17,
+		lineHeight: 1.95,
+		paraSpacing: .75,
+		align: "justify",
+		firstLineIndent: true,
+		margin: "normal"
+	};
+	THEME_CONFIG = {
+		paper: {
+			label: "미색 종이",
+			canvasBg: "#e4dfd3",
+			pageBg: "#fbf7ee",
+			ink: "#221e18",
+			muted: "#786f60",
+			border: "#dcd4c4",
+			barBg: "#f4efe4"
+		},
+		white: {
+			label: "밝은 종이",
+			canvasBg: "#e6e8ec",
+			pageBg: "#ffffff",
+			ink: "#18191b",
+			muted: "#6c7078",
+			border: "#dcdfe5",
+			barBg: "#f7f8fa"
+		},
+		sepia: {
+			label: "고서적(세피아)",
+			canvasBg: "#d8ccb8",
+			pageBg: "#f4ead5",
+			ink: "#2d2418",
+			muted: "#7a6a53",
+			border: "#d3c3a8",
+			barBg: "#efe3cb"
+		},
+		night: {
+			label: "야간 독서",
+			canvasBg: "#121210",
+			pageBg: "#1d1c19",
+			ink: "#e6e0d4",
+			muted: "#968e80",
+			border: "#32302b",
+			barBg: "#24221e"
+		}
+	};
 }));
 // src/renderer/src/components/SettingsDialog.tsx
 function SettingsDialog({ open, settings, onClose, onSave, onModels }) {
@@ -42373,7 +43708,7 @@ var init_StatusBar = __esmMin((() => {
 	};
 }));
 // src/renderer/src/components/Titlebar.tsx
-function Titlebar({ name, kind, dirty, path, aiOpen, zoom, onZoomChange, onMenuAction, onNew, onOpen, onOpenCloud, onSave, onSaveAsHwpx, onSaveAsDocx, onExport, onToggleAi, onSettings }) {
+function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomChange, onMenuAction, onNew, onOpen, onOpenCloud, onSave, onSaveAsHwpx, onSaveAsDocx, onExport, onToggleReading, onToggleAi, onSettings }) {
 	const [exportOpen, setExportOpen] = (0, import_react$2.useState)(false);
 	const [activeMenu, setActiveMenu] = (0, import_react$2.useState)(null);
 	const exportRef = (0, import_react$2.useRef)(null);
@@ -42917,9 +44252,30 @@ function Titlebar({ name, kind, dirty, path, aiOpen, zoom, onZoomChange, onMenuA
 							style: {
 								left: 0,
 								right: "auto",
-								minWidth: "215px"
+								minWidth: "225px"
 							},
 							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
+									type: "button",
+									onClick: () => runAction("toggle-reading"),
+									style: {
+										fontWeight: 600,
+										color: "#9d3a27"
+									},
+									children: [
+										readingMode ? "편집 모드로 전환" : "읽기 모드 (책처럼 보기)",
+										" ",
+										/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("span", {
+											style: {
+												marginLeft: "auto",
+												opacity: .55,
+												fontSize: 11
+											},
+											children: "⇧⌘R"
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", { className: "tool-menu-separator" }),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 									type: "button",
 									onClick: () => runAction("toggle-toolbar"),
@@ -43024,6 +44380,21 @@ function Titlebar({ name, kind, dirty, path, aiOpen, zoom, onZoomChange, onMenuA
 			/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("div", {
 				className: "titlebar-actions",
 				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
+						type: "button",
+						className: readingMode ? "active" : "",
+						title: readingMode ? "편집 모드로 전환 (⇧⌘R)" : "책처럼 읽는 보기 모드 (⇧⌘R)",
+						"aria-label": "읽기 모드 전환",
+						onClick: onToggleReading,
+						style: {
+							width: "auto",
+							padding: "0 9px",
+							gap: "5px",
+							fontSize: "11.5px",
+							fontWeight: 600
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(BookOpen, { size: 15 }), /* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("span", { children: readingMode ? "편집 모드" : "책 보기" })]
+					}),
 					/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("select", {
 						className: "tool-select",
 						value: String(zoomPercent),
@@ -44229,6 +45600,7 @@ function App() {
 	});
 	const [hasSelection, setHasSelection] = (0, import_react.useState)(false);
 	const [welcome, setWelcome] = (0, import_react.useState)(true);
+	const [readingMode, setReadingMode] = (0, import_react.useState)(false);
 	const [toolbarOpen, setToolbarOpen] = (0, import_react.useState)(true);
 	const [statusBarOpen, setStatusBarOpen] = (0, import_react.useState)(true);
 	const [aiOpen, setAiOpen] = (0, import_react.useState)(true);
@@ -45005,6 +46377,10 @@ function App() {
 			case "zoom-reset":
 				setZoom(1);
 				break;
+			case "toggle-reading":
+				setWelcome(false);
+				setReadingMode((value) => !value);
+				break;
 			case "toggle-toolbar":
 				setToolbarOpen((value) => !value);
 				break;
@@ -45090,6 +46466,7 @@ function App() {
 				dirty,
 				path: docState.path,
 				aiOpen,
+				readingMode,
 				zoom,
 				onZoomChange: (next) => setZoom(clampZoom(next)),
 				onMenuAction: (type) => handleMenuAction({ type }),
@@ -45100,10 +46477,14 @@ function App() {
 				onSaveAsHwpx: () => void saveHwpx(true),
 				onSaveAsDocx: () => void saveDocx(true),
 				onExport: (kind) => void exportDocument(kind),
+				onToggleReading: () => {
+					setWelcome(false);
+					setReadingMode((value) => !value);
+				},
 				onToggleAi: () => setAiOpen((value) => !value),
 				onSettings: () => setSettingsOpen(true)
 			}),
-			editor && toolbarOpen && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(Toolbar, {
+			editor && toolbarOpen && !readingMode && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(Toolbar, {
 				editor,
 				aiOpen,
 				onToggleAi: () => setAiOpen((value) => !value),
@@ -45112,7 +46493,13 @@ function App() {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("div", {
 				className: "workspace",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("main", {
+				children: [readingMode && !welcome ? /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(ReadingModeView, {
+					title: docState.name,
+					html: editor?.getHTML() ?? "<p></p>",
+					zoom,
+					onExitReading: () => setReadingMode(false),
+					onContextMenu: onEditorContextMenu
+				}) : /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("main", {
 					className: "canvas",
 					ref: canvasRef,
 					children: [
@@ -45296,6 +46683,7 @@ var init_App = __esmMin((() => {
 	init_EditorContextMenu();
 	init_FuriganaDialog();
 	init_LinkDialog();
+	init_ReadingModeView();
 	init_SettingsDialog();
 	init_StatusBar();
 	init_Titlebar();
@@ -55050,4 +56438,4 @@ var init_styles = __esmMin((() => {}));
 	(0, import_client.createRoot)(container).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
 })))();
 
-//# sourceMappingURL=index-FKdkDq3r.js.map</script></body></html>
+//# sourceMappingURL=index-DSZQcdTo.js.map</script></body></html>

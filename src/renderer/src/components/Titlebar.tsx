@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Download,
   FileCode2,
   FilePlus2,
@@ -21,6 +22,7 @@ interface Props {
   dirty: boolean
   path: string | null
   aiOpen: boolean
+  readingMode: boolean
   zoom: number
   onZoomChange: (zoom: number) => void
   onMenuAction: (type: MenuActionType) => void
@@ -31,6 +33,7 @@ interface Props {
   onSaveAsHwpx: () => void
   onSaveAsDocx: () => void
   onExport: (kind: ExportKind) => void
+  onToggleReading: () => void
   onToggleAi: () => void
   onSettings: () => void
 }
@@ -57,6 +60,7 @@ export function Titlebar({
   dirty,
   path,
   aiOpen,
+  readingMode,
   zoom,
   onZoomChange,
   onMenuAction,
@@ -67,6 +71,7 @@ export function Titlebar({
   onSaveAsHwpx,
   onSaveAsDocx,
   onExport,
+  onToggleReading,
   onToggleAi,
   onSettings
 }: Props) {
@@ -343,7 +348,16 @@ export function Titlebar({
             보기
           </button>
           {activeMenu === 'view' && (
-            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '215px' }}>
+            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '225px' }}>
+              <button
+                type="button"
+                onClick={() => runAction('toggle-reading')}
+                style={{ fontWeight: 600, color: '#9d3a27' }}
+              >
+                {readingMode ? '편집 모드로 전환' : '읽기 모드 (책처럼 보기)'}{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘R</span>
+              </button>
+              <div className="tool-menu-separator" />
               <button type="button" onClick={() => runAction('toggle-toolbar')}>
                 도구 막대 보기 / 가리기
               </button>
@@ -380,6 +394,24 @@ export function Titlebar({
       </div>
 
       <div className="titlebar-actions">
+        <button
+          type="button"
+          className={readingMode ? 'active' : ''}
+          title={readingMode ? '편집 모드로 전환 (⇧⌘R)' : '책처럼 읽는 보기 모드 (⇧⌘R)'}
+          aria-label="읽기 모드 전환"
+          onClick={onToggleReading}
+          style={{
+            width: 'auto',
+            padding: '0 9px',
+            gap: '5px',
+            fontSize: '11.5px',
+            fontWeight: 600
+          }}
+        >
+          <BookOpen size={15} />
+          <span>{readingMode ? '편집 모드' : '책 보기'}</span>
+        </button>
+
         <select
           className="tool-select"
           value={String(zoomPercent)}
