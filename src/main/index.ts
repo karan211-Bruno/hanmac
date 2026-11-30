@@ -149,6 +149,12 @@ function createWindow(): void {
 
   mainWindow = win
   win.once('ready-to-show', () => win.show())
+  void win.webContents.setVisualZoomLevelLimits(1, 1)
+  win.webContents.on('zoom-changed', (_event, zoomDirection) => {
+    win.webContents.send('menu:action', {
+      type: zoomDirection === 'in' ? 'zoom-in' : 'zoom-out'
+    } satisfies MenuAction)
+  })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) void shell.openExternal(url)

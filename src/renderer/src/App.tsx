@@ -81,6 +81,14 @@ const FALLBACK_SETTINGS: AiPublicSettings = {
     '당신은 한국어 문서 편집을 돕는 전문 어시스턴트입니다. 결과는 Markdown 기호 없이 일반 텍스트로만 출력하세요.'
 }
 
+const MIN_ZOOM = 0.3
+const MAX_ZOOM = 3.0
+
+function clampZoom(value: number): number {
+  if (!Number.isFinite(value)) return 1
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 1000) / 1000))
+}
+
 const EMPTY_DOC: DocState = {
   path: null,
   name: '제목 없음',
@@ -113,12 +121,15 @@ export default function App() {
       if (!stored) return 1
       const value = Number(stored)
       if (!Number.isFinite(value) || value <= 0) return 1
-      return Math.min(2, Math.max(0.5, value))
+      return clampZoom(value)
     } catch {
       return 1
     }
   })
 
+  const canvasRef = useRef<HTMLElement | null>(null)
+  const zoomRef = useRef(zoom)
+  zoomRef.current = zoom
   const dragDepth = useRef(0)
   const aiNonce = useRef(0)
 
@@ -229,6 +240,96 @@ export default function App() {
       // localStorage를 사용할 수 없으면 무시한다.
     }
   }, [zoom])
+
+  // 맥북 트랙패드 두 손가락 핀치(확대/축소), Cmd/Ctrl+휠, iPad 두 손가락 터치 핀치 지원
+  useEffect(() => {
+    let gestureBaseZoom = zoomRef.current
+    let gestureActive = false
+    let touchBaseDistance = 0
+    let touchBaseZoom = zoomRef.current
+
+    const onWheel = (event: WheelEvent): void => {
+      // macOS 트랙패드 핀치 제스처는 Chromium에서 ctrlKey=true 인 wheel 이벤트로 전달됨
+      if (!event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      if (gestureActive) return
+      const factor = Math.exp(-event.deltaY * 0.01)
+      setZoom((prev) => clampZoom(prev * factor))
+    }
+
+    interface WebKitGestureEvent extends Event {
+      scale: number
+    }
+
+    const onGestureStart = (event: Event): void => {
+      event.preventDefault()
+      gestureActive = true
+      gestureBaseZoom = zoomRef.current
+    }
+
+    const onGestureChange = (event: Event): void => {
+      event.preventDefault()
+      const scale = (event as WebKitGestureEvent).scale
+      if (typeof scale === 'number' && Number.isFinite(scale) && scale > 0) {
+        setZoom(clampZoom(gestureBaseZoom * scale))
+      }
+    }
+
+    const onGestureEnd = (event: Event): void => {
+      event.preventDefault()
+      gestureActive = false
+    }
+
+    const getTouchDistance = (touches: TouchList): number => {
+      if (touches.length < 2) return 0
+      const dx = touches[0].clientX - touches[1].clientX
+      const dy = touches[0].clientY - touches[1].clientY
+      return Math.hypot(dx, dy)
+    }
+
+    const onTouchStart = (event: TouchEvent): void => {
+      if (event.touches.length === 2) {
+        touchBaseDistance = getTouchDistance(event.touches)
+        touchBaseZoom = zoomRef.current
+      }
+    }
+
+    const onTouchMove = (event: TouchEvent): void => {
+      if (event.touches.length === 2 && touchBaseDistance > 0) {
+        event.preventDefault()
+        const dist = getTouchDistance(event.touches)
+        if (dist > 0) {
+          setZoom(clampZoom(touchBaseZoom * (dist / touchBaseDistance)))
+        }
+      }
+    }
+
+    const onTouchEnd = (event: TouchEvent): void => {
+      if (event.touches.length < 2) {
+        touchBaseDistance = 0
+      }
+    }
+
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('gesturestart', onGestureStart, { passive: false })
+    window.addEventListener('gesturechange', onGestureChange, { passive: false })
+    window.addEventListener('gestureend', onGestureEnd, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true })
+
+    return () => {
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('gesturestart', onGestureStart)
+      window.removeEventListener('gesturechange', onGestureChange)
+      window.removeEventListener('gestureend', onGestureEnd)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchEnd)
+    }
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -599,10 +700,10 @@ export default function App() {
         editor?.chain().focus().unsetAllMarks().clearNodes().run()
         break
       case 'zoom-in':
-        setZoom((value) => Math.min(2, Math.round((value + 0.1) * 100) / 100))
+        setZoom((value) => clampZoom(Math.round((value + 0.1) * 100) / 100))
         break
       case 'zoom-out':
-        setZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 100) / 100))
+        setZoom((value) => clampZoom(Math.round((value - 0.1) * 100) / 100))
         break
       case 'zoom-reset':
         setZoom(1)
@@ -721,7 +822,7 @@ export default function App() {
       )}
 
       <div className="workspace">
-        <main className="canvas">
+        <main className="canvas" ref={canvasRef}>
           {welcome && (
             <Welcome
               recent={recent}
@@ -778,9 +879,9 @@ export default function App() {
         chars={stats.chars}
         words={stats.words}
         zoom={zoom}
-        onZoomIn={() => setZoom((value) => Math.min(2, Math.round((value + 0.1) * 100) / 100))}
+        onZoomIn={() => setZoom((value) => clampZoom(Math.round((value + 0.1) * 100) / 100))}
         onZoomOut={() =>
-          setZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 100) / 100))
+          setZoom((value) => clampZoom(Math.round((value - 0.1) * 100) / 100))
         }
         onZoomReset={() => setZoom(1)}
         onShowInFolder={() => {
