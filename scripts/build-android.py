@@ -27,7 +27,7 @@ JBR_HOME = Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home")
 
 VERSION_NAME = "0.2.0"
 VERSION_CODE = "2"
-APK_NAME = f"한맥워드-{VERSION_NAME}-Android-Tablet.apk"
+APK_NAME = f"Tooword-{VERSION_NAME}-Android-Tablet.apk"
 
 
 def write_android_sources() -> None:
@@ -50,7 +50,7 @@ def write_android_sources() -> None:
     inline_html = (
         '<!doctype html><html lang="ko"><head><meta charset="UTF-8" />'
         '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />'
-        "<title>한맥워드</title><style>"
+        "<title>Tooword</title><style>"
         + css_text
         + '</style></head><body><div id="root"></div><script type="module">'
         + safe_js
@@ -80,7 +80,7 @@ def write_android_sources() -> None:
     (res_dir / "values" / "strings.xml").write_text(
         """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">한맥워드</string>
+    <string name="app_name">Tooword</string>
 </resources>
 """,
         encoding="utf-8",
@@ -454,7 +454,7 @@ public class MainActivity extends Activity {
                         public void onPageFinished(WebView view, String url) {
                             PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
                             if (printManager == null) return;
-                            String jobName = (title != null && !title.isEmpty()) ? title : "한맥워드 문서";
+                            String jobName = (title != null && !title.isEmpty()) ? title : "Tooword 문서";
                             PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
                             PrintAttributes attrs = new PrintAttributes.Builder()
                                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4)

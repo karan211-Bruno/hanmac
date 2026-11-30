@@ -317,7 +317,7 @@ export async function parseDocx(data: Uint8Array | ArrayBuffer): Promise<{
     }
   }
 
-  let title = '한맥워드 문서'
+  let title = 'Tooword 문서'
   const coreFile = zip.file('docProps/core.xml')
   if (coreFile) {
     try {
@@ -666,7 +666,7 @@ function escapeXml(value: string): string {
 /** HwpxBlock[] 문서 모델을 표준 Microsoft Word (.docx) 바이너리로 직렬화한다. */
 export async function buildDocx(
   blocks: HwpxBlock[],
-  title = '한맥워드 문서'
+  title = 'Tooword 문서'
 ): Promise<Uint8Array> {
   const zip = new JSZip()
 
@@ -878,7 +878,7 @@ ${linkRelsXml}
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <dc:title>${escapeXml(title)}</dc:title>
-  <dc:creator>한맥워드</dc:creator>
+  <dc:creator>Tooword</dc:creator>
 </cp:coreProperties>`
   )
 
@@ -886,7 +886,7 @@ ${linkRelsXml}
     'docProps/app.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
-  <Application>한맥워드 (HanMac Word)</Application>
+  <Application>Tooword</Application>
 </Properties>`
   )
 

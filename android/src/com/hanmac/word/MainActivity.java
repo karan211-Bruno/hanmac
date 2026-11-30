@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
                         public void onPageFinished(WebView view, String url) {
                             PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
                             if (printManager == null) return;
-                            String jobName = (title != null && !title.isEmpty()) ? title : "한맥워드 문서";
+                            String jobName = (title != null && !title.isEmpty()) ? title : "Tooword 문서";
                             PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
                             PrintAttributes attrs = new PrintAttributes.Builder()
                                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4)

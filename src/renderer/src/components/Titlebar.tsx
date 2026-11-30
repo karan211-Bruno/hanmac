@@ -110,7 +110,7 @@ export function Titlebar({
   return (
     <header className="titlebar">
       <div className="app-mark" aria-hidden="true">
-        한
+        T
       </div>
 
       {/* Apple Pages 스타일 인앱 메뉴 바 */}

@@ -1,4 +1,4 @@
-# 한맥워드 (HanMac Word) v0.2.0
+# Tooword v0.2.0
 
 **HWP · HWPX · DOC · DOCX · 구글독스(.gdoc / URL) · Microsoft Publisher(.pub)** 문서를 모두 읽고 편집·저장할 수 있는 **macOS · iPadOS · Android 태블릿** 멀티플랫폼 워드프로세서입니다.
 
@@ -21,12 +21,12 @@
 ## 설치 파일 안내
 
 - **macOS**
-  - `한맥워드-0.2.0-arm64-mac.dmg` / `한맥워드-0.2.0-arm64-mac.zip` (Apple Silicon M1/M2/M3/M4)
-  - `한맥워드-0.2.0-x64-mac.dmg` / `한맥워드-0.2.0-mac.zip` (Intel Mac)
+  - `Tooword-0.2.0-arm64-mac.dmg` / `Tooword-0.2.0-arm64-mac.zip` (Apple Silicon M1/M2/M3/M4)
+  - `Tooword-0.2.0-x64-mac.dmg` / `Tooword-0.2.0-mac.zip` (Intel Mac)
 - **Android 태블릿**
-  - `한맥워드-0.2.0-Android-Tablet.apk` (Android 8.0+ 태블릿 및 모바일 유니버설 서명 APK)
+  - `Tooword-0.2.0-Android-Tablet.apk` (Android 8.0+ 태블릿 및 모바일 유니버설 서명 APK)
 - **iPadOS**
-  - `한맥워드-0.2.0-iPad.ipa` / `한맥워드-0.2.0-iPad.xcarchive.zip` / `한맥워드-0.2.0-iPad-Simulator.app.zip`
+  - `Tooword-0.2.0-iPad.ipa` / `Tooword-0.2.0-iPad.xcarchive.zip` / `Tooword-0.2.0-iPad-Simulator.app.zip`
 
 <br />
 

@@ -1,6 +1,6 @@
-appId: com.hanmac.documents
-productName: 한맥워드
-copyright: Copyright © 2026 HanMac
+appId: com.tooword.documents
+productName: Tooword
+copyright: Copyright © 2026 Tooword
 afterPack: scripts/afterPack.cjs
 
 directories:
@@ -36,12 +36,12 @@ mac:
         - x64
   darkModeSupport: false
   extendInfo:
-    NSHumanReadableCopyright: Copyright © 2026 HanMac
+    NSHumanReadableCopyright: Copyright © 2026 Tooword
     NSHighResolutionCapable: true
 
 dmg:
-  title: 한맥워드
-  artifactName: 한맥워드-${version}-${arch}-mac.${ext}
+  title: Tooword
+  artifactName: Tooword-${version}-${arch}-mac.${ext}
   window:
     width: 540
     height: 380
@@ -56,7 +56,7 @@ dmg:
 
 win:
   icon: build/icon.png
-  artifactName: 한맥워드-${version}-win-${arch}.${ext}
+  artifactName: Tooword-${version}-win-${arch}.${ext}
   target:
     - target: nsis
       arch:
@@ -75,25 +75,25 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: 한맥워드
-  artifactName: 한맥워드-Setup-${version}-${arch}.${ext}
+  shortcutName: Tooword
+  artifactName: Tooword-Setup-${version}-${arch}.${ext}
 
 portable:
-  artifactName: 한맥워드-Portable-${version}-${arch}.${ext}
+  artifactName: Tooword-Portable-${version}-${arch}.${ext}
 
 linux:
   icon: build/icon.png
-  maintainer: HanMac <obedadam@gmail.com>
+  maintainer: Tooword <obedadam@gmail.com>
   category: Office
-  synopsis: 한맥워드 — HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서
+  synopsis: Tooword — HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서
   description: 한글(HWP, HWPX), Word(DOC, DOCX), 구글독스, MS Publisher 문서 열기/편집 및 AI 도우미를 지원하는 워드프로세서
   desktop:
     entry:
-      Name: 한맥워드
+      Name: Tooword
       Comment: HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서
-      Keywords: hwp;hwpx;doc;docx;pub;gdoc;word;korean;한글;한맥워드;
-      StartupWMClass: hanmac-electron
-  artifactName: 한맥워드-${version}-linux-${arch}.${ext}
+      Keywords: hwp;hwpx;doc;docx;pub;gdoc;word;korean;한글;tooword;
+      StartupWMClass: tooword
+  artifactName: Tooword-${version}-linux-${arch}.${ext}
   target:
     - target: deb
       arch:

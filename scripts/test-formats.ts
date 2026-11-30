@@ -432,7 +432,7 @@ async function testFurigana(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  console.log('한맥워드 — 다중 문서 형식 테스트\n')
+  console.log('Tooword — 다중 문서 형식 테스트\n')
   testHwp()
   await testHwpx()
   await testDocx()

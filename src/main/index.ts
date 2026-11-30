@@ -61,7 +61,7 @@ import type {
 
 const execFileAsync = promisify(execFile)
 
-app.setName('한맥워드')
+app.setName('Tooword')
 
 let mainWindow: BrowserWindow | null = null
 let pendingOpenPath: string | null = null
@@ -95,7 +95,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     app.setAboutPanelOptions({
-      applicationName: '한맥워드',
+      applicationName: 'Tooword',
       applicationVersion: app.getVersion(),
       copyright: 'HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher · AI 워드프로세서'
     })
@@ -141,7 +141,7 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     backgroundColor: '#ece9e1',
-    title: '한맥워드',
+    title: 'Tooword',
     ...(process.platform !== 'darwin' && existsSync(iconPath) ? { icon: iconPath } : {}),
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     trafficLightPosition: { x: 16, y: 18 },
@@ -482,7 +482,7 @@ function registerIpc(): void {
     const win = BrowserWindow.fromWebContents(event.sender)
     if (!win) return
     isDirty = dirty
-    win.setTitle(`${title}${dirty ? ' — 수정됨' : ''} — 한맥워드`)
+    win.setTitle(`${title}${dirty ? ' — 수정됨' : ''} — Tooword`)
     win.setDocumentEdited(dirty)
   })
 }
@@ -1176,7 +1176,7 @@ function buildMenu(): void {
 
   const appSubmenu: MenuItemConstructorOptions[] = [
     {
-      label: '한맥워드에 관하여',
+      label: 'Tooword에 관하여',
       click: () => app.showAboutPanel()
     },
     { type: 'separator' },
@@ -1188,16 +1188,16 @@ function buildMenu(): void {
     { type: 'separator' },
     { role: 'services', label: '서비스' },
     { type: 'separator' },
-    { role: 'hide', label: '한맥워드 가리기' },
+    { role: 'hide', label: 'Tooword 가리기' },
     { role: 'hideOthers', label: '기타 가리기' },
     { role: 'unhide', label: '모두 보기' },
     { type: 'separator' },
-    { role: 'quit', label: '한맥워드 종료' }
+    { role: 'quit', label: 'Tooword 종료' }
   ]
 
   const template: MenuItemConstructorOptions[] = [
     ...(process.platform === 'darwin'
-      ? [{ label: '한맥워드', submenu: appSubmenu }]
+      ? [{ label: 'Tooword', submenu: appSubmenu }]
       : []),
     {
       label: '파일',
@@ -1507,11 +1507,11 @@ function buildMenu(): void {
       label: '도움말',
       submenu: [
         {
-          label: '한맥워드 도움말',
+          label: 'Tooword 도움말',
           click: () => {
             void dialog.showMessageBox({
               type: 'info',
-              title: '한맥워드 도움말',
+              title: 'Tooword 도움말',
               message: 'HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 지원',
               detail:
                 '한글(.hwp, .hwpx), Microsoft Word(.doc, .docx), Microsoft Publisher(.pub), Google Docs(.gdoc 및 공유 URL) 문서를 서식·표와 함께 읽고 편집할 수 있습니다.\n\n트랙패드에서 두 손가락을 벌리거나 오므려 문서 화면을 30%~300%로 부드럽게 확대/축소할 수 있습니다.'

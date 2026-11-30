@@ -54,10 +54,10 @@ export function Welcome({
     <div className="welcome">
       <div className="welcome-card">
         <div className="welcome-mark" aria-hidden="true">
-          한
+          T
         </div>
-        <p className="welcome-eyebrow">HANMAC WORD</p>
-        <h1>한맥워드</h1>
+        <p className="welcome-eyebrow">TOOWORD</p>
+        <h1>Tooword</h1>
         <p className="welcome-sub">
           HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 문서를 열고 편집하세요.
           <br />

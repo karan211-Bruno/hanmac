@@ -131,14 +131,14 @@ function sectionNumber(name: string): number {
 
 async function readTitle(zip: JSZip): Promise<string> {
   const file = zip.file('Contents/content.hpf')
-  if (!file) return '한맥 문서'
+  if (!file) return 'Tooword'
   try {
     const parsed = xmlParser.parse(await file.async('string'))
     const pkg = toArray(parsed.package)[0] ?? parsed
     const title = textOf(pkg?.metadata?.title).trim()
-    return title || '한맥 문서'
+    return title || 'Tooword'
   } catch {
-    return '한맥 문서'
+    return 'Tooword'
   }
 }
 
@@ -527,7 +527,7 @@ class StyleRegistry {
   }
 }
 
-export async function buildHwpx(blocks: HwpxBlock[], title = '한맥 문서'): Promise<Buffer> {
+export async function buildHwpx(blocks: HwpxBlock[], title = 'Tooword'): Promise<Buffer> {
   const safeBlocks: HwpxBlock[] =
     blocks.length > 0 ? blocks : [{ type: 'paragraph', runs: [] }]
   const registry = new StyleRegistry()
@@ -878,7 +878,7 @@ function contentHpf(title: string): string {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <opf:package xmlns:opf="http://www.idpf.org/2007/opf/" xmlns:dc="http://purl.org/dc/elements/1.1/" version="1.0" unique-identifier="bookid">
   <opf:metadata>
-    <dc:title>${escapeXml(title || '한맥 문서')}</dc:title>
+    <dc:title>${escapeXml(title || 'Tooword')}</dc:title>
     <dc:language>ko</dc:language>
   </opf:metadata>
   <opf:manifest>

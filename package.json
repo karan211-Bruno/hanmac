@@ -1,10 +1,10 @@
 {
-  "name": "hanmac-electron",
+  "name": "tooword",
   "version": "0.2.0",
-  "description": "한맥워드 — HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서",
+  "description": "Tooword — HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서",
   "main": "./out/main/index.js",
-  "desktopName": "hanmac-electron",
-  "author": "HanMac <obedadam@gmail.com>",
+  "desktopName": "tooword",
+  "author": "Tooword <obedadam@gmail.com>",
   "license": "MIT",
   "type": "commonjs",
   "scripts": {

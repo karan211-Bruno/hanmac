@@ -1218,13 +1218,13 @@ async function parseHwpxBrowser(data: ArrayBuffer | Uint8Array): Promise<{
   }
 
   return {
-    title: '한맥워드',
+    title: 'Tooword',
     blocks: blocks.length > 0 ? blocks : [{ type: 'paragraph', runs: [] }],
     sections: sectionNames.length
   }
 }
 
-async function buildHwpxUint8(blocks: HwpxBlock[], title = '한맥워드'): Promise<Uint8Array> {
+async function buildHwpxUint8(blocks: HwpxBlock[], title = 'Tooword'): Promise<Uint8Array> {
   const zip = new JSZip()
   zip.file('mimetype', 'application/hwp+zip', { compression: 'STORE' })
   zip.file(
@@ -1883,7 +1883,7 @@ export function ensureHanMacBridge(): void {
     },
 
     setTitle(title: string, dirty: boolean): void {
-      document.title = `${title}${dirty ? ' — 수정됨' : ''} — 한맥워드`
+      document.title = `${title}${dirty ? ' — 수정됨' : ''} — Tooword`
     },
 
     async confirmDiscard(): Promise<boolean> {

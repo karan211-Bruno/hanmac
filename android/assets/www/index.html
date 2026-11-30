@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" /><title>한맥워드</title><style>:root {
+<!doctype html><html lang="ko"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" /><title>Tooword</title><style>:root {
   color-scheme: light;
 
   --bg: #ece9e1;
@@ -42985,7 +42985,7 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 									display: "flex",
 									justifyContent: "space-between"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "한맥워드" })]
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "Tooword" })]
 							}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
 								className: "reading-book-content",
 								dangerouslySetInnerHTML: { __html: leftPageBlocks.join("") }
@@ -43746,7 +43746,7 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 			/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", {
 				className: "app-mark",
 				"aria-hidden": "true",
-				children: "한"
+				children: "T"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("nav", {
 				className: "pages-menubar",
@@ -44574,13 +44574,13 @@ function Welcome({ recent, onNew, onOpen, onOpenCloud, onOpenRecent, version }) 
 				/* @__PURE__ */ (0, import_jsx_runtime$3.jsx)("div", {
 					className: "welcome-mark",
 					"aria-hidden": "true",
-					children: "한"
+					children: "T"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime$3.jsx)("p", {
 					className: "welcome-eyebrow",
-					children: "HANMAC WORD"
+					children: "TOOWORD"
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime$3.jsx)("h1", { children: "한맥워드" }),
+				/* @__PURE__ */ (0, import_jsx_runtime$3.jsx)("h1", { children: "Tooword" }),
 				/* @__PURE__ */ (0, import_jsx_runtime$3.jsxs)("p", {
 					className: "welcome-sub",
 					children: [
@@ -54419,7 +54419,7 @@ async function parseDocx(data) {
 			});
 		}
 	} catch {}
-	let title = "한맥워드 문서";
+	let title = "Tooword 문서";
 	const coreFile = zip.file("docProps/core.xml");
 	if (coreFile) try {
 		const coreTitle = flatXmlParser.parse(await coreFile.async("string"))?.coreProperties?.title;
@@ -54667,7 +54667,7 @@ function escapeXml$1(value) {
 	return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 /** HwpxBlock[] 문서 모델을 표준 Microsoft Word (.docx) 바이너리로 직렬화한다. */
-async function buildDocx(blocks, title = "한맥워드 문서") {
+async function buildDocx(blocks, title = "Tooword 문서") {
 	const zip = new import_jszip_min$1.default();
 	const rels = [];
 	const registerLink = (url) => {
@@ -54808,11 +54808,11 @@ ${linkRelsXml}
 	zip.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <dc:title>${escapeXml$1(title)}</dc:title>
-  <dc:creator>한맥워드</dc:creator>
+  <dc:creator>Tooword</dc:creator>
 </cp:coreProperties>`);
 	zip.file("docProps/app.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
-  <Application>한맥워드 (HanMac Word)</Application>
+  <Application>Tooword</Application>
 </Properties>`);
 	zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -55777,7 +55777,7 @@ async function parseHwpxBrowser(data) {
 		}
 	}
 	return {
-		title: "한맥워드",
+		title: "Tooword",
 		blocks: blocks.length > 0 ? blocks : [{
 			type: "paragraph",
 			runs: []
@@ -55785,7 +55785,7 @@ async function parseHwpxBrowser(data) {
 		sections: sectionNames.length
 	};
 }
-async function buildHwpxUint8(blocks, title = "한맥워드") {
+async function buildHwpxUint8(blocks, title = "Tooword") {
 	const zip = new import_jszip_min.default();
 	zip.file("mimetype", "application/hwp+zip", { compression: "STORE" });
 	zip.file("version.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><hv:HWPApplicationSetting xmlns:hv="http://www.hancom.co.kr/hwpml/2011/version"><hv:version appVersion="9.0.0.0" version="1.4"/></hv:HWPApplicationSetting>`);
@@ -56346,7 +56346,7 @@ function ensureHanMacBridge() {
 			return () => menuListeners.delete(callback);
 		},
 		setTitle(title, dirty) {
-			document.title = `${title}${dirty ? " — 수정됨" : ""} — 한맥워드`;
+			document.title = `${title}${dirty ? " — 수정됨" : ""} — Tooword`;
 		},
 		async confirmDiscard() {
 			return window.confirm("저장하지 않은 변경 사항이 있습니다. 계속할까요?");
@@ -56438,4 +56438,4 @@ var init_styles = __esmMin((() => {}));
 	(0, import_client.createRoot)(container).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
 })))();
 
-//# sourceMappingURL=index-DSZQcdTo.js.map</script></body></html>
+//# sourceMappingURL=index-yNtToAFE.js.map</script></body></html>

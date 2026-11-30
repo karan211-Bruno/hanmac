@@ -884,7 +884,7 @@ export function ReadingModeView({
                   }}
                 >
                   <span>{title}</span>
-                  <span>한맥워드</span>
+                  <span>Tooword</span>
                 </header>
                 <div
                   className="reading-book-content"
