@@ -49,6 +49,9 @@ function runToHtml(run: HwpxRun): string {
   if (run.underline) html = `<u>${html}</u>`
   if (run.strike) html = `<s>${html}</s>`
   if (run.link) html = `<a href="${escapeHtml(run.link)}">${html}</a>`
+  if (run.ruby && run.ruby.trim()) {
+    html = `<span class="hanmac-ruby" data-ruby="${escapeHtml(run.ruby.trim())}">${html}</span>`
+  }
   return html
 }
 

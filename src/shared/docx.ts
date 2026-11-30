@@ -377,6 +377,26 @@ export async function parseDocx(data: Uint8Array | ArrayBuffer): Promise<{
             } else {
               outRuns.push({ ...rStyle, text: '\n' })
             }
+          } else if ('ruby' in rc) {
+            // Word OpenXML <w:ruby> (요미카타 / 후리가나)
+            const rubyChildren = childrenOf(rc, 'ruby')
+            const rtNode = findFirstChild(rubyChildren, 'rt')
+            const baseNode = findFirstChild(rubyChildren, 'rubyBase')
+            const rtRuns: HwpxRun[] = []
+            const baseRuns: HwpxRun[] = []
+            if (rtNode) extractRunsFromNodes(childrenOf(rtNode, 'rt'), {}, rtRuns, state)
+            if (baseNode) {
+              extractRunsFromNodes(childrenOf(baseNode, 'rubyBase'), rStyle, baseRuns, state)
+            }
+            const rubyText = rtRuns.map((r) => r.text).join('').trim()
+            const baseText = baseRuns.map((r) => r.text).join('')
+            if (baseText) {
+              outRuns.push({
+                ...rStyle,
+                text: baseText,
+                ruby: rubyText || undefined
+              })
+            }
           }
         }
       } else if ('hyperlink' in obj) {
@@ -414,7 +434,9 @@ export async function parseDocx(data: Uint8Array | ArrayBuffer): Promise<{
         (prev.highlight ?? '') === (run.highlight ?? '') &&
         (prev.fontFamily ?? '') === (run.fontFamily ?? '') &&
         (prev.fontSize ?? 0) === (run.fontSize ?? 0) &&
-        (prev.link ?? '') === (run.link ?? '')
+        (prev.link ?? '') === (run.link ?? '') &&
+        !prev.ruby &&
+        !run.ruby
       ) {
         prev.text += run.text
       } else {
@@ -692,7 +714,12 @@ export async function buildDocx(
       })
       .join('')
 
-    const rXml = `<w:r><w:rPr>${rPr.join('')}</w:rPr>${inner || '<w:t/>'}</w:r>`
+    let rXml: string
+    if (run.ruby && run.ruby.trim()) {
+      rXml = `<w:r><w:rPr>${rPr.join('')}</w:rPr><w:ruby><w:rubyPr><w:rubyAlign w:val="center"/><w:hps w:val="12"/><w:hpsRaise w:val="22"/><w:hpsBaseText w:val="22"/><w:lid w:val="ja-JP"/></w:rubyPr><w:rt><w:r><w:rPr>${rPr.join('')}</w:rPr><w:t>${escapeXml(run.ruby.trim())}</w:t></w:r></w:rt><w:rubyBase><w:r><w:rPr>${rPr.join('')}</w:rPr>${inner || '<w:t/>'}</w:r></w:rubyBase></w:ruby></w:r>`
+    } else {
+      rXml = `<w:r><w:rPr>${rPr.join('')}</w:rPr>${inner || '<w:t/>'}</w:r>`
+    }
     if (run.link) {
       const rId = registerLink(run.link)
       return `<w:hyperlink r:id="${rId}" w:history="1">${rXml}</w:hyperlink>`

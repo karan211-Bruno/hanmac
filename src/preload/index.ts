@@ -15,6 +15,7 @@ const api: HanMacAPI = {
   openCloudUrl: (urlOrId: string) => ipcRenderer.invoke('file:open-cloud-url', urlOrId),
   parseBuffer: (data: ArrayBuffer, name: string) =>
     ipcRenderer.invoke('file:parse-buffer', data, name),
+  analyzeFurigana: (text: string) => ipcRenderer.invoke('text:furigana', text),
   saveHwpx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-hwpx', payload),
   saveDocx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-docx', payload),
   exportFile: (payload: ExportPayload) => ipcRenderer.invoke('file:export', payload),

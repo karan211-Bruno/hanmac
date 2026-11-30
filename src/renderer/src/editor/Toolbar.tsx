@@ -12,6 +12,7 @@ import {
   IndentDecrease,
   IndentIncrease,
   Italic,
+  Languages,
   Link2,
   List,
   ListOrdered,
@@ -36,6 +37,7 @@ interface Props {
   aiOpen: boolean
   onToggleAi: () => void
   onOpenLink: () => void
+  onAutoFurigana: () => void
 }
 
 const FONT_FAMILIES = [
@@ -63,7 +65,7 @@ function blockValue(editor: Editor): string {
   return 'p'
 }
 
-export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
+export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink, onAutoFurigana }: Props) {
   const [, force] = useReducer((value: number) => value + 1, 0)
   const [tableMenuOpen, setTableMenuOpen] = useState(false)
   const tableMenuRef = useRef<HTMLDivElement>(null)
@@ -206,6 +208,13 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
           onClick={() => editor.chain().focus().toggleStrike().run()}
         >
           <Strikethrough size={16} />
+        </ToolButton>
+        <ToolButton
+          title="일본어 요미카타(문자읽기) 위에 작게 표시"
+          active={editor.isActive('furigana')}
+          onClick={onAutoFurigana}
+        >
+          <Languages size={16} />
         </ToolButton>
       </div>
 

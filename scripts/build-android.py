@@ -445,6 +445,8 @@ public class MainActivity extends Activity {
                             + "table { border-collapse: collapse; width: 100%; margin: 1em 0; }"
                             + "td, th { border: 1px solid #8d877c; padding: 6px 8px; }"
                             + "blockquote { border-left: 3px solid #a8432f; margin: 1em 0; padding-left: 1em; color: #4b463e; }"
+                            + ".hanmac-ruby { position: relative; display: inline-block; line-height: 1.25; margin-top: .72em; vertical-align: baseline; }"
+                            + ".hanmac-ruby::before { content: attr(data-ruby); position: absolute; bottom: 96%; left: 50%; transform: translateX(-50%); font-size: .56em; line-height: 1.05; white-space: nowrap; color: #5b5347; }"
                             + "</style></head><body>" + (bodyHtml != null ? bodyHtml : "") + "</body></html>";
 
                     printWebView.setWebViewClient(new WebViewClient() {

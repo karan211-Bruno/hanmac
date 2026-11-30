@@ -12,6 +12,7 @@ import {
   resolveCloudDocumentInput,
   type GdocDescriptor
 } from '../../../shared/googleDocs'
+import { analyzeFuriganaOffline } from '../../../shared/furigana'
 import { blocksToHtml, blocksToText, textToHtml } from '../../../shared/hwpxHtml'
 import type {
   AiChatRequest,
@@ -1684,6 +1685,10 @@ export function ensureHanMacBridge(): void {
 
     parseBuffer(data: ArrayBuffer, name: string): Promise<OpenResult> {
       return parseBufferInBrowser(data, name)
+    },
+
+    async analyzeFurigana(text: string) {
+      return analyzeFuriganaOffline(text)
     },
 
     async saveHwpx(payload: SaveHwpxPayload): Promise<SaveResult | null> {

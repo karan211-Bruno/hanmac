@@ -16,7 +16,12 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import DOMPurify from 'dompurify'
 import { AlertCircle, Check, Info, Loader2, Upload, X } from 'lucide-react'
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react'
+import {
+  normalizeIncomingRubyHtml,
+  segmentsToReadingString,
+  segmentsToRubyHtml
+} from '../../shared/furigana'
 import { blocksToMarkdown, blocksToText, escapeHtml, textToHtml } from '../../shared/hwpxHtml'
 import type {
   AiModelInfo,
@@ -31,12 +36,15 @@ import type {
 } from '../../shared/types'
 import { AIPanel } from './components/AIPanel'
 import { CloudDocDialog } from './components/CloudDocDialog'
+import { EditorContextMenu } from './components/EditorContextMenu'
+import { FuriganaDialog } from './components/FuriganaDialog'
 import { LinkDialog } from './components/LinkDialog'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StatusBar } from './components/StatusBar'
 import { Titlebar } from './components/Titlebar'
 import { Welcome } from './components/Welcome'
 import { FontSize } from './editor/FontSize'
+import { Furigana } from './editor/Furigana'
 import { Indent } from './editor/Indent'
 import { PageBreak } from './editor/PageBreak'
 import { Toolbar } from './editor/Toolbar'
@@ -110,6 +118,15 @@ export default function App() {
   const [cloudOpen, setCloudOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
   const [linkInitial, setLinkInitial] = useState('')
+  const [furiganaOpen, setFuriganaOpen] = useState(false)
+  const [furiganaBase, setFuriganaBase] = useState('')
+  const [furiganaInitial, setFuriganaInitial] = useState('')
+  const [contextMenu, setContextMenu] = useState<{
+    open: boolean
+    x: number
+    y: number
+    selectedText: string
+  }>({ open: false, x: 0, y: 0, selectedText: '' })
   const [settings, setSettings] = useState<AiPublicSettings | null>(null)
   const [recent, setRecent] = useState<string[]>([])
   const [version, setVersion] = useState('')
@@ -172,6 +189,7 @@ export default function App() {
       TableHeader,
       TableCell,
       FontSize,
+      Furigana,
       Indent,
       PageBreak
     ],
@@ -350,10 +368,14 @@ export default function App() {
 
   const applyOpenResult = (result: OpenResult): void => {
     if (!editor) return
+    const normalizedHtml = normalizeIncomingRubyHtml(result.html)
     const rawHtml =
       result.kind === 'html' || result.kind === 'gdoc' || result.kind === 'doc' || result.kind === 'rtf'
-        ? DOMPurify.sanitize(result.html, { USE_PROFILES: { html: true } })
-        : result.html
+        ? DOMPurify.sanitize(normalizedHtml, {
+            USE_PROFILES: { html: true },
+            ADD_ATTR: ['data-ruby', 'data-reading', 'data-page-break']
+          })
+        : normalizedHtml
     editor.commands.setContent(rawHtml || '<p></p>', false)
     setDocState({
       path: result.path,
@@ -604,6 +626,138 @@ export default function App() {
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
   }
 
+  const getSelectedText = (): string => {
+    if (!editor) return ''
+    const { from, to, empty } = editor.state.selection
+    if (empty) return ''
+    return editor.state.doc.textBetween(from, to, '\n', ' ')
+  }
+
+  const applyAutoFurigana = async (): Promise<void> => {
+    if (!editor) return
+    const { from, to, empty } = editor.state.selection
+    if (empty) {
+      showToast('먼저 요미카타(문자읽기)를 표시할 일본어 글자를 드래그해 선택해 주세요.', 'info')
+      return
+    }
+    const selected = editor.state.doc.textBetween(from, to, '\n', ' ')
+    if (!selected.trim()) return
+
+    try {
+      const segments = await window.hanmac.analyzeFurigana(selected)
+      const hasAnyRuby = segments.some((s) => Boolean(s.ruby && s.ruby.trim()))
+      if (!hasAnyRuby) {
+        // 한자가 없거나 사전에서 자동 추출되지 않은 경우 직접 입력 창을 열어준다.
+        const existingRuby = (editor.getAttributes('furigana').ruby as string | undefined) ?? ''
+        setFuriganaBase(selected)
+        setFuriganaInitial(existingRuby)
+        setFuriganaOpen(true)
+        return
+      }
+      const html = segmentsToRubyHtml(segments)
+      editor.chain().focus().insertContentAt({ from, to }, html).run()
+      setDirty(true)
+      showToast('선택한 일본어 위에 요미카타(문자읽기)를 표시했습니다.', 'success')
+    } catch (error) {
+      showToast(errorMessage(error), 'error')
+    }
+  }
+
+  const openFuriganaDialog = async (): Promise<void> => {
+    if (!editor) return
+    if (editor.state.selection.empty && editor.isActive('furigana')) {
+      editor.chain().focus().extendMarkRange('furigana').run()
+    }
+    const { from, to, empty } = editor.state.selection
+    if (empty) {
+      showToast('먼저 요미카타(문자읽기)를 설정할 글자를 선택해 주세요.', 'info')
+      return
+    }
+    const selected = editor.state.doc.textBetween(from, to, '\n', ' ')
+    const existingRuby = (editor.getAttributes('furigana').ruby as string | undefined) ?? ''
+    setFuriganaBase(selected)
+    if (existingRuby) {
+      setFuriganaInitial(existingRuby)
+      setFuriganaOpen(true)
+      return
+    }
+    try {
+      const segments = await window.hanmac.analyzeFurigana(selected)
+      const autoReading = segmentsToReadingString(segments)
+      setFuriganaInitial(autoReading !== selected ? autoReading : '')
+    } catch {
+      setFuriganaInitial('')
+    }
+    setFuriganaOpen(true)
+  }
+
+  const applyManualFurigana = (reading: string | null): void => {
+    if (!editor) return
+    if (!reading || !reading.trim()) {
+      editor.chain().focus().extendMarkRange('furigana').unsetFurigana().run()
+      setDirty(true)
+      return
+    }
+    editor.chain().focus().setFurigana(reading.trim()).run()
+    setDirty(true)
+  }
+
+  const clearFurigana = (): void => {
+    if (!editor) return
+    if (editor.state.selection.empty) {
+      editor.chain().focus().extendMarkRange('furigana').unsetFurigana().run()
+    } else {
+      editor.chain().focus().unsetFurigana().run()
+    }
+    setDirty(true)
+    showToast('선택한 영역의 요미카타를 지웠습니다.', 'info')
+  }
+
+  const onEditorContextMenu = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (welcome || !editor) return
+    event.preventDefault()
+    setContextMenu({
+      open: true,
+      x: event.clientX,
+      y: event.clientY,
+      selectedText: getSelectedText()
+    })
+  }
+
+  const copySelection = async (): Promise<void> => {
+    const text = getSelectedText()
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      document.execCommand('copy')
+    }
+  }
+
+  const cutSelection = async (): Promise<void> => {
+    if (!editor) return
+    const text = getSelectedText()
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      document.execCommand('cut')
+    }
+    editor.chain().focus().deleteSelection().run()
+  }
+
+  const pasteFromClipboard = async (): Promise<void> => {
+    if (!editor) return
+    try {
+      const text = await navigator.clipboard.readText()
+      if (text) {
+        editor.chain().focus().insertContent(textToHtml(text)).run()
+      }
+    } catch {
+      document.execCommand('paste')
+    }
+  }
+
   const triggerAi = (action: AiAction): void => {
     aiNonce.current += 1
     setAiOpen(true)
@@ -814,6 +968,15 @@ export default function App() {
       case 'link':
         openLinkDialog()
         break
+      case 'furigana-auto':
+        void applyAutoFurigana()
+        break
+      case 'furigana-edit':
+        void openFuriganaDialog()
+        break
+      case 'furigana-clear':
+        clearFurigana()
+        break
       case 'clear-format':
         editor?.chain().focus().unsetAllMarks().clearNodes().run()
         break
@@ -945,6 +1108,7 @@ export default function App() {
           aiOpen={aiOpen}
           onToggleAi={() => setAiOpen((value) => !value)}
           onOpenLink={openLinkDialog}
+          onAutoFurigana={() => void applyAutoFurigana()}
         />
       )}
 
@@ -974,6 +1138,7 @@ export default function App() {
           <div
             className="page"
             style={{ zoom, display: welcome ? 'none' : undefined }}
+            onContextMenu={onEditorContextMenu}
           >
             <EditorContent editor={editor} />
           </div>
@@ -1031,6 +1196,36 @@ export default function App() {
         initialUrl={linkInitial}
         onClose={() => setLinkOpen(false)}
         onApply={applyLink}
+      />
+
+      <FuriganaDialog
+        open={furiganaOpen}
+        baseText={furiganaBase}
+        initialReading={furiganaInitial}
+        onClose={() => setFuriganaOpen(false)}
+        onApply={applyManualFurigana}
+      />
+
+      <EditorContextMenu
+        open={contextMenu.open}
+        x={contextMenu.x}
+        y={contextMenu.y}
+        selectedText={contextMenu.selectedText}
+        hasFurigana={Boolean(editor?.isActive('furigana'))}
+        onClose={() => setContextMenu((prev) => ({ ...prev, open: false }))}
+        onCut={() => void cutSelection()}
+        onCopy={() => void copySelection()}
+        onPaste={() => void pasteFromClipboard()}
+        onSelectAll={() => editor?.chain().focus().selectAll().run()}
+        onAutoFurigana={() => void applyAutoFurigana()}
+        onEditFurigana={() => void openFuriganaDialog()}
+        onClearFurigana={clearFurigana}
+        onBold={() => editor?.chain().focus().toggleBold().run()}
+        onItalic={() => editor?.chain().focus().toggleItalic().run()}
+        onUnderline={() => editor?.chain().focus().toggleUnderline().run()}
+        onClearFormat={() => editor?.chain().focus().unsetAllMarks().clearNodes().run()}
+        onAiTranslate={() => triggerAi('translate-en')}
+        onAiRefine={() => triggerAi('refine')}
       />
 
       <CloudDocDialog

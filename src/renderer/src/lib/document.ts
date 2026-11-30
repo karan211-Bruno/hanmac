@@ -66,6 +66,8 @@ export function standaloneHtml(title: string, body: string): string {
   hr { border: none; border-top: 1px solid var(--line); margin: 1.6em 0; }
   a { color: #2f6b57; text-decoration: underline; text-underline-offset: 2px; }
   code { font-family: "SFMono-Regular", Menlo, monospace; font-size: .92em; background: #f3efe6; padding: .1em .3em; border-radius: 3px; }
+  .hanmac-ruby { position: relative; display: inline-block; line-height: 1.3; margin-top: .72em; vertical-align: baseline; }
+  .hanmac-ruby::before { content: attr(data-ruby); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .56em; line-height: 1.05; white-space: nowrap; color: #5b5347; font-weight: 500; pointer-events: none; }
   .page-break { page-break-after: always; height: 0; }
   .tableWrapper { overflow-x: auto; }
   @media print {

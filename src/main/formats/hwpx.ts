@@ -249,7 +249,11 @@ function parseParagraph(node: any, context: HeaderContext): HwpxParagraph {
     for (const run of runNodes) {
       const style =
         context.charStyles.get(String(run?.['@_charPrIDRef'] ?? '')) ?? DEFAULT_RUN_STYLE
-      walkRun(run, style, runs, context)
+      const ruby =
+        typeof run?.['@_ruby'] === 'string' && run['@_ruby'].trim()
+          ? run['@_ruby'].trim()
+          : undefined
+      walkRun(run, style, runs, context, ruby)
     }
   } else {
     walkRun(node, DEFAULT_RUN_STYLE, runs, context)
@@ -269,11 +273,12 @@ function walkRun(
   node: any,
   style: RunStyle,
   output: HwpxRun[],
-  context: HeaderContext
+  context: HeaderContext,
+  ruby?: string
 ): void {
   if (node == null) return
   if (Array.isArray(node)) {
-    for (const item of node) walkRun(item, style, output, context)
+    for (const item of node) walkRun(item, style, output, context, ruby)
     return
   }
   if (typeof node !== 'object') return
@@ -282,11 +287,11 @@ function walkRun(
     if (key.startsWith('@_') || key === '#text') continue
     if (key === 't') {
       const text = textOf(value)
-      if (text) pushRun(output, style, text)
+      if (text) pushRun(output, style, text, ruby)
     } else if (key === 'br' || key === 'lineBreak') {
-      pushRun(output, style, '\n')
+      pushRun(output, style, '\n', ruby)
     } else if (key === 'tab') {
-      pushRun(output, style, '\t')
+      pushRun(output, style, '\t', ruby)
     } else if (key === 'tbl') {
       // 표는 문단과 별도 블록으로 처리한다.
       continue
@@ -296,10 +301,14 @@ function walkRun(
           context.charStyles.get(
             String((nested as Record<string, unknown> | null)?.['@_charPrIDRef'] ?? '')
           ) ?? style
-        walkRun(nested, nestedStyle, output, context)
+        const nestedRuby =
+          typeof (nested as Record<string, unknown> | null)?.['@_ruby'] === 'string'
+            ? String((nested as Record<string, unknown>)['@_ruby']).trim() || ruby
+            : ruby
+        walkRun(nested, nestedStyle, output, context, nestedRuby)
       }
     } else {
-      walkRun(value, style, output, context)
+      walkRun(value, style, output, context, ruby)
     }
   }
 }
@@ -364,9 +373,9 @@ function parseSubList(subList: any, context: HeaderContext): HwpxBlock[] {
   return blocks
 }
 
-function pushRun(output: HwpxRun[], style: RunStyle, text: string): void {
+function pushRun(output: HwpxRun[], style: RunStyle, text: string, ruby?: string): void {
   if (!text) return
-  output.push({ ...style, text })
+  output.push({ ...style, text, ...(ruby ? { ruby } : {}) })
 }
 
 function mergeRuns(runs: HwpxRun[]): HwpxRun[] {
@@ -394,7 +403,8 @@ function runStyleKey(run: HwpxRun): string {
     run.fontFamily ?? '',
     run.fontSize ?? 0,
     run.code ? 1 : 0,
-    run.link ?? ''
+    run.link ?? '',
+    run.ruby ?? ''
   ].join('|')
 }
 
@@ -672,6 +682,7 @@ function effectiveRuns(paragraph: HwpxParagraph): HwpxRun[] {
 
 function buildRun(run: HwpxRun, heading: number | undefined, registry: StyleRegistry): string {
   const charId = registry.charId(runToCharStyle(run, heading))
+  const rubyAttr = run.ruby && run.ruby.trim() ? ` ruby="${escapeXml(run.ruby.trim())}"` : ''
   const parts = run.text.split(/(\n|\t)/)
   const content = parts
     .map((part) => {
@@ -682,7 +693,7 @@ function buildRun(run: HwpxRun, heading: number | undefined, registry: StyleRegi
       return `<hp:t${preserve}>${escapeXml(part)}</hp:t>`
     })
     .join('')
-  return `<hp:run charPrIDRef="${charId}">${content || '<hp:t></hp:t>'}</hp:run>`
+  return `<hp:run charPrIDRef="${charId}"${rubyAttr}>${content || '<hp:t></hp:t>'}</hp:run>`
 }
 
 function buildTableParagraph(

@@ -251,6 +251,10 @@ function styleOf(element: HTMLElement, tag: string): Partial<HwpxRun> {
     const hex = toHex(color)
     if (hex) run.highlight = hex
   }
+  const rubyAttr = element.getAttribute('data-ruby') ?? element.getAttribute('data-reading')
+  if (rubyAttr && rubyAttr.trim()) {
+    run.ruby = rubyAttr.trim()
+  }
 
   const inline = element.style
   if (inline.color) {
@@ -344,7 +348,8 @@ function runKey(run: HwpxRun): string {
     run.fontFamily ?? '',
     run.fontSize ?? 0,
     run.code ? 1 : 0,
-    run.link ?? ''
+    run.link ?? '',
+    run.ruby ?? ''
   ].join('|')
 }
 

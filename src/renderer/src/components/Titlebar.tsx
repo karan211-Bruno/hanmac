@@ -289,6 +289,20 @@ export function Titlebar({
                 서체: 작게
               </button>
               <div className="tool-menu-separator" />
+              <button
+                type="button"
+                onClick={() => runAction('furigana-auto')}
+                style={{ fontWeight: 600, color: '#9d3a27' }}
+              >
+                요미카타(문자읽기) 위에 표시
+              </button>
+              <button type="button" onClick={() => runAction('furigana-edit')}>
+                요미카타(문자읽기) 직접 입력/수정…
+              </button>
+              <button type="button" onClick={() => runAction('furigana-clear')}>
+                요미카타(문자읽기) 지우기
+              </button>
+              <div className="tool-menu-separator" />
               <button type="button" onClick={() => runAction('align-left')}>
                 텍스트: 왼쪽 정렬
               </button>

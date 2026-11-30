@@ -11,6 +11,11 @@ import {
 } from '../src/shared/docAndPub'
 import { buildDocx, isDocxArchive, parseDocx } from '../src/shared/docx'
 import {
+  analyzeFuriganaOffline,
+  segmentsToRubyHtml,
+  splitTokenOkurigana
+} from '../src/shared/furigana'
+import {
   parseGdocFileContent,
   resolveCloudDocumentInput
 } from '../src/shared/googleDocs'
@@ -385,6 +390,47 @@ function testCloudDescriptors(): void {
   console.log('✓ Google Docs (.gdoc / URL) 및 Microsoft 온라인 공개 문서 링크 해석 검증 완료')
 }
 
+async function testFurigana(): Promise<void> {
+  const split1 = splitTokenOkurigana('受け入れ', 'うけいれ')
+  assert.deepEqual(split1, [
+    { text: '受', ruby: 'う' },
+    { text: 'け' },
+    { text: '入', ruby: 'い' },
+    { text: 'れ' }
+  ])
+
+  const offline = analyzeFuriganaOffline('互いに受け入れ合った。教会で礼拝と説教を聞く。')
+  const html = segmentsToRubyHtml(offline)
+  assert.match(html, /data-ruby="たが"[^>]*>互<\/span>い/)
+  assert.match(html, /data-ruby="きょうかい"[^>]*>教会<\/span>/)
+  assert.match(html, /data-ruby="れいはい"[^>]*>礼拝<\/span>/)
+  assert.match(html, /data-ruby="せっきょう"[^>]*>説教<\/span>/)
+
+  // HWPX & DOCX ruby round-trip
+  const rubyBlocks: HwpxBlock[] = [
+    {
+      type: 'paragraph',
+      runs: [
+        { text: '教会', ruby: 'きょうかい', bold: true },
+        { text: 'で' },
+        { text: '礼拝', ruby: 'れいはい' }
+      ]
+    }
+  ]
+
+  const hwpxBuf = await buildHwpx(rubyBlocks, '요미카타 검증')
+  const hwpxParsed = await parseHwpx(hwpxBuf)
+  assert.equal(findRun(hwpxParsed.blocks, '教会').ruby, 'きょうかい', 'HWPX 요미카타 보존')
+  assert.equal(findRun(hwpxParsed.blocks, '礼拝').ruby, 'れいはい', 'HWPX 요미카타 보존 2')
+
+  const docxBuf = await buildDocx(rubyBlocks, '요미카타 검증')
+  const docxParsed = await parseDocx(docxBuf)
+  assert.equal(findRun(docxParsed.blocks, '教会').ruby, 'きょうかい', 'DOCX <w:ruby> 요미카타 보존')
+  assert.equal(findRun(docxParsed.blocks, '礼拝').ruby, 'れいはい', 'DOCX <w:ruby> 요미카타 보존 2')
+
+  console.log('✓ 일본어 요미카타(문자읽기 · 후리가나) 분석 및 HWPX/DOCX 루비 왕복 검증 완료')
+}
+
 async function main(): Promise<void> {
   console.log('한맥워드 — 다중 문서 형식 테스트\n')
   testHwp()
@@ -393,6 +439,7 @@ async function main(): Promise<void> {
   testDocAndRtf()
   testPub()
   testCloudDescriptors()
+  await testFurigana()
   console.log('\n모든 형식 테스트를 통과했습니다.')
 }
 

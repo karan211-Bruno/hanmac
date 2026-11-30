@@ -48,6 +48,8 @@ export interface HwpxRun {
   fontSize?: number
   code?: boolean
   link?: string
+  /** 일본어 요미카타(후리가나 / 루비) 읽기 */
+  ruby?: string
 }
 
 export interface HwpxParagraph {
@@ -212,6 +214,9 @@ export type MenuActionType =
   | 'table-split-cell'
   | 'table-delete'
   | 'link'
+  | 'furigana-auto'
+  | 'furigana-edit'
+  | 'furigana-clear'
   | 'clear-format'
   | 'zoom-in'
   | 'zoom-out'
@@ -237,6 +242,11 @@ export interface LocalGdocItem {
   dir: string
 }
 
+export interface FuriganaItem {
+  text: string
+  ruby?: string
+}
+
 export interface HanMacAPI {
   openDialog(): Promise<OpenResult | null>
   openGdocDialog(): Promise<OpenResult | null>
@@ -244,6 +254,7 @@ export interface HanMacAPI {
   openPath(path: string): Promise<OpenResult>
   openCloudUrl(urlOrId: string): Promise<OpenResult>
   parseBuffer(data: ArrayBuffer, name: string): Promise<OpenResult>
+  analyzeFurigana(text: string): Promise<FuriganaItem[]>
   saveHwpx(payload: SaveHwpxPayload): Promise<SaveResult | null>
   saveDocx(payload: SaveHwpxPayload): Promise<SaveResult | null>
   exportFile(payload: ExportPayload): Promise<ExportResult | null>

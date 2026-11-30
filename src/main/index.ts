@@ -38,6 +38,12 @@ import {
   resolveCloudDocumentInput,
   type GdocDescriptor
 } from '../shared/googleDocs'
+import {
+  alignFuriganaTokens,
+  analyzeFuriganaOffline,
+  type FuriganaSegment,
+  type FuriganaToken
+} from '../shared/furigana'
 import { blocksToHtml, blocksToText, escapeHtml, textToHtml } from '../shared/hwpxHtml'
 import type {
   AiChatRequest,
@@ -292,6 +298,10 @@ function registerIpc(): void {
       return parseBuffer(buffer, name)
     }
   )
+
+  ipcMain.handle('text:furigana', async (_event, text: string): Promise<FuriganaSegment[]> => {
+    return analyzeJapaneseFurigana(text)
+  })
 
   ipcMain.handle(
     'file:save-hwpx',
@@ -945,6 +955,44 @@ function stripHtml(html: string): string {
     .trim()
 }
 
+async function analyzeJapaneseFurigana(text: string): Promise<FuriganaSegment[]> {
+  if (!text) return []
+  const helperPath = app.isPackaged
+    ? join(process.resourcesPath, 'furigana-helper')
+    : join(__dirname, '../../resources/furigana-helper')
+
+  if (process.platform === 'darwin' && existsSync(helperPath)) {
+    try {
+      const tokens = await new Promise<FuriganaToken[]>((resolve, reject) => {
+        const child = execFile(
+          helperPath,
+          [],
+          { timeout: 4000, maxBuffer: 2 * 1024 * 1024 },
+          (err, stdout) => {
+            if (err) {
+              reject(err)
+              return
+            }
+            try {
+              resolve(JSON.parse(stdout) as FuriganaToken[])
+            } catch (parseErr) {
+              reject(parseErr)
+            }
+          }
+        )
+        child.stdin?.write(text, 'utf8')
+        child.stdin?.end()
+      })
+      if (Array.isArray(tokens) && tokens.length > 0) {
+        return alignFuriganaTokens(tokens)
+      }
+    } catch {
+      // fall through to offline dictionary
+    }
+  }
+  return analyzeFuriganaOffline(text)
+}
+
 function findGoogleDriveRoot(): string {
   const cloudStorage = join(homedir(), 'Library', 'CloudStorage')
   if (existsSync(cloudStorage)) {
@@ -1088,6 +1136,8 @@ function pdfDocument(title: string, body: string): string {
   mark { background: #fff1a8; }
   hr { border: none; border-top: 1px solid #cfc8ba; margin: 1.4em 0; }
   a { color: #2f6b57; text-decoration: underline; }
+  .hanmac-ruby { position: relative; display: inline-block; line-height: 1.3; margin-top: .72em; vertical-align: baseline; }
+  .hanmac-ruby::before { content: attr(data-ruby); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .56em; line-height: 1.05; white-space: nowrap; color: #5b5347; font-weight: 500; pointer-events: none; }
   .page-break { page-break-after: always; height: 0; }
   .tableWrapper { overflow: visible; }
 </style>
@@ -1310,6 +1360,19 @@ function buildMenu(): void {
             {
               label: '작게',
               click: () => send({ type: 'font-smaller' })
+            },
+            { type: 'separator' },
+            {
+              label: '요미카타(문자읽기) 자동 달기',
+              click: () => send({ type: 'furigana-auto' })
+            },
+            {
+              label: '요미카타(문자읽기) 직접 입력/수정…',
+              click: () => send({ type: 'furigana-edit' })
+            },
+            {
+              label: '요미카타(문자읽기) 지우기',
+              click: () => send({ type: 'furigana-clear' })
             }
           ]
         },

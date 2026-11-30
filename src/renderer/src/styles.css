@@ -2178,3 +2178,31 @@ button {
     min-height: 0;
   }
 }
+
+
+/* ───────────────────────── Furigana / Yomikata (Ruby) ───────────────────────── */
+
+.hanmac-ruby {
+  position: relative;
+  display: inline-block;
+  line-height: 1.25;
+  margin-top: 0.72em;
+  padding: 0 0.04em;
+  vertical-align: baseline;
+}
+
+.hanmac-ruby::before {
+  content: attr(data-ruby);
+  position: absolute;
+  bottom: 96%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.56em;
+  line-height: 1.05;
+  white-space: nowrap;
+  color: #5b5347;
+  font-weight: 500;
+  letter-spacing: 0;
+  pointer-events: none;
+  user-select: none;
+}
