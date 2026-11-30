@@ -56,4 +56,21 @@ exports.default = async function afterPack(context) {
       }
     }
   }
+
+  // Finder · Dock · DMG에서 항상 앱 아이콘이 즉시 표시되도록 번들 커스텀 아이콘도 함께 설정한다.
+  const appBundle = path.join(context.appOutDir, `${product}.app`)
+  const icnsPath = path.join(appBundle, 'Contents', 'Resources', 'icon.icns')
+  const pngPath = path.join(appBundle, 'Contents', 'Resources', 'icon.png')
+  const iconToUse = fs.existsSync(icnsPath) ? icnsPath : pngPath
+  if (fs.existsSync(appBundle) && fs.existsSync(iconToUse)) {
+    const { execFileSync } = require('node:child_process')
+    try {
+      execFileSync('swift', [
+        '-e',
+        `import AppKit; if let img = NSImage(contentsOfFile: ${JSON.stringify(iconToUse)}) { NSWorkspace.shared.setIcon(img, forFile: ${JSON.stringify(appBundle)}, options: []) }`
+      ])
+    } catch {
+      // swift 실행 불가 시 무시
+    }
+  }
 }
