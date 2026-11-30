@@ -144,6 +144,12 @@ export function addRecent(path: string): string[] {
   return next
 }
 
+export function clearRecent(): void {
+  const stored = readStored()
+  stored.recent = []
+  writeStored(stored)
+}
+
 export function getZoom(): number {
   const zoom = readStored().zoom
   return Number.isFinite(zoom) ? Math.max(0.5, Math.min(2, zoom)) : 1

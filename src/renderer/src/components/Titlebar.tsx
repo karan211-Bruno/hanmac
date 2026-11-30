@@ -7,12 +7,13 @@ import {
   FileType2,
   FolderOpen,
   Globe,
+  Printer,
   Save,
   Settings,
   Sparkles
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { ExportKind, FileKind } from '../../../shared/types'
+import type { ExportKind, FileKind, MenuActionType } from '../../../shared/types'
 
 interface Props {
   name: string
@@ -20,6 +21,9 @@ interface Props {
   dirty: boolean
   path: string | null
   aiOpen: boolean
+  zoom: number
+  onZoomChange: (zoom: number) => void
+  onMenuAction: (type: MenuActionType) => void
   onNew: () => void
   onOpen: () => void
   onOpenCloud: () => void
@@ -45,12 +49,17 @@ const KIND_LABEL: Record<FileKind, string> = {
   new: '새 문서'
 }
 
+type PagesMenuKey = 'file' | 'edit' | 'insert' | 'format' | 'view' | null
+
 export function Titlebar({
   name,
   kind,
   dirty,
   path,
   aiOpen,
+  zoom,
+  onZoomChange,
+  onMenuAction,
   onNew,
   onOpen,
   onOpenCloud,
@@ -62,22 +71,292 @@ export function Titlebar({
   onSettings
 }: Props) {
   const [exportOpen, setExportOpen] = useState(false)
+  const [activeMenu, setActiveMenu] = useState<PagesMenuKey>(null)
   const exportRef = useRef<HTMLDivElement>(null)
+  const menuBarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!exportOpen) return
+    if (!exportOpen && !activeMenu) return
     const onPointerDown = (event: MouseEvent): void => {
-      if (!exportRef.current?.contains(event.target as Node)) setExportOpen(false)
+      if (exportOpen && !exportRef.current?.contains(event.target as Node)) {
+        setExportOpen(false)
+      }
+      if (activeMenu && !menuBarRef.current?.contains(event.target as Node)) {
+        setActiveMenu(null)
+      }
     }
     document.addEventListener('mousedown', onPointerDown)
     return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [exportOpen])
+  }, [exportOpen, activeMenu])
+
+  const runAction = (type: MenuActionType): void => {
+    setActiveMenu(null)
+    onMenuAction(type)
+  }
+
+  const toggleMenu = (key: Exclude<PagesMenuKey, null>): void => {
+    setActiveMenu((prev) => (prev === key ? null : key))
+  }
+
+  const zoomPercent = Math.round(zoom * 100)
+  const zoomPresets = [50, 75, 100, 125, 150, 200, 250, 300]
+  const zoomOptions = Array.from(new Set([...zoomPresets, zoomPercent])).sort((a, b) => a - b)
 
   return (
     <header className="titlebar">
       <div className="app-mark" aria-hidden="true">
         한
       </div>
+
+      {/* Apple Pages 스타일 인앱 메뉴 바 */}
+      <nav
+        className="pages-menubar"
+        ref={menuBarRef}
+        aria-label="Pages 스타일 메뉴"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '2px',
+          marginRight: '8px',
+          WebkitAppRegion: 'no-drag'
+        } as React.CSSProperties}
+      >
+        {/* 파일 */}
+        <div className="tool-menu-wrap">
+          <button
+            type="button"
+            className={activeMenu === 'file' ? 'active' : ''}
+            style={{ width: 'auto', padding: '0 8px', fontSize: '12px', fontWeight: 500 }}
+            onClick={() => toggleMenu('file')}
+          >
+            파일
+          </button>
+          {activeMenu === 'file' && (
+            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '220px' }}>
+              <button type="button" onClick={() => runAction('new')}>
+                신규 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘N</span>
+              </button>
+              <button type="button" onClick={() => runAction('open')}>
+                열기… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘O</span>
+              </button>
+              <button type="button" onClick={() => runAction('open-gdoc')}>
+                구글독스 파일 열기 (Finder)…
+              </button>
+              <button type="button" onClick={() => runAction('open-url')}>
+                구글독스 · 온라인 문서 URL…{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘O</span>
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('save')}>
+                저장… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘S</span>
+              </button>
+              <button type="button" onClick={() => runAction('save-as')}>
+                별도 저장 (HWPX)…{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘S</span>
+              </button>
+              <button type="button" onClick={() => runAction('save-docx')}>
+                별도 저장 (Word DOCX)…
+              </button>
+              <button type="button" onClick={() => runAction('duplicate')}>
+                복제
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('export-pdf')}>
+                다음으로 내보내기: PDF…
+              </button>
+              <button type="button" onClick={() => runAction('export-docx')}>
+                다음으로 내보내기: Word (DOCX)…
+              </button>
+              <button type="button" onClick={() => runAction('export-html')}>
+                다음으로 내보내기: 웹 페이지 (HTML)…
+              </button>
+              <button type="button" onClick={() => runAction('export-markdown')}>
+                다음으로 내보내기: Markdown…
+              </button>
+              <button type="button" onClick={() => runAction('export-text')}>
+                다음으로 내보내기: 일반 텍스트…
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('print')}>
+                프린트… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘P</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 편집 */}
+        <div className="tool-menu-wrap">
+          <button
+            type="button"
+            className={activeMenu === 'edit' ? 'active' : ''}
+            style={{ width: 'auto', padding: '0 8px', fontSize: '12px', fontWeight: 500 }}
+            onClick={() => toggleMenu('edit')}
+          >
+            편집
+          </button>
+          {activeMenu === 'edit' && (
+            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '190px' }}>
+              <button type="button" onClick={() => runAction('undo')}>
+                실행 취소 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘Z</span>
+              </button>
+              <button type="button" onClick={() => runAction('redo')}>
+                실행 복귀{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘Z</span>
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('uppercase')}>
+                변환: 대문자로 만들기
+              </button>
+              <button type="button" onClick={() => runAction('lowercase')}>
+                변환: 소문자로 만들기
+              </button>
+              <button type="button" onClick={() => runAction('capitalize')}>
+                변환: 대문자로 시작
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 삽입 */}
+        <div className="tool-menu-wrap">
+          <button
+            type="button"
+            className={activeMenu === 'insert' ? 'active' : ''}
+            style={{ width: 'auto', padding: '0 8px', fontSize: '12px', fontWeight: 500 }}
+            onClick={() => toggleMenu('insert')}
+          >
+            삽입
+          </button>
+          {activeMenu === 'insert' && (
+            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '195px' }}>
+              <button type="button" onClick={() => runAction('insert-page-break')}>
+                페이지 나누기{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘↩</span>
+              </button>
+              <button type="button" onClick={() => runAction('insert-rule')}>
+                구분선 (수평선)
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('insert-table')}>
+                표 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌥⌘T</span>
+              </button>
+              <button type="button" onClick={() => runAction('link')}>
+                링크… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘K</span>
+              </button>
+              <button type="button" onClick={() => runAction('blockquote')}>
+                인용 블록
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('insert-datetime')}>
+                날짜 및 시간
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 포맷 */}
+        <div className="tool-menu-wrap">
+          <button
+            type="button"
+            className={activeMenu === 'format' ? 'active' : ''}
+            style={{ width: 'auto', padding: '0 8px', fontSize: '12px', fontWeight: 500 }}
+            onClick={() => toggleMenu('format')}
+          >
+            포맷
+          </button>
+          {activeMenu === 'format' && (
+            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '210px' }}>
+              <button type="button" onClick={() => runAction('bold')}>
+                서체: 볼드체{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘B</span>
+              </button>
+              <button type="button" onClick={() => runAction('italic')}>
+                서체: 이탤릭체{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘I</span>
+              </button>
+              <button type="button" onClick={() => runAction('underline')}>
+                서체: 밑줄체{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘U</span>
+              </button>
+              <button type="button" onClick={() => runAction('strike')}>
+                서체: 취소선{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘X</span>
+              </button>
+              <button type="button" onClick={() => runAction('font-larger')}>
+                서체: 크게
+              </button>
+              <button type="button" onClick={() => runAction('font-smaller')}>
+                서체: 작게
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('align-left')}>
+                텍스트: 왼쪽 정렬
+              </button>
+              <button type="button" onClick={() => runAction('align-center')}>
+                텍스트: 가운데 정렬
+              </button>
+              <button type="button" onClick={() => runAction('align-right')}>
+                텍스트: 오른쪽 정렬
+              </button>
+              <button type="button" onClick={() => runAction('align-justify')}>
+                텍스트: 좌우 정렬
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('indent-increase')}>
+                들여쓰기 단계 증가{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘]</span>
+              </button>
+              <button type="button" onClick={() => runAction('indent-decrease')}>
+                들여쓰기 단계 감소{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘[</span>
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('clear-format')}>
+                스타일 및 포맷 지우기
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 보기 */}
+        <div className="tool-menu-wrap">
+          <button
+            type="button"
+            className={activeMenu === 'view' ? 'active' : ''}
+            style={{ width: 'auto', padding: '0 8px', fontSize: '12px', fontWeight: 500 }}
+            onClick={() => toggleMenu('view')}
+          >
+            보기
+          </button>
+          {activeMenu === 'view' && (
+            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '215px' }}>
+              <button type="button" onClick={() => runAction('toggle-toolbar')}>
+                도구 막대 보기 / 가리기
+              </button>
+              <button type="button" onClick={() => runAction('toggle-ai')}>
+                포맷 · AI 인스펙터 보기 / 가리기{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘A</span>
+              </button>
+              <button type="button" onClick={() => runAction('toggle-statusbar')}>
+                단어 수 보기 / 가리기{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘W</span>
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('zoom-in')}>
+                확대 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘+</span>
+              </button>
+              <button type="button" onClick={() => runAction('zoom-out')}>
+                축소 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘-</span>
+              </button>
+              <button type="button" onClick={() => runAction('zoom-reset')}>
+                실제 크기 (100%){' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘0</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </nav>
+
       <div className="doc-title">
         <span className="doc-name" title={path ?? name}>
           {name}
@@ -85,17 +364,33 @@ export function Titlebar({
         <span className={`kind-badge ${kind}`}>{KIND_LABEL[kind]}</span>
         {dirty && <span className="dirty-dot" title="저장되지 않은 변경 사항" />}
       </div>
+
       <div className="titlebar-actions">
-        <button type="button" title="새 문서 (⌘N)" aria-label="새 문서 (⌘N)" onClick={onNew}>
+        <select
+          className="tool-select"
+          value={String(zoomPercent)}
+          title="확대/축소 (트랙패드 핀치 지원)"
+          aria-label="확대/축소"
+          style={{ width: '72px', height: '26px', fontSize: '11.5px' }}
+          onChange={(event) => onZoomChange(Number(event.target.value) / 100)}
+        >
+          {zoomOptions.map((pct) => (
+            <option key={pct} value={pct}>
+              {pct}%
+            </option>
+          ))}
+        </select>
+
+        <button type="button" title="신규 (⌘N)" aria-label="신규 (⌘N)" onClick={onNew}>
           <FilePlus2 size={16} />
         </button>
-        <button type="button" title="파일 열기 (⌘O)" aria-label="파일 열기 (⌘O)" onClick={onOpen}>
+        <button type="button" title="열기… (⌘O)" aria-label="열기… (⌘O)" onClick={onOpen}>
           <FolderOpen size={16} />
         </button>
         <button
           type="button"
-          title="구글독스 · MS 온라인 문서 열기 (⌘⇧O)"
-          aria-label="구글독스 · MS 온라인 문서 열기 (⌘⇧O)"
+          title="구글독스 · MS 온라인 문서 열기 (⇧⌘O)"
+          aria-label="구글독스 · MS 온라인 문서 열기 (⇧⌘O)"
           onClick={onOpenCloud}
         >
           <Globe size={16} />
@@ -107,8 +402,8 @@ export function Titlebar({
           <button
             type="button"
             className={exportOpen ? 'active' : ''}
-            title="다른 이름으로 저장 · 내보내기"
-            aria-label="다른 이름으로 저장 · 내보내기"
+            title="별도 저장 · 다음으로 내보내기"
+            aria-label="별도 저장 · 다음으로 내보내기"
             onClick={() => setExportOpen((value) => !value)}
           >
             <Download size={16} />
@@ -122,7 +417,7 @@ export function Titlebar({
                   onSaveAsHwpx()
                 }}
               >
-                <Save size={14} /> HWPX(한글)로 저장…
+                <Save size={14} /> 별도 저장: HWPX (한글 표준)…
               </button>
               <button
                 type="button"
@@ -131,7 +426,7 @@ export function Titlebar({
                   onSaveAsDocx()
                 }}
               >
-                <Save size={14} /> DOCX(Word)로 저장…
+                <Save size={14} /> 별도 저장: Word (DOCX)…
               </button>
               <div className="tool-menu-separator" />
               <button
@@ -141,7 +436,7 @@ export function Titlebar({
                   onExport('pdf')
                 }}
               >
-                <FileSpreadsheet size={14} /> PDF로 내보내기…
+                <FileSpreadsheet size={14} /> 다음으로 내보내기: PDF…
               </button>
               <button
                 type="button"
@@ -150,7 +445,7 @@ export function Titlebar({
                   onExport('html')
                 }}
               >
-                <FileCode2 size={14} /> HTML로 내보내기…
+                <FileCode2 size={14} /> 다음으로 내보내기: 웹 페이지 (HTML)…
               </button>
               <button
                 type="button"
@@ -159,7 +454,7 @@ export function Titlebar({
                   onExport('markdown')
                 }}
               >
-                <FileType2 size={14} /> Markdown으로 내보내기…
+                <FileType2 size={14} /> 다음으로 내보내기: Markdown…
               </button>
               <button
                 type="button"
@@ -168,7 +463,17 @@ export function Titlebar({
                   onExport('text')
                 }}
               >
-                <FileText size={14} /> 텍스트(TXT)로 내보내기…
+                <FileText size={14} /> 다음으로 내보내기: 일반 텍스트…
+              </button>
+              <div className="tool-menu-separator" />
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onMenuAction('print')
+                }}
+              >
+                <Printer size={14} /> 프린트… (⌘P)
               </button>
             </div>
           )}
@@ -176,13 +481,13 @@ export function Titlebar({
         <button
           type="button"
           className={aiOpen ? 'active' : ''}
-          title="AI 도우미 (⌘⇧A)"
-          aria-label="AI 도우미 (⌘⇧A)"
+          title="포맷 · AI 인스펙터 (⇧⌘A)"
+          aria-label="포맷 · AI 인스펙터 (⇧⌘A)"
           onClick={onToggleAi}
         >
           <Sparkles size={16} />
         </button>
-        <button type="button" title="AI 설정" aria-label="AI 설정" onClick={onSettings}>
+        <button type="button" title="설정… (⌘,)" aria-label="설정… (⌘,)" onClick={onSettings}>
           <Settings size={16} />
         </button>
       </div>

@@ -19,6 +19,7 @@ import { buildHwpx, parseHwpx, HwpxError } from './formats/hwpx'
 import { chat, listModels } from './ai'
 import {
   addRecent,
+  clearRecent,
   getFullSettings,
   getPublicSettings,
   getRecent,
@@ -1105,20 +1106,54 @@ function buildMenu(): void {
   const recent = getRecent()
   const recentSubmenu: MenuItemConstructorOptions[] =
     recent.length > 0
-      ? recent.map((path) => ({
-          label: basename(path),
-          sublabel: dirname(path),
-          click: () => send({ type: 'open-path', path })
-        }))
-      : [{ label: '최근 문서 없음', enabled: false }]
+      ? [
+          ...recent.map((path) => ({
+            label: basename(path),
+            sublabel: dirname(path),
+            click: () => send({ type: 'open-path', path })
+          })),
+          { type: 'separator' as const },
+          {
+            label: '메뉴 지우기',
+            click: () => {
+              clearRecent()
+              buildMenu()
+              send({ type: 'clear-recent' })
+            }
+          }
+        ]
+      : [{ label: '최근 사용 문서 없음', enabled: false }]
+
+  const appSubmenu: MenuItemConstructorOptions[] = [
+    {
+      label: '한맥워드에 관하여',
+      click: () => app.showAboutPanel()
+    },
+    { type: 'separator' },
+    {
+      label: '설정…',
+      accelerator: 'CmdOrCtrl+,',
+      click: () => send({ type: 'ai-settings' })
+    },
+    { type: 'separator' },
+    { role: 'services', label: '서비스' },
+    { type: 'separator' },
+    { role: 'hide', label: '한맥워드 가리기' },
+    { role: 'hideOthers', label: '기타 가리기' },
+    { role: 'unhide', label: '모두 보기' },
+    { type: 'separator' },
+    { role: 'quit', label: '한맥워드 종료' }
+  ]
 
   const template: MenuItemConstructorOptions[] = [
-    ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+    ...(process.platform === 'darwin'
+      ? [{ label: '한맥워드', submenu: appSubmenu }]
+      : []),
     {
       label: '파일',
       submenu: [
         {
-          label: '새 문서',
+          label: '신규',
           accelerator: 'CmdOrCtrl+N',
           click: () => send({ type: 'new' })
         },
@@ -1136,36 +1171,44 @@ function buildMenu(): void {
           accelerator: 'CmdOrCtrl+Shift+O',
           click: () => send({ type: 'open-url' })
         },
-        { type: 'separator' },
         {
-          label: '저장',
+          label: '최근 사용 열기',
+          submenu: recentSubmenu
+        },
+        { type: 'separator' },
+        { role: 'close', label: '닫기' },
+        {
+          label: '저장…',
           accelerator: 'CmdOrCtrl+S',
           click: () => send({ type: 'save' })
         },
         {
-          label: 'HWPX 다른 이름으로 저장…',
+          label: '별도 저장…',
           accelerator: 'CmdOrCtrl+Shift+S',
           click: () => send({ type: 'save-as' })
         },
         {
-          label: 'Word(DOCX)로 저장…',
-          click: () => send({ type: 'save-docx' })
+          label: '복제',
+          click: () => send({ type: 'duplicate' })
         },
         { type: 'separator' },
         {
-          label: '내보내기',
+          label: '다음으로 내보내기',
           submenu: [
+            { label: 'HWPX (한글 표준)…', click: () => send({ type: 'export-hwpx' }) },
             { label: 'Word (DOCX)…', click: () => send({ type: 'export-docx' }) },
             { label: 'PDF…', click: () => send({ type: 'export-pdf' }) },
-            { label: 'HTML…', click: () => send({ type: 'export-html' }) },
+            { label: '웹 페이지 (HTML)…', click: () => send({ type: 'export-html' }) },
             { label: 'Markdown…', click: () => send({ type: 'export-markdown' }) },
-            { label: '텍스트…', click: () => send({ type: 'export-text' }) }
+            { label: '일반 텍스트 (TXT)…', click: () => send({ type: 'export-text' }) }
           ]
         },
         { type: 'separator' },
-        { label: '최근 문서', submenu: recentSubmenu },
-        { type: 'separator' },
-        { role: 'close' }
+        {
+          label: '프린트…',
+          accelerator: 'CmdOrCtrl+P',
+          click: () => send({ type: 'print' })
+        }
       ]
     },
     {
@@ -1173,85 +1216,190 @@ function buildMenu(): void {
       submenu: [
         { label: '실행 취소', accelerator: 'CmdOrCtrl+Z', click: () => send({ type: 'undo' }) },
         {
-          label: '다시 실행',
+          label: '실행 복귀',
           accelerator: 'CmdOrCtrl+Shift+Z',
           click: () => send({ type: 'redo' })
         },
         { type: 'separator' },
-        { role: 'cut', label: '잘라내기' },
+        { role: 'cut', label: '오려두기' },
         { role: 'copy', label: '복사' },
         { role: 'paste', label: '붙여넣기' },
-        { role: 'selectAll', label: '모두 선택' }
+        { role: 'pasteAndMatchStyle', label: '붙여넣고 스타일 일치' },
+        { role: 'delete', label: '삭제' },
+        { role: 'selectAll', label: '전체 선택' },
+        { type: 'separator' },
+        {
+          label: '변환',
+          submenu: [
+            { label: '대문자로 만들기', click: () => send({ type: 'uppercase' }) },
+            { label: '소문자로 만들기', click: () => send({ type: 'lowercase' }) },
+            { label: '대문자로 시작', click: () => send({ type: 'capitalize' }) }
+          ]
+        }
       ]
     },
     {
-      label: '서식',
+      label: '삽입',
       submenu: [
         {
-          label: '굵게',
-          accelerator: 'CmdOrCtrl+B',
-          registerAccelerator: false,
-          click: () => send({ type: 'bold' })
+          label: '페이지 나누기',
+          accelerator: 'CmdOrCtrl+Return',
+          click: () => send({ type: 'insert-page-break' })
         },
         {
-          label: '기울임',
-          accelerator: 'CmdOrCtrl+I',
-          registerAccelerator: false,
-          click: () => send({ type: 'italic' })
+          label: '구분선 (수평선)',
+          click: () => send({ type: 'insert-rule' })
+        },
+        { type: 'separator' },
+        {
+          label: '표',
+          accelerator: 'Alt+CmdOrCtrl+T',
+          click: () => send({ type: 'insert-table' })
         },
         {
-          label: '밑줄',
-          accelerator: 'CmdOrCtrl+U',
-          registerAccelerator: false,
-          click: () => send({ type: 'underline' })
+          label: '링크…',
+          accelerator: 'CmdOrCtrl+K',
+          click: () => send({ type: 'link' })
         },
         {
-          label: '취소선',
-          accelerator: 'CmdOrCtrl+Shift+X',
-          registerAccelerator: false,
-          click: () => send({ type: 'strike' })
+          label: '인용 블록',
+          click: () => send({ type: 'blockquote' })
         },
         { type: 'separator' },
-        { label: '왼쪽 정렬', click: () => send({ type: 'align-left' }) },
-        { label: '가운데 정렬', click: () => send({ type: 'align-center' }) },
-        { label: '오른쪽 정렬', click: () => send({ type: 'align-right' }) },
-        { label: '양쪽 정렬', click: () => send({ type: 'align-justify' }) },
+        {
+          label: '날짜 및 시간',
+          click: () => send({ type: 'insert-datetime' })
+        }
+      ]
+    },
+    {
+      label: '포맷',
+      submenu: [
+        {
+          label: '서체',
+          submenu: [
+            {
+              label: '볼드체',
+              accelerator: 'CmdOrCtrl+B',
+              registerAccelerator: false,
+              click: () => send({ type: 'bold' })
+            },
+            {
+              label: '이탤릭체',
+              accelerator: 'CmdOrCtrl+I',
+              registerAccelerator: false,
+              click: () => send({ type: 'italic' })
+            },
+            {
+              label: '밑줄체',
+              accelerator: 'CmdOrCtrl+U',
+              registerAccelerator: false,
+              click: () => send({ type: 'underline' })
+            },
+            {
+              label: '취소선',
+              accelerator: 'CmdOrCtrl+Shift+X',
+              registerAccelerator: false,
+              click: () => send({ type: 'strike' })
+            },
+            { type: 'separator' },
+            {
+              label: '크게',
+              click: () => send({ type: 'font-larger' })
+            },
+            {
+              label: '작게',
+              click: () => send({ type: 'font-smaller' })
+            }
+          ]
+        },
+        {
+          label: '텍스트',
+          submenu: [
+            { label: '왼쪽 정렬', click: () => send({ type: 'align-left' }) },
+            { label: '가운데 정렬', click: () => send({ type: 'align-center' }) },
+            { label: '오른쪽 정렬', click: () => send({ type: 'align-right' }) },
+            { label: '좌우 정렬', click: () => send({ type: 'align-justify' }) },
+            { type: 'separator' },
+            {
+              label: '들여쓰기 단계 증가',
+              accelerator: 'CmdOrCtrl+]',
+              click: () => send({ type: 'indent-increase' })
+            },
+            {
+              label: '들여쓰기 단계 감소',
+              accelerator: 'CmdOrCtrl+[',
+              click: () => send({ type: 'indent-decrease' })
+            },
+            { type: 'separator' },
+            { label: '글머리 기호 및 목록', click: () => send({ type: 'bullet-list' }) },
+            { label: '번호 매기기 목록', click: () => send({ type: 'ordered-list' }) },
+            { label: '인용문', click: () => send({ type: 'blockquote' }) }
+          ]
+        },
+        {
+          label: '표',
+          submenu: [
+            { label: '표 삽입 (3×3)', click: () => send({ type: 'insert-table' }) },
+            { type: 'separator' },
+            { label: '위에 행 추가', click: () => send({ type: 'table-add-row-before' }) },
+            { label: '아래에 행 추가', click: () => send({ type: 'table-add-row-after' }) },
+            { label: '왼쪽에 열 추가', click: () => send({ type: 'table-add-col-before' }) },
+            { label: '오른쪽에 열 추가', click: () => send({ type: 'table-add-col-after' }) },
+            { type: 'separator' },
+            { label: '행 삭제', click: () => send({ type: 'table-delete-row' }) },
+            { label: '열 삭제', click: () => send({ type: 'table-delete-col' }) },
+            { type: 'separator' },
+            { label: '셀 병합', click: () => send({ type: 'table-merge-cells' }) },
+            { label: '셀 병합 해제', click: () => send({ type: 'table-split-cell' }) },
+            { type: 'separator' },
+            { label: '표 삭제', click: () => send({ type: 'table-delete' }) }
+          ]
+        },
         { type: 'separator' },
-        { label: '글머리 기호', click: () => send({ type: 'bullet-list' }) },
-        { label: '번호 매기기', click: () => send({ type: 'ordered-list' }) },
-        { label: '인용', click: () => send({ type: 'blockquote' }) },
-        { type: 'separator' },
-        { label: '표 삽입', click: () => send({ type: 'insert-table' }) },
-        { label: '링크…', click: () => send({ type: 'link' }) },
-        { label: '서식 지우기', click: () => send({ type: 'clear-format' }) }
+        { label: '스타일 및 포맷 지우기', click: () => send({ type: 'clear-format' }) }
       ]
     },
     {
       label: '보기',
       submenu: [
         {
-          label: '확대',
-          accelerator: 'CmdOrCtrl+Plus',
-          click: () => send({ type: 'zoom-in' })
+          label: '도구 막대 보기 / 가리기',
+          click: () => send({ type: 'toggle-toolbar' })
         },
         {
-          label: '축소',
-          accelerator: 'CmdOrCtrl+-',
-          click: () => send({ type: 'zoom-out' })
-        },
-        {
-          label: '100%로 보기',
-          accelerator: 'CmdOrCtrl+0',
-          click: () => send({ type: 'zoom-reset' })
-        },
-        { type: 'separator' },
-        {
-          label: 'AI 패널',
+          label: '포맷 · AI 인스펙터 보기 / 가리기',
           accelerator: 'CmdOrCtrl+Shift+A',
           click: () => send({ type: 'toggle-ai' })
         },
+        {
+          label: '단어 수 보기 / 가리기',
+          accelerator: 'CmdOrCtrl+Shift+W',
+          click: () => send({ type: 'toggle-statusbar' })
+        },
         { type: 'separator' },
-        { role: 'togglefullscreen', label: '전체 화면' },
+        {
+          label: '확대/축소',
+          submenu: [
+            {
+              label: '확대',
+              accelerator: 'CmdOrCtrl+Plus',
+              click: () => send({ type: 'zoom-in' })
+            },
+            {
+              label: '축소',
+              accelerator: 'CmdOrCtrl+-',
+              click: () => send({ type: 'zoom-out' })
+            },
+            {
+              label: '실제 크기',
+              accelerator: 'CmdOrCtrl+0',
+              click: () => send({ type: 'zoom-reset' })
+            }
+          ]
+        },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: '전체 화면으로 전환' },
         ...(app.isPackaged
           ? []
           : [
@@ -1264,33 +1412,52 @@ function buildMenu(): void {
       ]
     },
     {
-      label: 'AI',
+      label: '지능형 기능',
       submenu: [
-        { label: 'AI 패널 열기/닫기', click: () => send({ type: 'toggle-ai' }) },
-        { label: 'AI 설정…', click: () => send({ type: 'ai-settings' }) },
+        { label: 'AI 인스펙터 열기/닫기', click: () => send({ type: 'toggle-ai' }) },
         { type: 'separator' },
         { label: '요약', click: () => send({ type: 'ai-summarize' }) },
         { label: '다듬기', click: () => send({ type: 'ai-refine' }) },
         { label: '번역', click: () => send({ type: 'ai-translate' }) },
-        { label: '이어쓰기', click: () => send({ type: 'ai-continue' }) }
+        { label: '이어쓰기', click: () => send({ type: 'ai-continue' }) },
+        { type: 'separator' },
+        { label: 'AI 설정…', click: () => send({ type: 'ai-settings' }) }
+      ]
+    },
+    {
+      label: '윈도우',
+      submenu: [
+        { role: 'minimize', label: '윈도우 축소' },
+        { role: 'zoom', label: '확대/축소' },
+        { type: 'separator' },
+        { role: 'front', label: '모두 앞으로 가져오기' }
       ]
     },
     {
       role: 'help',
+      label: '도움말',
       submenu: [
         {
-          label: '한맥워드 정보',
-          click: () => app.showAboutPanel()
-        },
-        {
-          label: '지원 문서 형식 안내',
+          label: '한맥워드 도움말',
           click: () => {
             void dialog.showMessageBox({
               type: 'info',
-              title: '한맥워드 문서 지원 안내',
+              title: '한맥워드 도움말',
               message: 'HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 지원',
               detail:
-                '한글(.hwp, .hwpx), Microsoft Word(.doc, .docx), Microsoft Publisher(.pub), Google Docs(.gdoc 및 공유 URL) 문서를 서식·표와 함께 읽고 편집할 수 있습니다. 편집 후에는 표준 HWPX 또는 DOCX, PDF, HTML, Markdown으로 저장할 수 있습니다.'
+                '한글(.hwp, .hwpx), Microsoft Word(.doc, .docx), Microsoft Publisher(.pub), Google Docs(.gdoc 및 공유 URL) 문서를 서식·표와 함께 읽고 편집할 수 있습니다.\n\n트랙패드에서 두 손가락을 벌리거나 오므려 문서 화면을 30%~300%로 부드럽게 확대/축소할 수 있습니다.'
+            })
+          }
+        },
+        {
+          label: '키보드 단축키',
+          click: () => {
+            void dialog.showMessageBox({
+              type: 'info',
+              title: '키보드 단축키 (Pages 호환)',
+              message: '주요 키보드 단축키',
+              detail:
+                '• 신규: ⌘N / 열기: ⌘O / 온라인 문서 열기: ⇧⌘O\n• 저장: ⌘S / 별도 저장: ⇧⌘S / 프린트(PDF): ⌘P\n• 실행 취소: ⌘Z / 실행 복귀: ⇧⌘Z\n• 볼드체: ⌘B / 이탤릭체: ⌘I / 밑줄체: ⌘U / 취소선: ⇧⌘X\n• 들여쓰기 증가: ⌘] / 감소: ⌘[\n• 페이지 나누기: ⌘Return / 표 삽입: ⌥⌘T / 링크: ⌘K\n• 확대: ⌘+ / 축소: ⌘- / 실제 크기(100%): ⌘0\n• 단어 수 보기: ⇧⌘W / AI 인스펙터: ⇧⌘A'
             })
           }
         }

@@ -102,6 +102,8 @@ export default function App() {
   const [stats, setStats] = useState<Stats>({ pages: 1, chars: 0, words: 0 })
   const [hasSelection, setHasSelection] = useState(false)
   const [welcome, setWelcome] = useState(true)
+  const [toolbarOpen, setToolbarOpen] = useState(true)
+  const [statusBarOpen, setStatusBarOpen] = useState(true)
   const [aiOpen, setAiOpen] = useState(true)
   const [aiRequest, setAiRequest] = useState<{ action: AiAction; nonce: number } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -608,10 +610,45 @@ export default function App() {
     setAiRequest({ action, nonce: aiNonce.current })
   }
 
+  const transformSelectionCase = (mode: 'upper' | 'lower' | 'capitalize'): void => {
+    if (!editor) return
+    const { from, to, empty } = editor.state.selection
+    if (empty) return
+    const selected = editor.state.doc.textBetween(from, to, '\n', ' ')
+    if (!selected) return
+    const transformed =
+      mode === 'upper'
+        ? selected.toUpperCase()
+        : mode === 'lower'
+          ? selected.toLowerCase()
+          : selected.replace(/\b([a-zA-Z])/g, (ch) => ch.toUpperCase())
+    editor.chain().focus().insertContentAt({ from, to }, escapeHtml(transformed)).run()
+  }
+
+  const stepFontSize = (delta: number): void => {
+    if (!editor) return
+    const currentRaw = editor.getAttributes('textStyle').fontSize as string | undefined
+    const current = currentRaw ? Number.parseFloat(currentRaw) : 15
+    const next = Math.max(8, Math.min(96, Math.round((Number.isFinite(current) ? current : 15) + delta)))
+    editor.chain().focus().setFontSize(`${next}px`).run()
+  }
+
   const handleMenuAction = (action: MenuAction): void => {
     switch (action.type) {
       case 'new':
         void newDocument()
+        break
+      case 'duplicate':
+        if (editor) {
+          setDocState((prev) => ({
+            ...prev,
+            path: null,
+            name: `${titleFromName(prev.name)} 복사본`,
+            kind: 'new'
+          }))
+          setDirty(true)
+          showToast('현재 문서를 새 문서로 복제했습니다.', 'info')
+        }
         break
       case 'open':
         void openDialog()
@@ -622,6 +659,10 @@ export default function App() {
       case 'open-url':
         setCloudOpen(true)
         break
+      case 'clear-recent':
+        setRecent([])
+        showToast('최근 사용 문서 목록을 지웠습니다.', 'info')
+        break
       case 'open-path':
         if (action.path) void openPath(action.path)
         break
@@ -629,11 +670,15 @@ export default function App() {
         void saveCurrentDocument()
         break
       case 'save-as':
+      case 'export-hwpx':
         void saveHwpx(true)
         break
       case 'save-docx':
       case 'export-docx':
         void saveDocx(true)
+        break
+      case 'print':
+        void exportDocument('pdf')
         break
       case 'export-html':
         void exportDocument('html')
@@ -665,6 +710,21 @@ export default function App() {
       case 'strike':
         editor?.chain().focus().toggleStrike().run()
         break
+      case 'font-larger':
+        stepFontSize(2)
+        break
+      case 'font-smaller':
+        stepFontSize(-2)
+        break
+      case 'uppercase':
+        transformSelectionCase('upper')
+        break
+      case 'lowercase':
+        transformSelectionCase('lower')
+        break
+      case 'capitalize':
+        transformSelectionCase('capitalize')
+        break
       case 'align-left':
         editor?.chain().focus().setTextAlign('left').run()
         break
@@ -677,6 +737,20 @@ export default function App() {
       case 'align-justify':
         editor?.chain().focus().setTextAlign('justify').run()
         break
+      case 'indent-increase':
+        if (editor?.isActive('bulletList') || editor?.isActive('orderedList')) {
+          editor.chain().focus().sinkListItem('listItem').run()
+        } else {
+          editor?.chain().focus().indent().run()
+        }
+        break
+      case 'indent-decrease':
+        if (editor?.isActive('bulletList') || editor?.isActive('orderedList')) {
+          editor.chain().focus().liftListItem('listItem').run()
+        } else {
+          editor?.chain().focus().outdent().run()
+        }
+        break
       case 'bullet-list':
         editor?.chain().focus().toggleBulletList().run()
         break
@@ -687,11 +761,55 @@ export default function App() {
         editor?.chain().focus().toggleBlockquote().run()
         break
       case 'insert-table':
+        setWelcome(false)
         editor
           ?.chain()
           .focus()
           .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
           .run()
+        break
+      case 'insert-page-break':
+        setWelcome(false)
+        editor?.chain().focus().setPageBreak().run()
+        break
+      case 'insert-rule':
+        setWelcome(false)
+        editor?.chain().focus().setHorizontalRule().run()
+        break
+      case 'insert-datetime':
+        setWelcome(false)
+        editor
+          ?.chain()
+          .focus()
+          .insertContent(escapeHtml(new Date().toLocaleString('ko-KR')))
+          .run()
+        break
+      case 'table-add-row-before':
+        editor?.chain().focus().addRowBefore().run()
+        break
+      case 'table-add-row-after':
+        editor?.chain().focus().addRowAfter().run()
+        break
+      case 'table-add-col-before':
+        editor?.chain().focus().addColumnBefore().run()
+        break
+      case 'table-add-col-after':
+        editor?.chain().focus().addColumnAfter().run()
+        break
+      case 'table-delete-row':
+        editor?.chain().focus().deleteRow().run()
+        break
+      case 'table-delete-col':
+        editor?.chain().focus().deleteColumn().run()
+        break
+      case 'table-merge-cells':
+        editor?.chain().focus().mergeCells().run()
+        break
+      case 'table-split-cell':
+        editor?.chain().focus().splitCell().run()
+        break
+      case 'table-delete':
+        editor?.chain().focus().deleteTable().run()
         break
       case 'link':
         openLinkDialog()
@@ -707,6 +825,12 @@ export default function App() {
         break
       case 'zoom-reset':
         setZoom(1)
+        break
+      case 'toggle-toolbar':
+        setToolbarOpen((value) => !value)
+        break
+      case 'toggle-statusbar':
+        setStatusBarOpen((value) => !value)
         break
       case 'toggle-ai':
         setAiOpen((value) => !value)
@@ -801,6 +925,9 @@ export default function App() {
         dirty={dirty}
         path={docState.path}
         aiOpen={aiOpen}
+        zoom={zoom}
+        onZoomChange={(next) => setZoom(clampZoom(next))}
+        onMenuAction={(type) => handleMenuAction({ type })}
         onNew={() => void newDocument()}
         onOpen={() => void openDialog()}
         onOpenCloud={() => setCloudOpen(true)}
@@ -812,7 +939,7 @@ export default function App() {
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {editor && (
+      {editor && toolbarOpen && (
         <Toolbar
           editor={editor}
           aiOpen={aiOpen}
@@ -870,24 +997,26 @@ export default function App() {
         />
       </div>
 
-      <StatusBar
-        name={docState.name}
-        kind={docState.kind}
-        path={docState.path}
-        dirty={dirty}
-        pages={stats.pages}
-        chars={stats.chars}
-        words={stats.words}
-        zoom={zoom}
-        onZoomIn={() => setZoom((value) => clampZoom(Math.round((value + 0.1) * 100) / 100))}
-        onZoomOut={() =>
-          setZoom((value) => clampZoom(Math.round((value - 0.1) * 100) / 100))
-        }
-        onZoomReset={() => setZoom(1)}
-        onShowInFolder={() => {
-          if (docState.path) void window.hanmac.showItemInFolder(docState.path)
-        }}
-      />
+      {statusBarOpen && (
+        <StatusBar
+          name={docState.name}
+          kind={docState.kind}
+          path={docState.path}
+          dirty={dirty}
+          pages={stats.pages}
+          chars={stats.chars}
+          words={stats.words}
+          zoom={zoom}
+          onZoomIn={() => setZoom((value) => clampZoom(Math.round((value + 0.1) * 100) / 100))}
+          onZoomOut={() =>
+            setZoom((value) => clampZoom(Math.round((value - 0.1) * 100) / 100))
+          }
+          onZoomReset={() => setZoom(1)}
+          onShowInFolder={() => {
+            if (docState.path) void window.hanmac.showItemInFolder(docState.path)
+          }}
+        />
+      )}
 
       <SettingsDialog
         open={settingsOpen}

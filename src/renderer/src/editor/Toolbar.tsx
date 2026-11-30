@@ -16,6 +16,7 @@ import {
   List,
   ListOrdered,
   Merge,
+  Minus,
   Palette,
   Quote,
   Redo2,
@@ -115,7 +116,7 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
           <Undo2 size={16} />
         </ToolButton>
         <ToolButton
-          title="다시 실행 (⇧⌘Z)"
+          title="실행 복귀 (⇧⌘Z)"
           onClick={() => editor.chain().focus().redo().run()}
           disabled={!editor.can().redo()}
         >
@@ -127,21 +128,21 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
         <select
           className="tool-select block-select"
           value={blockValue(editor)}
-          title="문단 스타일"
+          title="단락 스타일 (Pages)"
           onChange={(event) => setBlock(event.target.value)}
           onMouseDown={(event) => event.stopPropagation()}
         >
           <option value="p">본문</option>
-          <option value="h1">제목 1</option>
-          <option value="h2">제목 2</option>
-          <option value="h3">제목 3</option>
-          <option value="h4">제목 4</option>
+          <option value="h1">제목 (머리말 1)</option>
+          <option value="h2">부제 (머리말 2)</option>
+          <option value="h3">머리말 3</option>
+          <option value="h4">머리말 4</option>
         </select>
 
         <select
           className="tool-select font-select"
           value={fontFamily}
-          title="글꼴"
+          title="서체"
           onChange={(event) => {
             const value = event.target.value
             if (value) editor.chain().focus().setFontFamily(value).run()
@@ -149,7 +150,7 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
           }}
           onMouseDown={(event) => event.stopPropagation()}
         >
-          <option value="">글꼴</option>
+          <option value="">서체</option>
           {FONT_FAMILIES.map((family) => (
             <option key={family} value={family}>
               {family}
@@ -160,7 +161,7 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
         <select
           className="tool-select size-select"
           value={fontSize ? String(fontSize) : ''}
-          title="글자 크기"
+          title="텍스트 크기"
           onChange={(event) => {
             const value = event.target.value
             if (value) editor.chain().focus().setFontSize(`${value}px`).run()
@@ -179,21 +180,21 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
 
       <div className="tool-group">
         <ToolButton
-          title="굵게 (⌘B)"
+          title="볼드체 (⌘B)"
           active={editor.isActive('bold')}
           onClick={() => editor.chain().focus().toggleBold().run()}
         >
           <Bold size={16} />
         </ToolButton>
         <ToolButton
-          title="기울임 (⌘I)"
+          title="이탤릭체 (⌘I)"
           active={editor.isActive('italic')}
           onClick={() => editor.chain().focus().toggleItalic().run()}
         >
           <Italic size={16} />
         </ToolButton>
         <ToolButton
-          title="밑줄 (⌘U)"
+          title="밑줄체 (⌘U)"
           active={editor.isActive('underline')}
           onClick={() => editor.chain().focus().toggleUnderline().run()}
         >
@@ -210,13 +211,13 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
 
       <div className="tool-group">
         <ColorTool
-          title="글자 색"
+          title="텍스트 색상"
           icon={<Palette size={16} />}
           value={textColor}
           onChange={(value) => editor.chain().focus().setColor(value).run()}
         />
         <ColorTool
-          title="형광펜"
+          title="텍스트 하이라이트"
           icon={<Highlighter size={16} />}
           value={highlightColor}
           onChange={(value) => editor.chain().focus().setHighlight({ color: value }).run()}
@@ -246,7 +247,7 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
           <AlignRight size={16} />
         </ToolButton>
         <ToolButton
-          title="양쪽 정렬"
+          title="좌우 정렬"
           active={editor.isActive({ textAlign: 'justify' })}
           onClick={() => editor.chain().focus().setTextAlign('justify').run()}
         >
@@ -256,28 +257,28 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
 
       <div className="tool-group">
         <ToolButton
-          title="글머리 기호"
+          title="글머리 기호 및 목록"
           active={editor.isActive('bulletList')}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         >
           <List size={16} />
         </ToolButton>
         <ToolButton
-          title="번호 매기기"
+          title="번호 매기기 목록"
           active={editor.isActive('orderedList')}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
         >
           <ListOrdered size={16} />
         </ToolButton>
         <ToolButton
-          title="인용"
+          title="인용문"
           active={editor.isActive('blockquote')}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
         >
           <Quote size={16} />
         </ToolButton>
         <ToolButton
-          title="내어쓰기"
+          title="들여쓰기 단계 감소 (⌘[)"
           onClick={() => {
             if (editor.isActive('bulletList') || editor.isActive('orderedList')) {
               editor.chain().focus().liftListItem('listItem').run()
@@ -289,7 +290,7 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
           <IndentDecrease size={16} />
         </ToolButton>
         <ToolButton
-          title="들여쓰기"
+          title="들여쓰기 단계 증가 (⌘])"
           onClick={() => {
             if (editor.isActive('bulletList') || editor.isActive('orderedList')) {
               editor.chain().focus().sinkListItem('listItem').run()
@@ -305,7 +306,7 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
       <div className="tool-group">
         <div className="tool-menu-wrap" ref={tableMenuRef}>
           <ToolButton
-            title="표"
+            title="표 (⌥⌘T)"
             active={inTable}
             onClick={() => setTableMenuOpen((value) => !value)}
           >
@@ -325,15 +326,27 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
                     setTableMenuOpen(false)
                   }}
                 >
-                  <Table size={14} /> 3×3 표 삽입
+                  <Table size={14} /> 표 삽입 (3×3)
                 </button>
               ) : (
                 <>
                   <button
                     type="button"
+                    onClick={() => editor.chain().focus().addRowBefore().run()}
+                  >
+                    <Rows3 size={14} /> 위에 행 추가
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => editor.chain().focus().addRowAfter().run()}
                   >
                     <Rows3 size={14} /> 아래에 행 추가
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().addColumnBefore().run()}
+                  >
+                    <Columns3 size={14} /> 왼쪽에 열 추가
                   </button>
                   <button
                     type="button"
@@ -366,7 +379,7 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
                     onClick={() => editor.chain().focus().splitCell().run()}
                     disabled={!editor.can().splitCell()}
                   >
-                    <Split size={14} /> 셀 분할
+                    <Split size={14} /> 셀 병합 해제
                   </button>
                   <div className="tool-menu-separator" />
                   <button
@@ -385,17 +398,23 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
           )}
         </div>
 
-        <ToolButton title="링크" active={editor.isActive('link')} onClick={onOpenLink}>
+        <ToolButton title="링크 추가 (⌘K)" active={editor.isActive('link')} onClick={onOpenLink}>
           <Link2 size={16} />
         </ToolButton>
         <ToolButton
-          title="페이지 나누기"
+          title="페이지 나누기 (⌘Return)"
           onClick={() => editor.chain().focus().setPageBreak().run()}
         >
           <FileDown size={16} />
         </ToolButton>
         <ToolButton
-          title="서식 지우기"
+          title="구분선 삽입"
+          onClick={() => editor.chain().focus().setHorizontalRule().run()}
+        >
+          <Minus size={16} />
+        </ToolButton>
+        <ToolButton
+          title="스타일 및 포맷 지우기"
           onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
         >
           <Eraser size={16} />
@@ -408,10 +427,10 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink }: Props) {
         type="button"
         className={`ai-toggle-button ${aiOpen ? 'active' : ''}`}
         onClick={onToggleAi}
-        title="AI 도우미 (⌘⇧A)"
+        title="포맷 · AI 인스펙터 (⇧⌘A)"
       >
         <Sparkles size={15} />
-        <span>AI</span>
+        <span>지능형 기능</span>
       </button>
     </div>
   )
