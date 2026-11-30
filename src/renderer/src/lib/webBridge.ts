@@ -1886,6 +1886,21 @@ export function ensureHanMacBridge(): void {
       document.title = `${title}${dirty ? ' — 수정됨' : ''} — Tooword`
     },
 
+    async setFullScreen(fullscreen: boolean): Promise<boolean> {
+      try {
+        if (fullscreen) {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen()
+          }
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen()
+        }
+      } catch {
+        // Fullscreen API unavailable or blocked in WebView
+      }
+      return Boolean(document.fullscreenElement)
+    },
+
     async confirmDiscard(): Promise<boolean> {
       return window.confirm('저장하지 않은 변경 사항이 있습니다. 계속할까요?')
     },

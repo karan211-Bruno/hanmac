@@ -256,6 +256,11 @@ export default function App() {
   }, [docState.name, dirty])
 
   useEffect(() => {
+    const active = readingMode && !welcome
+    void window.hanmac.setFullScreen?.(active)
+  }, [readingMode, welcome])
+
+  useEffect(() => {
     try {
       localStorage.setItem('hanmac.zoom.v2', String(zoom))
     } catch {
@@ -1080,6 +1085,8 @@ export default function App() {
     }
   }
 
+  const isBookReading = readingMode && !welcome
+
   return (
     <div
       className="app"
@@ -1088,32 +1095,34 @@ export default function App() {
       onDragLeave={onDragLeave}
       onDrop={(event) => void onDrop(event)}
     >
-      <Titlebar
-        name={docState.name}
-        kind={docState.kind}
-        dirty={dirty}
-        path={docState.path}
-        aiOpen={aiOpen}
-        readingMode={readingMode}
-        zoom={zoom}
-        onZoomChange={(next) => setZoom(clampZoom(next))}
-        onMenuAction={(type) => handleMenuAction({ type })}
-        onNew={() => void newDocument()}
-        onOpen={() => void openDialog()}
-        onOpenCloud={() => setCloudOpen(true)}
-        onSave={() => void saveCurrentDocument()}
-        onSaveAsHwpx={() => void saveHwpx(true)}
-        onSaveAsDocx={() => void saveDocx(true)}
-        onExport={(kind) => void exportDocument(kind)}
-        onToggleReading={() => {
-          setWelcome(false)
-          setReadingMode((value) => !value)
-        }}
-        onToggleAi={() => setAiOpen((value) => !value)}
-        onSettings={() => setSettingsOpen(true)}
-      />
+      {!isBookReading && (
+        <Titlebar
+          name={docState.name}
+          kind={docState.kind}
+          dirty={dirty}
+          path={docState.path}
+          aiOpen={aiOpen}
+          readingMode={readingMode}
+          zoom={zoom}
+          onZoomChange={(next) => setZoom(clampZoom(next))}
+          onMenuAction={(type) => handleMenuAction({ type })}
+          onNew={() => void newDocument()}
+          onOpen={() => void openDialog()}
+          onOpenCloud={() => setCloudOpen(true)}
+          onSave={() => void saveCurrentDocument()}
+          onSaveAsHwpx={() => void saveHwpx(true)}
+          onSaveAsDocx={() => void saveDocx(true)}
+          onExport={(kind) => void exportDocument(kind)}
+          onToggleReading={() => {
+            setWelcome(false)
+            setReadingMode((value) => !value)
+          }}
+          onToggleAi={() => setAiOpen((value) => !value)}
+          onSettings={() => setSettingsOpen(true)}
+        />
+      )}
 
-      {editor && toolbarOpen && !readingMode && (
+      {editor && toolbarOpen && !isBookReading && (
         <Toolbar
           editor={editor}
           aiOpen={aiOpen}
@@ -1124,7 +1133,7 @@ export default function App() {
       )}
 
       <div className="workspace">
-        {readingMode && !welcome ? (
+        {isBookReading ? (
           <ReadingModeView
             title={docState.name}
             html={editor?.getHTML() ?? '<p></p>'}
@@ -1165,25 +1174,27 @@ export default function App() {
           </main>
         )}
 
-        <AIPanel
-          open={aiOpen}
-          settings={settings}
-          request={aiRequest}
-          getSelection={() => {
-            if (!editor) return ''
-            const { from, to } = editor.state.selection
-            return editor.state.doc.textBetween(from, to, '\n', ' ')
-          }}
-          getDocumentText={() => editor?.getText({ blockSeparator: '\n' }) ?? ''}
-          hasSelection={hasSelection}
-          onInsert={insertAiText}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onClose={() => setAiOpen(false)}
-          onToast={showToast}
-        />
+        {!isBookReading && (
+          <AIPanel
+            open={aiOpen}
+            settings={settings}
+            request={aiRequest}
+            getSelection={() => {
+              if (!editor) return ''
+              const { from, to } = editor.state.selection
+              return editor.state.doc.textBetween(from, to, '\n', ' ')
+            }}
+            getDocumentText={() => editor?.getText({ blockSeparator: '\n' }) ?? ''}
+            hasSelection={hasSelection}
+            onInsert={insertAiText}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onClose={() => setAiOpen(false)}
+            onToast={showToast}
+          />
+        )}
       </div>
 
-      {statusBarOpen && (
+      {statusBarOpen && !isBookReading && (
         <StatusBar
           name={docState.name}
           kind={docState.kind}

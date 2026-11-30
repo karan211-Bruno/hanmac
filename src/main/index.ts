@@ -190,6 +190,12 @@ function createWindow(): void {
     isDirty = false
   })
 
+  win.on('leave-full-screen', () => {
+    if (process.platform === 'darwin') {
+      win.setWindowButtonVisibility(true)
+    }
+  })
+
   win.webContents.on('did-finish-load', () => {
     const path = pendingOpenPath ?? fileFromArgv(process.argv)
     if (path) {
@@ -484,6 +490,19 @@ function registerIpc(): void {
     isDirty = dirty
     win.setTitle(`${title}${dirty ? ' — 수정됨' : ''} — Tooword`)
     win.setDocumentEdited(dirty)
+  })
+
+  ipcMain.handle('window:set-fullscreen', (event, fullscreen: boolean): boolean => {
+    const win = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
+    if (!win) return false
+    const target = Boolean(fullscreen)
+    if (win.isFullScreen() !== target) {
+      win.setFullScreen(target)
+    }
+    if (process.platform === 'darwin') {
+      win.setWindowButtonVisibility(!target)
+    }
+    return win.isFullScreen()
   })
 }
 

@@ -268,6 +268,7 @@ export interface HanMacAPI {
   onAiChunk(callback: (chunk: AiChunk) => void): () => void
   onMenuAction(callback: (action: MenuAction) => void): () => void
   setTitle(title: string, dirty: boolean): void
+  setFullScreen?(fullscreen: boolean): Promise<boolean>
   confirmDiscard(): Promise<boolean>
   showItemInFolder(path: string): Promise<void>
   getVersion(): Promise<string>

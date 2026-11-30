@@ -38,6 +38,8 @@ const api: HanMacAPI = {
   },
   setTitle: (title: string, dirty: boolean) =>
     ipcRenderer.send('window:set-title', title, dirty),
+  setFullScreen: (fullscreen: boolean) =>
+    ipcRenderer.invoke('window:set-fullscreen', fullscreen),
   confirmDiscard: () => ipcRenderer.invoke('dialog:confirm-discard'),
   showItemInFolder: (path: string) => ipcRenderer.invoke('shell:show-item', path),
   getVersion: () => ipcRenderer.invoke('app:version'),

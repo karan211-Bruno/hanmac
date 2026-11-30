@@ -38158,6 +38158,30 @@ var init_createLucideIcon = __esmMin((() => {
 	init_toPascalCase();
 	init_Icon();
 }));
+// node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
+var __iconData$68, ArrowLeft;
+var init_arrow_left = __esmMin((() => {
+	init_createLucideIcon();
+	__iconData$68 = {
+		name: "arrow-left",
+		size: 24,
+		node: [["path", {
+			d: "m12 19-7-7 7-7",
+			key: "1l729n"
+		}], ["path", {
+			d: "M19 12H5",
+			key: "x3x0zl"
+		}]]
+	};
+	/**
+	* @license lucide-react v1.61.0 - ISC
+	*
+	* This source code is licensed under the ISC license.
+	* See the LICENSE file in the root directory of this source tree.
+	*/
+	__iconData$68.node;
+	ArrowLeft = createLucideIcon(__iconData$68);
+}));
 // node_modules/lucide-react/dist/esm/icons/bold.mjs
 var __iconData$67, Bold;
 var init_bold = __esmMin((() => {
@@ -40376,6 +40400,7 @@ var init_x = __esmMin((() => {
 // node_modules/lucide-react/dist/esm/lucide-react.mjs
 var init_lucide_react = __esmMin((() => {
 	init_createLucideIcon();
+	init_arrow_left();
 	init_bold();
 	init_book_open();
 	init_briefcase();
@@ -42256,8 +42281,8 @@ function paginateHtml(html, prefs) {
 	if (typeof DOMParser === "undefined") return [[html || "<p></p>"]];
 	const root = new DOMParser().parseFromString(`<div id="read-root">${html}</div>`, "text/html").getElementById("read-root");
 	if (!root) return [[html || "<p></p>"]];
-	const charsPerLine = prefs.margin === "narrow" ? Math.max(18, Math.floor(460 / prefs.fontSize)) : prefs.margin === "wide" ? Math.max(22, Math.floor(640 / prefs.fontSize)) : Math.max(20, Math.floor(540 / prefs.fontSize));
-	const linesPerPage = Math.max(10, Math.floor(780 / (prefs.fontSize * prefs.lineHeight)));
+	const charsPerLine = prefs.margin === "narrow" ? Math.max(18, Math.floor(450 / prefs.fontSize)) : prefs.margin === "wide" ? Math.max(22, Math.floor(620 / prefs.fontSize)) : Math.max(20, Math.floor(530 / prefs.fontSize));
+	const linesPerPage = Math.max(10, Math.floor(760 / (prefs.fontSize * prefs.lineHeight)));
 	const pages = [];
 	let currentPage = [];
 	let currentLines = 0;
@@ -42292,7 +42317,18 @@ function paginateHtml(html, prefs) {
 function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 	const [prefs, setPrefs] = (0, import_react$4.useState)(() => loadPrefs());
 	const [pageIndex, setPageIndex] = (0, import_react$4.useState)(0);
-	const [controlsOpen, setControlsOpen] = (0, import_react$4.useState)(true);
+	const [menuVisible, setMenuVisible] = (0, import_react$4.useState)(false);
+	const [paraDetailOpen, setParaDetailOpen] = (0, import_react$4.useState)(true);
+	const [showHint, setShowHint] = (0, import_react$4.useState)(true);
+	const [hoverSide, setHoverSide] = (0, import_react$4.useState)(null);
+	const longPressTimerRef = (0, import_react$4.useRef)(null);
+	const longPressTriggeredRef = (0, import_react$4.useRef)(false);
+	const pointerStartRef = (0, import_react$4.useRef)(null);
+	const touchSwipeStartRef = (0, import_react$4.useRef)(null);
+	(0, import_react$4.useEffect)(() => {
+		const timer = window.setTimeout(() => setShowHint(false), 2800);
+		return () => window.clearTimeout(timer);
+	}, []);
 	(0, import_react$4.useEffect)(() => {
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
@@ -42316,17 +42352,19 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 		setPageIndex((prev) => Math.min(Math.max(0, totalPages - 1), prev + step));
 	};
 	(0, import_react$4.useEffect)(() => {
-		if (prefs.layout === "scroll") return;
 		const onKeyDown = (event) => {
 			const target = event.target;
 			if (target && /^(input|select|textarea)$/i.test(target.tagName)) return;
-			if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+			if (prefs.layout !== "scroll" && (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ")) {
 				event.preventDefault();
 				setPageIndex((prev) => prev + step < totalPages ? prev + step : prev);
-			} else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+			} else if (prefs.layout !== "scroll" && (event.key === "ArrowLeft" || event.key === "PageUp")) {
 				event.preventDefault();
 				setPageIndex((prev) => Math.max(0, prev - step));
-			} else if (event.key === "Escape") onExitReading();
+			} else if (event.key === "Escape") {
+				event.preventDefault();
+				onExitReading();
+			}
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
@@ -42336,6 +42374,61 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 		totalPages,
 		onExitReading
 	]);
+	const clearLongPressTimer = () => {
+		if (longPressTimerRef.current !== null) {
+			window.clearTimeout(longPressTimerRef.current);
+			longPressTimerRef.current = null;
+		}
+	};
+	const startLongPress = (clientX, clientY) => {
+		clearLongPressTimer();
+		longPressTriggeredRef.current = false;
+		pointerStartRef.current = {
+			x: clientX,
+			y: clientY
+		};
+		longPressTimerRef.current = window.setTimeout(() => {
+			longPressTriggeredRef.current = true;
+			setMenuVisible(true);
+		}, 420);
+	};
+	const moveLongPress = (clientX, clientY) => {
+		if (!pointerStartRef.current) return;
+		const dx = Math.abs(clientX - pointerStartRef.current.x);
+		const dy = Math.abs(clientY - pointerStartRef.current.y);
+		if (dx > 12 || dy > 12) clearLongPressTimer();
+	};
+	const endLongPress = () => {
+		clearLongPressTimer();
+	};
+	const handleContextMenu = (event) => {
+		event.preventDefault();
+		if ((window.getSelection()?.toString().trim() ?? "") && onContextMenu) {
+			onContextMenu(event);
+			return;
+		}
+		setMenuVisible((prev) => !prev);
+	};
+	const handleBookSurfaceClick = (event) => {
+		if (longPressTriggeredRef.current) {
+			longPressTriggeredRef.current = false;
+			return;
+		}
+		if ((window.getSelection()?.toString().trim() ?? "").length > 0) return;
+		const rect = event.currentTarget.getBoundingClientRect();
+		const relX = (event.clientX - rect.left) / Math.max(1, rect.width);
+		if (prefs.layout !== "scroll") {
+			if (relX <= .16 && canPrev) {
+				goPrev();
+				return;
+			}
+			if (relX >= .84 && canNext) {
+				goNext();
+				return;
+			}
+		}
+		setMenuVisible((prev) => !prev);
+	};
 	const updatePref = (key, value) => {
 		setPrefs((prev) => ({
 			...prev,
@@ -42347,7 +42440,7 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 	};
 	const theme = THEME_CONFIG[prefs.theme];
 	const fontFamilyCss = prefs.font === "serif" ? "\"함초롬바탕\", \"AppleMyungjo\", \"Nanum Myeongjo\", \"Batang\", \"Georgia\", serif" : prefs.font === "sans" ? "\"함초롬돋움\", \"Apple SD Gothic Neo\", \"Pretendard\", \"Malgun Gothic\", sans-serif" : void 0;
-	const paddingHorizontal = prefs.margin === "narrow" ? "92px" : prefs.margin === "wide" ? "44px" : "68px";
+	const paddingHorizontal = prefs.margin === "narrow" ? "82px" : prefs.margin === "wide" ? "40px" : "62px";
 	const dynamicCss = `
     .reading-book-content {
       color: ${theme.ink};
@@ -42406,657 +42499,801 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 	const leftPageBlocks = pages[pageIndex] ?? ["<p></p>"];
 	const rightPageBlocks = prefs.layout === "spread" && pageIndex + 1 < totalPages ? pages[pageIndex + 1] : null;
 	return /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-		className: "reading-mode-container",
+		className: "reading-mode-fullscreen",
 		style: {
-			flex: "1 1 auto",
+			position: "fixed",
+			inset: 0,
+			zIndex: 200,
+			width: "100vw",
+			height: "100vh",
 			display: "flex",
 			flexDirection: "column",
-			minWidth: 0,
-			minHeight: 0,
 			backgroundColor: theme.canvasBg,
+			backgroundImage: "radial-gradient(circle at 50% 45%, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.35) 100%)",
 			color: theme.ink,
-			transition: "background-color 0.2s ease"
+			userSelect: "text",
+			overflow: "hidden"
 		},
-		onContextMenu,
+		onContextMenu: handleContextMenu,
+		onMouseMove: (e) => {
+			if (e.clientY <= 18 && !menuVisible) setMenuVisible(true);
+		},
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("style", { children: dynamicCss }),
-			/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-				className: "reading-toolbar",
+			menuVisible && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
 				style: {
-					flex: "0 0 auto",
-					display: "flex",
-					flexWrap: "wrap",
-					alignItems: "center",
-					gap: "8px",
-					padding: "8px 16px",
+					position: "fixed",
+					top: "16px",
+					left: "50%",
+					transform: "translateX(-50%)",
+					zIndex: 260,
+					width: "min(1180px, 95vw)",
 					backgroundColor: theme.barBg,
-					borderBottom: `1px solid ${theme.border}`,
-					fontSize: "12px"
+					backdropFilter: "blur(16px)",
+					WebkitBackdropFilter: "blur(16px)",
+					border: `1px solid ${theme.border}`,
+					borderRadius: "14px",
+					boxShadow: "0 18px 44px rgba(0, 0, 0, 0.35)",
+					padding: "10px 14px",
+					display: "flex",
+					flexDirection: "column",
+					gap: "8px"
 				},
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-						style: {
-							display: "flex",
-							alignItems: "center",
-							gap: "6px",
-							fontWeight: 700
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(BookOpen, {
-							size: 15,
-							style: { color: "#a8432f" }
-						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "책 읽기 모드" })]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: {
-						width: "1px",
-						height: "18px",
-						backgroundColor: theme.border,
-						margin: "0 4px"
-					} }),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-						style: {
-							display: "inline-flex",
-							borderRadius: "7px",
-							border: `1px solid ${theme.border}`,
-							overflow: "hidden"
-						},
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-								type: "button",
-								onClick: () => updatePref("layout", "spread"),
-								title: "두 쪽 펼침 (양면 책처럼 보기)",
-								style: {
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "4px",
-									padding: "4px 9px",
-									border: "none",
-									cursor: "pointer",
-									fontSize: "11.5px",
-									fontWeight: prefs.layout === "spread" ? 700 : 500,
-									backgroundColor: prefs.layout === "spread" ? "#a8432f" : "transparent",
-									color: prefs.layout === "spread" ? "#fff" : theme.ink
-								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Columns2, { size: 13 }), " 두 쪽 책"]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-								type: "button",
-								onClick: () => updatePref("layout", "single"),
-								title: "한 쪽씩 책장 넘기기",
-								style: {
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "4px",
-									padding: "4px 9px",
-									border: "none",
-									borderLeft: `1px solid ${theme.border}`,
-									cursor: "pointer",
-									fontSize: "11.5px",
-									fontWeight: prefs.layout === "single" ? 700 : 500,
-									backgroundColor: prefs.layout === "single" ? "#a8432f" : "transparent",
-									color: prefs.layout === "single" ? "#fff" : theme.ink
-								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(FileText, { size: 13 }), " 한 쪽 책"]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-								type: "button",
-								onClick: () => updatePref("layout", "scroll"),
-								title: "위아래 연속 스크롤 보기",
-								style: {
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "4px",
-									padding: "4px 9px",
-									border: "none",
-									borderLeft: `1px solid ${theme.border}`,
-									cursor: "pointer",
-									fontSize: "11.5px",
-									fontWeight: prefs.layout === "scroll" ? 700 : 500,
-									backgroundColor: prefs.layout === "scroll" ? "#a8432f" : "transparent",
-									color: prefs.layout === "scroll" ? "#fff" : theme.ink
-								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ScrollText, { size: 13 }), " 연속 스크롤"]
+				onClick: (e) => e.stopPropagation(),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+					style: {
+						display: "flex",
+						flexWrap: "wrap",
+						alignItems: "center",
+						gap: "8px",
+						fontSize: "12px"
+					},
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+							type: "button",
+							onClick: onExitReading,
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "6px",
+								height: "32px",
+								padding: "0 13px",
+								borderRadius: "8px",
+								border: "none",
+								backgroundColor: "#a8432f",
+								color: "#fff",
+								cursor: "pointer",
+								fontSize: "12.5px",
+								fontWeight: 700,
+								boxShadow: "0 2px 8px rgba(168, 67, 47, 0.35)"
+							},
+							title: "책 읽기 모드를 끝내고 편집 화면으로 되돌아가기 (Esc)",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ArrowLeft, { size: 14 }), " 편집 화면으로 되돌아가기"]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: {
+							width: "1px",
+							height: "20px",
+							backgroundColor: theme.border,
+							margin: "0 2px"
+						} }),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+							style: {
+								display: "inline-flex",
+								borderRadius: "8px",
+								border: `1px solid ${theme.border}`,
+								overflow: "hidden",
+								backgroundColor: theme.pageBg
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+									type: "button",
+									onClick: () => updatePref("layout", "spread"),
+									style: {
+										display: "inline-flex",
+										alignItems: "center",
+										gap: "4px",
+										padding: "5px 10px",
+										border: "none",
+										cursor: "pointer",
+										fontSize: "11.5px",
+										fontWeight: prefs.layout === "spread" ? 700 : 500,
+										backgroundColor: prefs.layout === "spread" ? "#a8432f" : "transparent",
+										color: prefs.layout === "spread" ? "#fff" : theme.ink
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Columns2, { size: 13 }), " 두 쪽 책"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+									type: "button",
+									onClick: () => updatePref("layout", "single"),
+									style: {
+										display: "inline-flex",
+										alignItems: "center",
+										gap: "4px",
+										padding: "5px 10px",
+										border: "none",
+										borderLeft: `1px solid ${theme.border}`,
+										cursor: "pointer",
+										fontSize: "11.5px",
+										fontWeight: prefs.layout === "single" ? 700 : 500,
+										backgroundColor: prefs.layout === "single" ? "#a8432f" : "transparent",
+										color: prefs.layout === "single" ? "#fff" : theme.ink
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(FileText, { size: 13 }), " 한 쪽 책"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+									type: "button",
+									onClick: () => updatePref("layout", "scroll"),
+									style: {
+										display: "inline-flex",
+										alignItems: "center",
+										gap: "4px",
+										padding: "5px 10px",
+										border: "none",
+										borderLeft: `1px solid ${theme.border}`,
+										cursor: "pointer",
+										fontSize: "11.5px",
+										fontWeight: prefs.layout === "scroll" ? 700 : 500,
+										backgroundColor: prefs.layout === "scroll" ? "#a8432f" : "transparent",
+										color: prefs.layout === "scroll" ? "#fff" : theme.ink
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ScrollText, { size: 13 }), " 연속 스크롤"]
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "4px",
+								padding: "2px 7px",
+								borderRadius: "8px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg
+							},
+							title: "글자 크기 조절",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+									type: "button",
+									onClick: () => updatePref("fontSize", Math.max(12, prefs.fontSize - 1)),
+									style: {
+										border: "none",
+										background: "transparent",
+										color: theme.ink,
+										cursor: "pointer",
+										padding: "3px 6px",
+										fontWeight: 700
+									},
+									children: "가-"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("span", {
+									style: {
+										minWidth: "38px",
+										textAlign: "center",
+										fontWeight: 700
+									},
+									children: [prefs.fontSize, "px"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+									type: "button",
+									onClick: () => updatePref("fontSize", Math.min(36, prefs.fontSize + 1)),
+									style: {
+										border: "none",
+										background: "transparent",
+										color: theme.ink,
+										cursor: "pointer",
+										padding: "3px 6px",
+										fontWeight: 700
+									},
+									children: "가+"
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+							value: prefs.font,
+							onChange: (e) => updatePref("font", e.target.value),
+							style: {
+								height: "30px",
+								padding: "0 8px",
+								borderRadius: "8px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg,
+								color: theme.ink,
+								fontSize: "11.5px"
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "serif",
+									children: "명조 (책 본문체)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "sans",
+									children: "고딕 (산세리프)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+									value: "original",
+									children: "원본 서체 유지"
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+							type: "button",
+							onClick: () => setParaDetailOpen((v) => !v),
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "4px",
+								height: "30px",
+								padding: "0 10px",
+								borderRadius: "8px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: paraDetailOpen ? "rgba(168, 67, 47, 0.14)" : theme.pageBg,
+								color: theme.ink,
+								cursor: "pointer",
+								fontSize: "11.5px",
+								fontWeight: 600
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(SlidersHorizontal, { size: 13 }), " 문단 모양"]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "4px",
+								padding: "2px 6px",
+								borderRadius: "8px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg
+							},
+							children: [
+								"paper",
+								"white",
+								"sepia",
+								"night"
+							].map((tKey) => {
+								const tConf = THEME_CONFIG[tKey];
+								const active = prefs.theme === tKey;
+								return /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+									type: "button",
+									onClick: () => updatePref("theme", tKey),
+									style: {
+										display: "inline-flex",
+										alignItems: "center",
+										gap: "3px",
+										padding: "3px 7px",
+										borderRadius: "6px",
+										border: active ? "1.5px solid #a8432f" : `1px solid ${tConf.border}`,
+										backgroundColor: tConf.pageBg,
+										color: tConf.ink,
+										cursor: "pointer",
+										fontSize: "11px",
+										fontWeight: active ? 700 : 500
+									},
+									children: [tKey === "night" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Moon, { size: 11 }) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Sun, { size: 11 }), tConf.label]
+								}, tKey);
 							})
-						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "4px",
-							padding: "2px 6px",
-							borderRadius: "7px",
-							border: `1px solid ${theme.border}`
-						},
-						title: "읽기 화면 글자 크기",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
-								type: "button",
-								onClick: () => updatePref("fontSize", Math.max(12, prefs.fontSize - 1)),
-								style: {
-									border: "none",
-									background: "transparent",
-									color: theme.ink,
-									cursor: "pointer",
-									padding: "2px 5px",
-									fontWeight: 700
-								},
-								title: "글자 작게",
-								children: "가-"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("span", {
-								style: {
-									minWidth: "38px",
-									textAlign: "center",
-									fontWeight: 700
-								},
-								children: [prefs.fontSize, "px"]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
-								type: "button",
-								onClick: () => updatePref("fontSize", Math.min(36, prefs.fontSize + 1)),
-								style: {
-									border: "none",
-									background: "transparent",
-									color: theme.ink,
-									cursor: "pointer",
-									padding: "2px 5px",
-									fontWeight: 700
-								},
-								title: "글자 크게",
-								children: "가+"
-							})
-						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
-						value: prefs.font,
-						onChange: (e) => updatePref("font", e.target.value),
-						title: "읽기 서체 선택",
-						style: {
-							height: "27px",
-							padding: "0 8px",
-							borderRadius: "6px",
-							border: `1px solid ${theme.border}`,
-							backgroundColor: theme.pageBg,
-							color: theme.ink,
-							fontSize: "11.5px"
-						},
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-								value: "serif",
-								children: "명조 (책 본문체)"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-								value: "sans",
-								children: "고딕 (산세리프)"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-								value: "original",
-								children: "원본 서체 유지"
-							})
-						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-						type: "button",
-						onClick: () => setControlsOpen((v) => !v),
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "4px",
-							height: "27px",
-							padding: "0 9px",
-							borderRadius: "6px",
-							border: `1px solid ${theme.border}`,
-							backgroundColor: controlsOpen ? "rgba(168, 67, 47, 0.12)" : "transparent",
-							color: theme.ink,
-							cursor: "pointer",
-							fontSize: "11.5px",
-							fontWeight: 600
-						},
-						title: "문단 모양(줄 간격·문단 간격·정렬·들여쓰기·여백) 상세 설정",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(SlidersHorizontal, { size: 13 }), " 문단 모양"]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "4px",
-							padding: "2px 6px",
-							borderRadius: "7px",
-							border: `1px solid ${theme.border}`
-						},
-						children: [
-							"paper",
-							"white",
-							"sepia",
-							"night"
-						].map((tKey) => {
-							const tConf = THEME_CONFIG[tKey];
-							const active = prefs.theme === tKey;
-							return /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-								type: "button",
-								onClick: () => updatePref("theme", tKey),
-								title: tConf.label,
-								style: {
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "3px",
-									padding: "2px 7px",
-									borderRadius: "5px",
-									border: active ? "1.5px solid #a8432f" : `1px solid ${tConf.border}`,
-									backgroundColor: tConf.pageBg,
-									color: tConf.ink,
-									cursor: "pointer",
-									fontSize: "11px",
-									fontWeight: active ? 700 : 500
-								},
-								children: [tKey === "night" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Moon, { size: 11 }) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(Sun, { size: 11 }), tConf.label]
-							}, tKey);
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: { flex: "1 1 auto" } }),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+							type: "button",
+							onClick: () => setMenuVisible(false),
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "4px",
+								height: "30px",
+								padding: "0 10px",
+								borderRadius: "8px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg,
+								color: theme.muted,
+								cursor: "pointer",
+								fontSize: "11.5px",
+								fontWeight: 600
+							},
+							title: "메뉴 숨기고 책만 보기",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(X, { size: 13 }), " 메뉴 숨기기"]
 						})
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: { flex: "1 1 auto" } }),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-						type: "button",
-						onClick: onExitReading,
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "5px",
-							height: "28px",
-							padding: "0 12px",
-							borderRadius: "7px",
-							border: "none",
-							backgroundColor: "#a8432f",
-							color: "#fff",
-							cursor: "pointer",
-							fontSize: "12px",
-							fontWeight: 600
-						},
-						title: "편집 모드로 돌아가기 (⇧⌘R 또는 Esc)",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(PenLine, { size: 13 }), " 편집 모드로 전환"]
-					})
-				]
-			}),
-			controlsOpen && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-				style: {
-					flex: "0 0 auto",
-					display: "flex",
-					flexWrap: "wrap",
-					alignItems: "center",
-					gap: "14px",
-					padding: "7px 16px",
-					backgroundColor: theme.barBg,
-					borderBottom: `1px solid ${theme.border}`,
-					fontSize: "11.5px",
-					color: theme.ink
-				},
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "6px"
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+					]
+				}), paraDetailOpen && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+					style: {
+						display: "flex",
+						flexWrap: "wrap",
+						alignItems: "center",
+						gap: "14px",
+						paddingTop: "8px",
+						borderTop: `1px solid ${theme.border}`,
+						fontSize: "11.5px",
+						color: theme.ink
+					},
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
 							style: {
-								color: theme.muted,
-								fontWeight: 600
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "6px"
 							},
-							children: "줄 간격"
-						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
-							value: String(prefs.lineHeight),
-							onChange: (e) => updatePref("lineHeight", Number(e.target.value)),
-							style: {
-								height: "24px",
-								padding: "0 6px",
-								borderRadius: "5px",
-								border: `1px solid ${theme.border}`,
-								backgroundColor: theme.pageBg,
-								color: theme.ink,
-								fontSize: "11.5px"
-							},
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "1.55",
-									children: "좁게 (1.55)"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "1.8",
-									children: "표준 (1.80)"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "1.95",
-									children: "책 본문 (1.95)"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "2.2",
-									children: "넓게 (2.20)"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "2.5",
-									children: "아주 넓게 (2.50)"
-								})
-							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "6px"
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
-							style: {
-								color: theme.muted,
-								fontWeight: 600
-							},
-							children: "문단 간격"
-						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
-							value: String(prefs.paraSpacing),
-							onChange: (e) => updatePref("paraSpacing", Number(e.target.value)),
-							style: {
-								height: "24px",
-								padding: "0 6px",
-								borderRadius: "5px",
-								border: `1px solid ${theme.border}`,
-								backgroundColor: theme.pageBg,
-								color: theme.ink,
-								fontSize: "11.5px"
-							},
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "0.35",
-									children: "촘촘하게"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "0.75",
-									children: "보통 (책 스타일)"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "1.15",
-									children: "여유 있게"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "1.6",
-									children: "넓게"
-								})
-							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "4px"
-						},
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
 								style: {
 									color: theme.muted,
 									fontWeight: 600
 								},
-								children: "정렬"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-								type: "button",
-								onClick: () => updatePref("align", "justify"),
-								title: "양쪽(좌우) 정렬",
+								children: "줄 간격"
+							}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+								value: String(prefs.lineHeight),
+								onChange: (e) => updatePref("lineHeight", Number(e.target.value)),
 								style: {
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "3px",
-									padding: "3px 7px",
-									borderRadius: "5px",
+									height: "26px",
+									padding: "0 6px",
+									borderRadius: "6px",
 									border: `1px solid ${theme.border}`,
-									backgroundColor: prefs.align === "justify" ? "rgba(168, 67, 47, 0.16)" : "transparent",
+									backgroundColor: theme.pageBg,
 									color: theme.ink,
-									cursor: "pointer",
-									fontWeight: prefs.align === "justify" ? 700 : 500
+									fontSize: "11.5px"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(TextAlignJustify, { size: 12 }), " 양쪽"]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-								type: "button",
-								onClick: () => updatePref("align", "left"),
-								title: "왼쪽 정렬",
-								style: {
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "3px",
-									padding: "3px 7px",
-									borderRadius: "5px",
-									border: `1px solid ${theme.border}`,
-									backgroundColor: prefs.align === "left" ? "rgba(168, 67, 47, 0.16)" : "transparent",
-									color: theme.ink,
-									cursor: "pointer",
-									fontWeight: prefs.align === "left" ? 700 : 500
-								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(TextAlignStart, { size: 12 }), " 왼쪽"]
-							})
-						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-						type: "button",
-						onClick: () => updatePref("firstLineIndent", !prefs.firstLineIndent),
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "4px",
-							padding: "3px 8px",
-							borderRadius: "5px",
-							border: `1px solid ${theme.border}`,
-							backgroundColor: prefs.firstLineIndent ? "rgba(168, 67, 47, 0.16)" : "transparent",
-							color: theme.ink,
-							cursor: "pointer",
-							fontWeight: prefs.firstLineIndent ? 700 : 500
-						},
-						title: "문단 첫 줄 1글자 들여쓰기",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ListIndentIncrease, { size: 12 }),
-							" 첫 줄 들여쓰기 ",
-							prefs.firstLineIndent ? "켜짐" : "꺼짐"
-						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "6px"
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "1.55",
+										children: "좁게 (1.55)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "1.8",
+										children: "표준 (1.80)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "1.95",
+										children: "책 본문 (1.95)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "2.2",
+										children: "넓게 (2.20)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "2.5",
+										children: "아주 넓게 (2.50)"
+									})
+								]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
 							style: {
-								color: theme.muted,
-								fontWeight: 600
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "6px"
 							},
-							children: "여백"
-						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
-							value: prefs.margin,
-							onChange: (e) => updatePref("margin", e.target.value),
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+								style: {
+									color: theme.muted,
+									fontWeight: 600
+								},
+								children: "문단 간격"
+							}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+								value: String(prefs.paraSpacing),
+								onChange: (e) => updatePref("paraSpacing", Number(e.target.value)),
+								style: {
+									height: "26px",
+									padding: "0 6px",
+									borderRadius: "6px",
+									border: `1px solid ${theme.border}`,
+									backgroundColor: theme.pageBg,
+									color: theme.ink,
+									fontSize: "11.5px"
+								},
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "0.35",
+										children: "촘촘하게"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "0.75",
+										children: "보통 (책 스타일)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "1.15",
+										children: "여유 있게"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "1.6",
+										children: "넓게"
+									})
+								]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
 							style: {
-								height: "24px",
-								padding: "0 6px",
-								borderRadius: "5px",
-								border: `1px solid ${theme.border}`,
-								backgroundColor: theme.pageBg,
-								color: theme.ink,
-								fontSize: "11.5px"
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "4px"
 							},
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "narrow",
-									children: "넓은 여백 (집중 독서)"
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+									style: {
+										color: theme.muted,
+										fontWeight: 600
+									},
+									children: "정렬"
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "normal",
-									children: "표준 책 여백"
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+									type: "button",
+									onClick: () => updatePref("align", "justify"),
+									style: {
+										display: "inline-flex",
+										alignItems: "center",
+										gap: "3px",
+										padding: "3px 8px",
+										borderRadius: "6px",
+										border: `1px solid ${theme.border}`,
+										backgroundColor: prefs.align === "justify" ? "rgba(168, 67, 47, 0.16)" : theme.pageBg,
+										color: theme.ink,
+										cursor: "pointer",
+										fontWeight: prefs.align === "justify" ? 700 : 500
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(TextAlignJustify, { size: 12 }), " 양쪽"]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
-									value: "wide",
-									children: "좁은 여백 (많은 글자)"
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+									type: "button",
+									onClick: () => updatePref("align", "left"),
+									style: {
+										display: "inline-flex",
+										alignItems: "center",
+										gap: "3px",
+										padding: "3px 8px",
+										borderRadius: "6px",
+										border: `1px solid ${theme.border}`,
+										backgroundColor: prefs.align === "left" ? "rgba(168, 67, 47, 0.16)" : theme.pageBg,
+										color: theme.ink,
+										cursor: "pointer",
+										fontWeight: prefs.align === "left" ? 700 : 500
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(TextAlignStart, { size: 12 }), " 왼쪽"]
 								})
 							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
-						type: "button",
-						onClick: resetPrefs,
-						style: {
-							display: "inline-flex",
-							alignItems: "center",
-							gap: "4px",
-							padding: "3px 8px",
-							borderRadius: "5px",
-							border: `1px solid ${theme.border}`,
-							backgroundColor: "transparent",
-							color: theme.muted,
-							cursor: "pointer"
-						},
-						title: "읽기 모양 기본값으로 초기화",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(RotateCcw, { size: 12 }), " 기본값"]
-					})
-				]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+							type: "button",
+							onClick: () => updatePref("firstLineIndent", !prefs.firstLineIndent),
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "4px",
+								padding: "3px 9px",
+								borderRadius: "6px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: prefs.firstLineIndent ? "rgba(168, 67, 47, 0.16)" : theme.pageBg,
+								color: theme.ink,
+								cursor: "pointer",
+								fontWeight: prefs.firstLineIndent ? 700 : 500
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ListIndentIncrease, { size: 12 }),
+								" 첫 줄 들여쓰기 ",
+								prefs.firstLineIndent ? "켜짐" : "꺼짐"
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("label", {
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "6px"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+								style: {
+									color: theme.muted,
+									fontWeight: 600
+								},
+								children: "여백"
+							}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("select", {
+								value: prefs.margin,
+								onChange: (e) => updatePref("margin", e.target.value),
+								style: {
+									height: "26px",
+									padding: "0 6px",
+									borderRadius: "6px",
+									border: `1px solid ${theme.border}`,
+									backgroundColor: theme.pageBg,
+									color: theme.ink,
+									fontSize: "11.5px"
+								},
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "narrow",
+										children: "넓은 여백 (집중 독서)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "normal",
+										children: "표준 책 여백"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
+										value: "wide",
+										children: "좁은 여백 (많은 글자)"
+									})
+								]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
+							type: "button",
+							onClick: resetPrefs,
+							style: {
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "4px",
+								padding: "3px 8px",
+								borderRadius: "6px",
+								border: `1px solid ${theme.border}`,
+								backgroundColor: theme.pageBg,
+								color: theme.muted,
+								cursor: "pointer"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(RotateCcw, { size: 12 }), " 기본값"]
+						})
+					]
+				})]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+			/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
 				style: {
 					flex: "1 1 auto",
-					minHeight: 0,
+					width: "100%",
+					height: "100%",
 					overflow: "auto",
 					display: "flex",
 					alignItems: prefs.layout === "scroll" ? "flex-start" : "center",
 					justifyContent: "center",
-					padding: "24px 28px",
+					padding: prefs.layout === "scroll" ? "36px 24px 64px" : "20px 28px",
 					position: "relative"
 				},
-				children: [
-					prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
-						type: "button",
-						onClick: goPrev,
-						disabled: !canPrev,
-						title: "이전 쪽 (←)",
+				onMouseDown: (e) => {
+					if (e.button === 0) startLongPress(e.clientX, e.clientY);
+				},
+				onMouseMove: (e) => moveLongPress(e.clientX, e.clientY),
+				onMouseUp: endLongPress,
+				onTouchStart: (e) => {
+					if (e.touches.length === 1) {
+						const t = e.touches[0];
+						startLongPress(t.clientX, t.clientY);
+						touchSwipeStartRef.current = {
+							x: t.clientX,
+							y: t.clientY
+						};
+					} else {
+						clearLongPressTimer();
+						touchSwipeStartRef.current = null;
+					}
+				},
+				onTouchMove: (e) => {
+					if (e.touches.length === 1) moveLongPress(e.touches[0].clientX, e.touches[0].clientY);
+					else clearLongPressTimer();
+				},
+				onTouchEnd: (e) => {
+					endLongPress();
+					if (!longPressTriggeredRef.current && touchSwipeStartRef.current && e.changedTouches.length === 1 && prefs.layout !== "scroll") {
+						const dx = e.changedTouches[0].clientX - touchSwipeStartRef.current.x;
+						const dy = Math.abs(e.changedTouches[0].clientY - touchSwipeStartRef.current.y);
+						if (Math.abs(dx) > 56 && Math.abs(dx) > dy * 1.4) {
+							if (dx < 0 && canNext) goNext();
+							else if (dx > 0 && canPrev) goPrev();
+						}
+					}
+					touchSwipeStartRef.current = null;
+				},
+				onClick: (e) => {
+					if (e.target === e.currentTarget) setMenuVisible((prev) => !prev);
+				},
+				children: prefs.layout === "spread" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+					onClick: handleBookSurfaceClick,
+					onMouseMove: (e) => {
+						const rect = e.currentTarget.getBoundingClientRect();
+						const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+						if (relX <= .14 && canPrev) setHoverSide("left");
+						else if (relX >= .86 && canNext) setHoverSide("right");
+						else setHoverSide(null);
+					},
+					onMouseLeave: () => setHoverSide(null),
+					style: {
+						zoom,
+						padding: "12px 16px 16px",
+						backgroundColor: theme.coverBg,
+						border: `2px solid ${theme.coverBorder}`,
+						borderRadius: "14px",
+						boxShadow: "0 34px 80px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.12)",
+						position: "relative",
+						cursor: hoverSide === "left" ? "w-resize" : hoverSide === "right" ? "e-resize" : "pointer",
+						transition: "transform 0.2s ease"
+					},
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: {
+						position: "absolute",
+						top: "-4px",
+						left: "50%",
+						transform: "translateX(-50%)",
+						width: "16px",
+						height: "28px",
+						backgroundColor: "#a8432f",
+						clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)",
+						zIndex: 12,
+						boxShadow: "0 2px 6px rgba(0,0,0,0.3)"
+					} }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
 						style: {
-							position: "sticky",
-							left: "8px",
-							zIndex: 5,
-							width: "38px",
-							height: "64px",
-							borderRadius: "10px",
-							border: `1px solid ${theme.border}`,
-							backgroundColor: theme.pageBg,
-							color: theme.ink,
-							opacity: canPrev ? .9 : .25,
-							cursor: canPrev ? "pointer" : "default",
-							display: "grid",
-							placeItems: "center",
-							boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
-							marginRight: "14px",
-							flex: "0 0 auto"
-						},
-						children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronLeft, { size: 22 })
-					}),
-					prefs.layout === "spread" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-						style: {
-							zoom,
 							display: "grid",
 							gridTemplateColumns: "1fr 1fr",
-							width: "min(1180px, 92vw)",
-							minHeight: "760px",
+							width: "min(1280px, 90vw)",
+							minHeight: "min(820px, 86vh)",
 							backgroundColor: theme.pageBg,
-							border: `1px solid ${theme.border}`,
 							borderRadius: "6px",
-							boxShadow: "0 22px 48px rgba(20, 16, 10, 0.18), 0 2px 8px rgba(20, 16, 10, 0.08)",
+							boxShadow: `-5px 4px 0 ${theme.pageStack}, -9px 8px 0 ${theme.border}, 5px 4px 0 ${theme.pageStack}, 9px 8px 0 ${theme.border}, 0 12px 26px rgba(0,0,0,0.28)`,
 							position: "relative",
 							overflow: "hidden"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
-							style: {
-								display: "flex",
-								flexDirection: "column",
-								justifyContent: "space-between",
-								padding: `44px ${paddingHorizontal} 36px`,
-								borderRight: `1px solid ${theme.border}`,
-								backgroundImage: "linear-gradient(90deg, transparent 92%, rgba(0,0,0,0.045) 100%)"
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: {
+								position: "absolute",
+								top: 0,
+								bottom: 0,
+								left: "50%",
+								transform: "translateX(-50%)",
+								width: "36px",
+								background: "linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.08) 42%, rgba(0,0,0,0.22) 50%, rgba(255,255,255,0.25) 54%, rgba(0,0,0,0.06) 62%, rgba(0,0,0,0) 100%)",
+								pointerEvents: "none",
+								zIndex: 6
+							} }),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
 								style: {
-									fontSize: "11px",
-									color: theme.muted,
-									marginBottom: "22px",
-									borderBottom: `1px solid ${theme.border}`,
-									paddingBottom: "8px",
 									display: "flex",
-									justifyContent: "space-between"
+									flexDirection: "column",
+									justifyContent: "space-between",
+									padding: `48px ${paddingHorizontal} 38px`,
+									borderRight: `1px solid ${theme.border}`,
+									backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.02) 0%, transparent 10%, transparent 88%, rgba(0,0,0,0.055) 100%)",
+									position: "relative"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "Tooword" })]
-							}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
-								className: "reading-book-content",
-								dangerouslySetInnerHTML: { __html: leftPageBlocks.join("") }
-							})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("footer", {
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+									style: {
+										fontSize: "11px",
+										color: theme.muted,
+										marginBottom: "24px",
+										borderBottom: `1px solid ${theme.border}`,
+										paddingBottom: "8px",
+										display: "flex",
+										justifyContent: "space-between",
+										letterSpacing: "0.02em"
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "Tooword" })]
+								}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+									className: "reading-book-content",
+									dangerouslySetInnerHTML: { __html: leftPageBlocks.join("") }
+								})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("footer", {
+									style: {
+										marginTop: "24px",
+										fontSize: "11.5px",
+										color: theme.muted,
+										textAlign: "left"
+									},
+									children: [
+										"— ",
+										pageIndex + 1,
+										" —"
+									]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
 								style: {
-									marginTop: "24px",
-									fontSize: "11.5px",
-									color: theme.muted,
-									textAlign: "left"
-								},
-								children: [
-									"— ",
-									pageIndex + 1,
-									" —"
-								]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
-							style: {
-								display: "flex",
-								flexDirection: "column",
-								justifyContent: "space-between",
-								padding: `44px ${paddingHorizontal} 36px`,
-								backgroundImage: "linear-gradient(270deg, transparent 92%, rgba(0,0,0,0.035) 100%)"
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
-								style: {
-									fontSize: "11px",
-									color: theme.muted,
-									marginBottom: "22px",
-									borderBottom: `1px solid ${theme.border}`,
-									paddingBottom: "8px",
 									display: "flex",
-									justifyContent: "space-between"
+									flexDirection: "column",
+									justifyContent: "space-between",
+									padding: `48px ${paddingHorizontal} 38px`,
+									backgroundImage: "linear-gradient(270deg, rgba(0,0,0,0.02) 0%, transparent 10%, transparent 88%, rgba(0,0,0,0.045) 100%)",
+									position: "relative"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? title : "" }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? `${pageIndex + 2} / ${totalPages}` : "" })]
-							}), rightPageBlocks ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
-								className: "reading-book-content",
-								dangerouslySetInnerHTML: { __html: rightPageBlocks.join("") }
-							}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+									style: {
+										fontSize: "11px",
+										color: theme.muted,
+										marginBottom: "24px",
+										borderBottom: `1px solid ${theme.border}`,
+										paddingBottom: "8px",
+										display: "flex",
+										justifyContent: "space-between",
+										letterSpacing: "0.02em"
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? title : "" }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? `${pageIndex + 2} / ${totalPages}쪽` : "" })]
+								}), rightPageBlocks ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+									className: "reading-book-content",
+									dangerouslySetInnerHTML: { __html: rightPageBlocks.join("") }
+								}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+									style: {
+										height: "440px",
+										display: "grid",
+										placeItems: "center",
+										color: theme.muted,
+										fontSize: "13px",
+										fontStyle: "italic"
+									},
+									children: "— 마지막 쪽입니다 —"
+								})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("footer", {
+									style: {
+										marginTop: "24px",
+										fontSize: "11.5px",
+										color: theme.muted,
+										textAlign: "right"
+									},
+									children: rightPageBlocks ? `— ${pageIndex + 2} —` : ""
+								})]
+							}),
+							(hoverSide === "left" || menuVisible) && canPrev && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+								type: "button",
+								onClick: (e) => {
+									e.stopPropagation();
+									goPrev();
+								},
+								title: "이전 쪽 (←)",
 								style: {
-									height: "420px",
+									position: "absolute",
+									left: "12px",
+									top: "50%",
+									transform: "translateY(-50%)",
+									zIndex: 10,
+									width: "36px",
+									height: "64px",
+									borderRadius: "10px",
+									border: `1px solid ${theme.border}`,
+									backgroundColor: theme.barBg,
+									color: theme.ink,
 									display: "grid",
 									placeItems: "center",
-									color: theme.muted,
-									fontSize: "13px",
-									fontStyle: "italic"
+									cursor: "pointer",
+									boxShadow: "0 4px 14px rgba(0,0,0,0.15)"
 								},
-								children: "— 문서의 마지막 쪽입니다 —"
-							})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("footer", {
+								children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronLeft, { size: 20 })
+							}),
+							(hoverSide === "right" || menuVisible) && canNext && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+								type: "button",
+								onClick: (e) => {
+									e.stopPropagation();
+									goNext();
+								},
+								title: "다음 쪽 (→)",
 								style: {
-									marginTop: "24px",
-									fontSize: "11.5px",
-									color: theme.muted,
-									textAlign: "right"
+									position: "absolute",
+									right: "12px",
+									top: "50%",
+									transform: "translateY(-50%)",
+									zIndex: 10,
+									width: "36px",
+									height: "64px",
+									borderRadius: "10px",
+									border: `1px solid ${theme.border}`,
+									backgroundColor: theme.barBg,
+									color: theme.ink,
+									display: "grid",
+									placeItems: "center",
+									cursor: "pointer",
+									boxShadow: "0 4px 14px rgba(0,0,0,0.15)"
 								},
-								children: rightPageBlocks ? `— ${pageIndex + 2} —` : ""
-							})]
-						})]
-					}) : prefs.layout === "single" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
+								children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronRight, { size: 20 })
+							})
+						]
+					})]
+				}) : prefs.layout === "single" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+					onClick: handleBookSurfaceClick,
+					style: {
+						zoom,
+						padding: "12px 16px 16px 14px",
+						backgroundColor: theme.coverBg,
+						border: `2px solid ${theme.coverBorder}`,
+						borderRadius: "12px",
+						boxShadow: "0 32px 72px rgba(0, 0, 0, 0.55)",
+						position: "relative",
+						cursor: "pointer"
+					},
+					children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
 						style: {
-							zoom,
-							width: "min(760px, 90vw)",
-							minHeight: "820px",
+							width: "min(760px, 88vw)",
+							minHeight: "min(820px, 86vh)",
 							display: "flex",
 							flexDirection: "column",
 							justifyContent: "space-between",
 							padding: `52px ${paddingHorizontal} 42px`,
 							backgroundColor: theme.pageBg,
-							border: `1px solid ${theme.border}`,
-							borderRadius: "6px",
-							boxShadow: "0 18px 42px rgba(20, 16, 10, 0.15)"
+							borderRadius: "5px",
+							backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.02) 4%, transparent 10%)",
+							boxShadow: `5px 4px 0 ${theme.pageStack}, 9px 8px 0 ${theme.border}`
 						},
 						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
 							style: {
@@ -43092,71 +43329,56 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 								" —"
 							]
 						})]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
-						style: {
-							zoom,
-							width: "min(820px, 94vw)",
-							padding: `56px ${paddingHorizontal} 72px`,
-							backgroundColor: theme.pageBg,
-							border: `1px solid ${theme.border}`,
-							borderRadius: "6px",
-							boxShadow: "0 16px 38px rgba(20, 16, 10, 0.14)"
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
-							style: {
-								fontSize: "11.5px",
-								color: theme.muted,
-								marginBottom: "26px",
-								borderBottom: `1px solid ${theme.border}`,
-								paddingBottom: "10px",
-								display: "flex",
-								justifyContent: "space-between"
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "연속 읽기 모드" })]
-						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
-							className: "reading-book-content",
-							dangerouslySetInnerHTML: { __html: html }
-						})]
-					}),
-					prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
-						type: "button",
-						onClick: goNext,
-						disabled: !canNext,
-						title: "다음 쪽 (→)",
-						style: {
-							position: "sticky",
-							right: "8px",
-							zIndex: 5,
-							width: "38px",
-							height: "64px",
-							borderRadius: "10px",
-							border: `1px solid ${theme.border}`,
-							backgroundColor: theme.pageBg,
-							color: theme.ink,
-							opacity: canNext ? .9 : .25,
-							cursor: canNext ? "pointer" : "default",
-							display: "grid",
-							placeItems: "center",
-							boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
-							marginLeft: "14px",
-							flex: "0 0 auto"
-						},
-						children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronRight, { size: 22 })
 					})
-				]
+				}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
+					onClick: handleBookSurfaceClick,
+					style: {
+						zoom,
+						width: "min(840px, 92vw)",
+						padding: `56px ${paddingHorizontal} 72px`,
+						backgroundColor: theme.pageBg,
+						border: `1px solid ${theme.border}`,
+						borderRadius: "10px",
+						boxShadow: "0 26px 64px rgba(0, 0, 0, 0.48)",
+						cursor: "pointer"
+					},
+					children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+						style: {
+							fontSize: "11.5px",
+							color: theme.muted,
+							marginBottom: "26px",
+							borderBottom: `1px solid ${theme.border}`,
+							paddingBottom: "10px",
+							display: "flex",
+							justifyContent: "space-between"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "Tooword" })]
+					}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+						className: "reading-book-content",
+						dangerouslySetInnerHTML: { __html: html }
+					})]
+				})
 			}),
-			prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+			menuVisible && prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				onClick: (e) => e.stopPropagation(),
 				style: {
-					flex: "0 0 auto",
+					position: "fixed",
+					bottom: "18px",
+					left: "50%",
+					transform: "translateX(-50%)",
+					zIndex: 260,
 					display: "flex",
 					alignItems: "center",
-					justifyContent: "center",
 					gap: "14px",
-					padding: "7px 18px",
+					padding: "8px 18px",
+					borderRadius: "999px",
 					backgroundColor: theme.barBg,
-					borderTop: `1px solid ${theme.border}`,
+					backdropFilter: "blur(14px)",
+					WebkitBackdropFilter: "blur(14px)",
+					border: `1px solid ${theme.border}`,
+					boxShadow: "0 12px 32px rgba(0, 0, 0, 0.35)",
 					fontSize: "12px",
-					color: theme.muted
+					color: theme.ink
 				},
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
@@ -43164,14 +43386,15 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 						onClick: goPrev,
 						disabled: !canPrev,
 						style: {
-							padding: "3px 10px",
-							borderRadius: "5px",
+							padding: "4px 11px",
+							borderRadius: "999px",
 							border: `1px solid ${theme.border}`,
 							backgroundColor: theme.pageBg,
 							color: theme.ink,
 							opacity: canPrev ? 1 : .4,
 							cursor: canPrev ? "pointer" : "default",
-							fontSize: "11.5px"
+							fontSize: "11.5px",
+							fontWeight: 600
 						},
 						children: "← 이전 쪽"
 					}),
@@ -43189,10 +43412,9 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
 						style: {
-							minWidth: "90px",
+							minWidth: "92px",
 							textAlign: "center",
-							fontWeight: 600,
-							color: theme.ink
+							fontWeight: 700
 						},
 						children: prefs.layout === "spread" && rightPageBlocks ? `${pageIndex + 1}–${pageIndex + 2} / ${totalPages}쪽` : `${pageIndex + 1} / ${totalPages}쪽`
 					}),
@@ -43201,18 +43423,42 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 						onClick: goNext,
 						disabled: !canNext,
 						style: {
-							padding: "3px 10px",
-							borderRadius: "5px",
+							padding: "4px 11px",
+							borderRadius: "999px",
 							border: `1px solid ${theme.border}`,
 							backgroundColor: theme.pageBg,
 							color: theme.ink,
 							opacity: canNext ? 1 : .4,
 							cursor: canNext ? "pointer" : "default",
-							fontSize: "11.5px"
+							fontSize: "11.5px",
+							fontWeight: 600
 						},
 						children: "다음 쪽 →"
 					})
 				]
+			}),
+			showHint && !menuVisible && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				style: {
+					position: "fixed",
+					bottom: "22px",
+					left: "50%",
+					transform: "translateX(-50%)",
+					zIndex: 250,
+					display: "inline-flex",
+					alignItems: "center",
+					gap: "8px",
+					padding: "8px 16px",
+					borderRadius: "999px",
+					backgroundColor: "rgba(24, 21, 18, 0.84)",
+					color: "#f7f2e8",
+					fontSize: "12px",
+					boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+					pointerEvents: "none"
+				},
+				children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(BookOpen, {
+					size: 14,
+					style: { color: "#e58e73" }
+				}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "마우스 클릭 · 우클릭 또는 화면을 길게 터치하면 메뉴가 나타납니다 (좌·우 가장자리 클릭: 책장 넘김)" })]
 			})
 		]
 	});
@@ -43237,39 +43483,51 @@ var init_ReadingModeView = __esmMin((() => {
 	THEME_CONFIG = {
 		paper: {
 			label: "미색 종이",
-			canvasBg: "#e4dfd3",
+			canvasBg: "#2b2520",
+			coverBg: "#4a3528",
+			coverBorder: "#35241a",
 			pageBg: "#fbf7ee",
+			pageStack: "#e9e1cf",
 			ink: "#221e18",
 			muted: "#786f60",
 			border: "#dcd4c4",
-			barBg: "#f4efe4"
+			barBg: "rgba(248, 243, 233, 0.96)"
 		},
 		white: {
 			label: "밝은 종이",
-			canvasBg: "#e6e8ec",
+			canvasBg: "#23262b",
+			coverBg: "#39414d",
+			coverBorder: "#272d36",
 			pageBg: "#ffffff",
+			pageStack: "#e6e9ef",
 			ink: "#18191b",
 			muted: "#6c7078",
 			border: "#dcdfe5",
-			barBg: "#f7f8fa"
+			barBg: "rgba(250, 251, 253, 0.96)"
 		},
 		sepia: {
 			label: "고서적(세피아)",
-			canvasBg: "#d8ccb8",
+			canvasBg: "#241d15",
+			coverBg: "#523822",
+			coverBorder: "#382515",
 			pageBg: "#f4ead5",
+			pageStack: "#dfd0b3",
 			ink: "#2d2418",
 			muted: "#7a6a53",
 			border: "#d3c3a8",
-			barBg: "#efe3cb"
+			barBg: "rgba(242, 231, 209, 0.96)"
 		},
 		night: {
 			label: "야간 독서",
-			canvasBg: "#121210",
-			pageBg: "#1d1c19",
+			canvasBg: "#0b0b0a",
+			coverBg: "#1c1a17",
+			coverBorder: "#2c2924",
+			pageBg: "#181714",
+			pageStack: "#25231e",
 			ink: "#e6e0d4",
 			muted: "#968e80",
-			border: "#32302b",
-			barBg: "#24221e"
+			border: "#2f2d28",
+			barBg: "rgba(32, 30, 26, 0.96)"
 		}
 	};
 }));
@@ -45733,6 +45991,10 @@ function App() {
 		window.hanmac.setTitle(docState.name, dirty);
 	}, [docState.name, dirty]);
 	(0, import_react.useEffect)(() => {
+		const active = readingMode && !welcome;
+		window.hanmac.setFullScreen?.(active);
+	}, [readingMode, welcome]);
+	(0, import_react.useEffect)(() => {
 		try {
 			localStorage.setItem("hanmac.zoom.v2", String(zoom));
 		} catch {}
@@ -46453,6 +46715,7 @@ function App() {
 			setBusy(null);
 		}
 	};
+	const isBookReading = readingMode && !welcome;
 	return /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("div", {
 		className: "app",
 		onDragEnter,
@@ -46460,7 +46723,7 @@ function App() {
 		onDragLeave,
 		onDrop: (event) => void onDrop(event),
 		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(Titlebar, {
+			!isBookReading && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(Titlebar, {
 				name: docState.name,
 				kind: docState.kind,
 				dirty,
@@ -46484,7 +46747,7 @@ function App() {
 				onToggleAi: () => setAiOpen((value) => !value),
 				onSettings: () => setSettingsOpen(true)
 			}),
-			editor && toolbarOpen && !readingMode && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(Toolbar, {
+			editor && toolbarOpen && !isBookReading && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(Toolbar, {
 				editor,
 				aiOpen,
 				onToggleAi: () => setAiOpen((value) => !value),
@@ -46493,7 +46756,7 @@ function App() {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("div", {
 				className: "workspace",
-				children: [readingMode && !welcome ? /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(ReadingModeView, {
+				children: [isBookReading ? /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(ReadingModeView, {
 					title: docState.name,
 					html: editor?.getHTML() ?? "<p></p>",
 					zoom,
@@ -46534,7 +46797,7 @@ function App() {
 							children: /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(EditorContent, { editor })
 						})
 					]
-				}), /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(AIPanel, {
+				}), !isBookReading && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(AIPanel, {
 					open: aiOpen,
 					settings,
 					request: aiRequest,
@@ -46551,7 +46814,7 @@ function App() {
 					onToast: showToast
 				})]
 			}),
-			statusBarOpen && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(StatusBar, {
+			statusBarOpen && !isBookReading && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(StatusBar, {
 				name: docState.name,
 				kind: docState.kind,
 				path: docState.path,
@@ -56348,6 +56611,14 @@ function ensureHanMacBridge() {
 		setTitle(title, dirty) {
 			document.title = `${title}${dirty ? " — 수정됨" : ""} — Tooword`;
 		},
+		async setFullScreen(fullscreen) {
+			try {
+				if (fullscreen) {
+					if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+				} else if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+			} catch {}
+			return Boolean(document.fullscreenElement);
+		},
 		async confirmDiscard() {
 			return window.confirm("저장하지 않은 변경 사항이 있습니다. 계속할까요?");
 		},
@@ -56438,4 +56709,4 @@ var init_styles = __esmMin((() => {}));
 	(0, import_client.createRoot)(container).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
 })))();
 
-//# sourceMappingURL=index-yNtToAFE.js.map</script></body></html>
+//# sourceMappingURL=index-BR2WtJtf.js.map</script></body></html>
