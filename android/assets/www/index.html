@@ -42276,13 +42276,16 @@ function loadPrefs() {
 		return { ...DEFAULT_PREFS };
 	}
 }
-/** HTML 본문을 문단/표/제목 단위 블록 배열과 페이지들로 분할한다. */
-function paginateHtml(html, prefs) {
+/** 현재 화면 크기와 읽기 설정에 맞게 HTML 본문을 페이지 단위로 분할한다. */
+function paginateHtml(html, prefs, viewport) {
 	if (typeof DOMParser === "undefined") return [[html || "<p></p>"]];
 	const root = new DOMParser().parseFromString(`<div id="read-root">${html}</div>`, "text/html").getElementById("read-root");
 	if (!root) return [[html || "<p></p>"]];
-	const charsPerLine = prefs.margin === "narrow" ? Math.max(18, Math.floor(450 / prefs.fontSize)) : prefs.margin === "wide" ? Math.max(22, Math.floor(620 / prefs.fontSize)) : Math.max(20, Math.floor(530 / prefs.fontSize));
-	const linesPerPage = Math.max(10, Math.floor(760 / (prefs.fontSize * prefs.lineHeight)));
+	const horizontalPad = prefs.margin === "narrow" ? 112 : prefs.margin === "wide" ? 42 : 72;
+	const columnWidth = prefs.layout === "spread" ? Math.max(260, viewport.width / 2 - horizontalPad * 2) : Math.max(320, Math.min(920, viewport.width - horizontalPad * 2));
+	const charsPerLine = Math.max(14, Math.floor(columnWidth / (prefs.fontSize * .96)));
+	const usableHeight = Math.max(320, viewport.height - 160);
+	const linesPerPage = Math.max(8, Math.floor(usableHeight / (prefs.fontSize * prefs.lineHeight)));
 	const pages = [];
 	let currentPage = [];
 	let currentLines = 0;
@@ -42321,6 +42324,10 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 	const [paraDetailOpen, setParaDetailOpen] = (0, import_react$4.useState)(true);
 	const [showHint, setShowHint] = (0, import_react$4.useState)(true);
 	const [hoverSide, setHoverSide] = (0, import_react$4.useState)(null);
+	const [viewport, setViewport] = (0, import_react$4.useState)(() => ({
+		width: typeof window !== "undefined" ? window.innerWidth : 1280,
+		height: typeof window !== "undefined" ? window.innerHeight : 820
+	}));
 	const longPressTimerRef = (0, import_react$4.useRef)(null);
 	const longPressTriggeredRef = (0, import_react$4.useRef)(false);
 	const pointerStartRef = (0, import_react$4.useRef)(null);
@@ -42330,11 +42337,25 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 		return () => window.clearTimeout(timer);
 	}, []);
 	(0, import_react$4.useEffect)(() => {
+		const onResize = () => {
+			setViewport({
+				width: window.innerWidth,
+				height: window.innerHeight
+			});
+		};
+		window.addEventListener("resize", onResize);
+		return () => window.removeEventListener("resize", onResize);
+	}, []);
+	(0, import_react$4.useEffect)(() => {
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
 		} catch {}
 	}, [prefs]);
-	const pages = (0, import_react$4.useMemo)(() => paginateHtml(html, prefs), [html, prefs]);
+	const pages = (0, import_react$4.useMemo)(() => paginateHtml(html, prefs, viewport), [
+		html,
+		prefs,
+		viewport
+	]);
 	const totalPages = pages.length;
 	const step = prefs.layout === "spread" ? 2 : 1;
 	(0, import_react$4.useEffect)(() => {
@@ -42409,7 +42430,7 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 		}
 		setMenuVisible((prev) => !prev);
 	};
-	const handleBookSurfaceClick = (event) => {
+	const handleSurfaceClick = (event) => {
 		if (longPressTriggeredRef.current) {
 			longPressTriggeredRef.current = false;
 			return;
@@ -42418,11 +42439,11 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 		const rect = event.currentTarget.getBoundingClientRect();
 		const relX = (event.clientX - rect.left) / Math.max(1, rect.width);
 		if (prefs.layout !== "scroll") {
-			if (relX <= .16 && canPrev) {
+			if (relX <= .14 && canPrev) {
 				goPrev();
 				return;
 			}
-			if (relX >= .84 && canNext) {
+			if (relX >= .86 && canNext) {
 				goNext();
 				return;
 			}
@@ -42440,7 +42461,7 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 	};
 	const theme = THEME_CONFIG[prefs.theme];
 	const fontFamilyCss = prefs.font === "serif" ? "\"함초롬바탕\", \"AppleMyungjo\", \"Nanum Myeongjo\", \"Batang\", \"Georgia\", serif" : prefs.font === "sans" ? "\"함초롬돋움\", \"Apple SD Gothic Neo\", \"Pretendard\", \"Malgun Gothic\", sans-serif" : void 0;
-	const paddingHorizontal = prefs.margin === "narrow" ? "82px" : prefs.margin === "wide" ? "40px" : "62px";
+	const paddingHorizontal = prefs.margin === "narrow" ? "clamp(56px, 8vw, 130px)" : prefs.margin === "wide" ? "clamp(22px, 3vw, 48px)" : "clamp(36px, 5.5vw, 84px)";
 	const dynamicCss = `
     .reading-book-content {
       color: ${theme.ink};
@@ -42508,22 +42529,22 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 			height: "100vh",
 			display: "flex",
 			flexDirection: "column",
-			backgroundColor: theme.canvasBg,
-			backgroundImage: "radial-gradient(circle at 50% 45%, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.35) 100%)",
+			backgroundColor: theme.pageBg,
 			color: theme.ink,
 			userSelect: "text",
-			overflow: "hidden"
+			overflow: "hidden",
+			transition: "background-color 0.2s ease, color 0.2s ease"
 		},
 		onContextMenu: handleContextMenu,
 		onMouseMove: (e) => {
-			if (e.clientY <= 18 && !menuVisible) setMenuVisible(true);
+			if (e.clientY <= 14 && !menuVisible) setMenuVisible(true);
 		},
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("style", { children: dynamicCss }),
 			menuVisible && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
 				style: {
 					position: "fixed",
-					top: "16px",
+					top: "14px",
 					left: "50%",
 					transform: "translateX(-50%)",
 					zIndex: 260,
@@ -42533,7 +42554,7 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 					WebkitBackdropFilter: "blur(16px)",
 					border: `1px solid ${theme.border}`,
 					borderRadius: "14px",
-					boxShadow: "0 18px 44px rgba(0, 0, 0, 0.35)",
+					boxShadow: "0 16px 40px rgba(0, 0, 0, 0.22)",
 					padding: "10px 14px",
 					display: "flex",
 					flexDirection: "column",
@@ -42773,6 +42794,15 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 							})
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: { flex: "1 1 auto" } }),
+						/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", {
+							style: {
+								fontSize: "11px",
+								color: theme.muted,
+								padding: "0 6px"
+							},
+							title: "책 읽기 중에는 화면이 자동으로 꺼지지 않습니다",
+							children: "화면 꺼짐 방지 켜짐"
+						}),
 						/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("button", {
 							type: "button",
 							onClick: () => setMenuVisible(false),
@@ -42790,7 +42820,7 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 								fontSize: "11.5px",
 								fontWeight: 600
 							},
-							title: "메뉴 숨기고 책만 보기",
+							title: "메뉴 숨기고 전체화면으로 읽기",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(X, { size: 13 }), " 메뉴 숨기기"]
 						})
 					]
@@ -43000,11 +43030,11 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
 										value: "normal",
-										children: "표준 책 여백"
+										children: "표준 여백"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("option", {
 										value: "wide",
-										children: "좁은 여백 (많은 글자)"
+										children: "좁은 여백 (화면 가득)"
 									})
 								]
 							})]
@@ -43028,22 +43058,30 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 					]
 				})]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+			/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
 				style: {
 					flex: "1 1 auto",
 					width: "100%",
 					height: "100%",
 					overflow: "auto",
-					display: "flex",
-					alignItems: prefs.layout === "scroll" ? "flex-start" : "center",
-					justifyContent: "center",
-					padding: prefs.layout === "scroll" ? "36px 24px 64px" : "20px 28px",
-					position: "relative"
+					position: "relative",
+					backgroundColor: theme.pageBg,
+					cursor: hoverSide === "left" ? "w-resize" : hoverSide === "right" ? "e-resize" : "default"
 				},
 				onMouseDown: (e) => {
 					if (e.button === 0) startLongPress(e.clientX, e.clientY);
 				},
-				onMouseMove: (e) => moveLongPress(e.clientX, e.clientY),
+				onMouseMove: (e) => {
+					moveLongPress(e.clientX, e.clientY);
+					if (prefs.layout !== "scroll") {
+						const rect = e.currentTarget.getBoundingClientRect();
+						const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+						if (relX <= .12 && canPrev) setHoverSide("left");
+						else if (relX >= .88 && canNext) setHoverSide("right");
+						else setHoverSide(null);
+					} else setHoverSide(null);
+				},
+				onMouseLeave: () => setHoverSide(null),
 				onMouseUp: endLongPress,
 				onTouchStart: (e) => {
 					if (e.touches.length === 1) {
@@ -43074,52 +43112,17 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 					}
 					touchSwipeStartRef.current = null;
 				},
-				onClick: (e) => {
-					if (e.target === e.currentTarget) setMenuVisible((prev) => !prev);
-				},
-				children: prefs.layout === "spread" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
-					onClick: handleBookSurfaceClick,
-					onMouseMove: (e) => {
-						const rect = e.currentTarget.getBoundingClientRect();
-						const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
-						if (relX <= .14 && canPrev) setHoverSide("left");
-						else if (relX >= .86 && canNext) setHoverSide("right");
-						else setHoverSide(null);
-					},
-					onMouseLeave: () => setHoverSide(null),
-					style: {
-						zoom,
-						padding: "12px 16px 16px",
-						backgroundColor: theme.coverBg,
-						border: `2px solid ${theme.coverBorder}`,
-						borderRadius: "14px",
-						boxShadow: "0 34px 80px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.12)",
-						position: "relative",
-						cursor: hoverSide === "left" ? "w-resize" : hoverSide === "right" ? "e-resize" : "pointer",
-						transition: "transform 0.2s ease"
-					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: {
-						position: "absolute",
-						top: "-4px",
-						left: "50%",
-						transform: "translateX(-50%)",
-						width: "16px",
-						height: "28px",
-						backgroundColor: "#a8432f",
-						clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)",
-						zIndex: 12,
-						boxShadow: "0 2px 6px rgba(0,0,0,0.3)"
-					} }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
+				onClick: handleSurfaceClick,
+				children: [
+					prefs.layout === "spread" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
 						style: {
+							zoom,
 							display: "grid",
 							gridTemplateColumns: "1fr 1fr",
-							width: "min(1280px, 90vw)",
-							minHeight: "min(820px, 86vh)",
+							width: "100%",
+							minHeight: "100%",
 							backgroundColor: theme.pageBg,
-							borderRadius: "6px",
-							boxShadow: `-5px 4px 0 ${theme.pageStack}, -9px 8px 0 ${theme.border}, 5px 4px 0 ${theme.pageStack}, 9px 8px 0 ${theme.border}, 0 12px 26px rgba(0,0,0,0.28)`,
-							position: "relative",
-							overflow: "hidden"
+							position: "relative"
 						},
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", { style: {
@@ -43128,48 +43131,42 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 								bottom: 0,
 								left: "50%",
 								transform: "translateX(-50%)",
-								width: "36px",
-								background: "linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.08) 42%, rgba(0,0,0,0.22) 50%, rgba(255,255,255,0.25) 54%, rgba(0,0,0,0.06) 62%, rgba(0,0,0,0) 100%)",
+								width: "28px",
+								background: `linear-gradient(90deg, transparent 0%, ${theme.gutter} 50%, transparent 100%)`,
 								pointerEvents: "none",
-								zIndex: 6
+								zIndex: 5
 							} }),
 							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
 								style: {
 									display: "flex",
 									flexDirection: "column",
 									justifyContent: "space-between",
-									padding: `48px ${paddingHorizontal} 38px`,
-									borderRight: `1px solid ${theme.border}`,
-									backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.02) 0%, transparent 10%, transparent 88%, rgba(0,0,0,0.055) 100%)",
-									position: "relative"
+									minHeight: "100vh",
+									padding: `38px ${paddingHorizontal} 30px`,
+									borderRight: `1px solid ${theme.border}`
 								},
 								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
 									style: {
 										fontSize: "11px",
 										color: theme.muted,
-										marginBottom: "24px",
-										borderBottom: `1px solid ${theme.border}`,
-										paddingBottom: "8px",
+										marginBottom: "22px",
 										display: "flex",
 										justifyContent: "space-between",
-										letterSpacing: "0.02em"
+										opacity: .78
 									},
 									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "Tooword" })]
 								}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
 									className: "reading-book-content",
 									dangerouslySetInnerHTML: { __html: leftPageBlocks.join("") }
-								})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("footer", {
+								})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("footer", {
 									style: {
 										marginTop: "24px",
 										fontSize: "11.5px",
 										color: theme.muted,
-										textAlign: "left"
+										textAlign: "left",
+										opacity: .8
 									},
-									children: [
-										"— ",
-										pageIndex + 1,
-										" —"
-									]
+									children: pageIndex + 1
 								})]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
@@ -43177,33 +43174,31 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 									display: "flex",
 									flexDirection: "column",
 									justifyContent: "space-between",
-									padding: `48px ${paddingHorizontal} 38px`,
-									backgroundImage: "linear-gradient(270deg, rgba(0,0,0,0.02) 0%, transparent 10%, transparent 88%, rgba(0,0,0,0.045) 100%)",
-									position: "relative"
+									minHeight: "100vh",
+									padding: `38px ${paddingHorizontal} 30px`
 								},
 								children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
 									style: {
 										fontSize: "11px",
 										color: theme.muted,
-										marginBottom: "24px",
-										borderBottom: `1px solid ${theme.border}`,
-										paddingBottom: "8px",
+										marginBottom: "22px",
 										display: "flex",
 										justifyContent: "space-between",
-										letterSpacing: "0.02em"
+										opacity: .78
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? title : "" }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? `${pageIndex + 2} / ${totalPages}쪽` : "" })]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? title : "" }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: rightPageBlocks ? `${pageIndex + 2} / ${totalPages}` : "" })]
 								}), rightPageBlocks ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
 									className: "reading-book-content",
 									dangerouslySetInnerHTML: { __html: rightPageBlocks.join("") }
 								}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
 									style: {
-										height: "440px",
+										height: "55vh",
 										display: "grid",
 										placeItems: "center",
 										color: theme.muted,
 										fontSize: "13px",
-										fontStyle: "italic"
+										fontStyle: "italic",
+										opacity: .7
 									},
 									children: "— 마지막 쪽입니다 —"
 								})] }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("footer", {
@@ -43211,105 +43206,39 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 										marginTop: "24px",
 										fontSize: "11.5px",
 										color: theme.muted,
-										textAlign: "right"
+										textAlign: "right",
+										opacity: .8
 									},
-									children: rightPageBlocks ? `— ${pageIndex + 2} —` : ""
+									children: rightPageBlocks ? `${pageIndex + 2}` : ""
 								})]
-							}),
-							(hoverSide === "left" || menuVisible) && canPrev && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
-								type: "button",
-								onClick: (e) => {
-									e.stopPropagation();
-									goPrev();
-								},
-								title: "이전 쪽 (←)",
-								style: {
-									position: "absolute",
-									left: "12px",
-									top: "50%",
-									transform: "translateY(-50%)",
-									zIndex: 10,
-									width: "36px",
-									height: "64px",
-									borderRadius: "10px",
-									border: `1px solid ${theme.border}`,
-									backgroundColor: theme.barBg,
-									color: theme.ink,
-									display: "grid",
-									placeItems: "center",
-									cursor: "pointer",
-									boxShadow: "0 4px 14px rgba(0,0,0,0.15)"
-								},
-								children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronLeft, { size: 20 })
-							}),
-							(hoverSide === "right" || menuVisible) && canNext && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
-								type: "button",
-								onClick: (e) => {
-									e.stopPropagation();
-									goNext();
-								},
-								title: "다음 쪽 (→)",
-								style: {
-									position: "absolute",
-									right: "12px",
-									top: "50%",
-									transform: "translateY(-50%)",
-									zIndex: 10,
-									width: "36px",
-									height: "64px",
-									borderRadius: "10px",
-									border: `1px solid ${theme.border}`,
-									backgroundColor: theme.barBg,
-									color: theme.ink,
-									display: "grid",
-									placeItems: "center",
-									cursor: "pointer",
-									boxShadow: "0 4px 14px rgba(0,0,0,0.15)"
-								},
-								children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronRight, { size: 20 })
 							})
 						]
-					})]
-				}) : prefs.layout === "single" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
-					onClick: handleBookSurfaceClick,
-					style: {
-						zoom,
-						padding: "12px 16px 16px 14px",
-						backgroundColor: theme.coverBg,
-						border: `2px solid ${theme.coverBorder}`,
-						borderRadius: "12px",
-						boxShadow: "0 32px 72px rgba(0, 0, 0, 0.55)",
-						position: "relative",
-						cursor: "pointer"
-					},
-					children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
+					}) : prefs.layout === "single" ? /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
 						style: {
-							width: "min(760px, 88vw)",
-							minHeight: "min(820px, 86vh)",
+							zoom,
+							width: "100%",
+							maxWidth: prefs.margin === "wide" ? "100%" : "980px",
+							minHeight: "100vh",
+							margin: "0 auto",
 							display: "flex",
 							flexDirection: "column",
 							justifyContent: "space-between",
-							padding: `52px ${paddingHorizontal} 42px`,
-							backgroundColor: theme.pageBg,
-							borderRadius: "5px",
-							backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.02) 4%, transparent 10%)",
-							boxShadow: `5px 4px 0 ${theme.pageStack}, 9px 8px 0 ${theme.border}`
+							padding: `40px ${paddingHorizontal} 32px`,
+							backgroundColor: theme.pageBg
 						},
 						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
 							style: {
 								fontSize: "11px",
 								color: theme.muted,
 								marginBottom: "24px",
-								borderBottom: `1px solid ${theme.border}`,
-								paddingBottom: "8px",
 								display: "flex",
-								justifyContent: "space-between"
+								justifyContent: "space-between",
+								opacity: .78
 							},
 							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("span", { children: [
 								pageIndex + 1,
 								" / ",
-								totalPages,
-								"쪽"
+								totalPages
 							] })]
 						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
 							className: "reading-book-content",
@@ -43319,45 +43248,93 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 								marginTop: "28px",
 								fontSize: "12px",
 								color: theme.muted,
-								textAlign: "center"
+								textAlign: "center",
+								opacity: .8
 							},
 							children: [
-								"— ",
 								pageIndex + 1,
 								" / ",
-								totalPages,
-								" —"
+								totalPages
 							]
 						})]
-					})
-				}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
-					onClick: handleBookSurfaceClick,
-					style: {
-						zoom,
-						width: "min(840px, 92vw)",
-						padding: `56px ${paddingHorizontal} 72px`,
-						backgroundColor: theme.pageBg,
-						border: `1px solid ${theme.border}`,
-						borderRadius: "10px",
-						boxShadow: "0 26px 64px rgba(0, 0, 0, 0.48)",
-						cursor: "pointer"
-					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+					}) : /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("article", {
 						style: {
-							fontSize: "11.5px",
-							color: theme.muted,
-							marginBottom: "26px",
-							borderBottom: `1px solid ${theme.border}`,
-							paddingBottom: "10px",
-							display: "flex",
-							justifyContent: "space-between"
+							zoom,
+							width: "100%",
+							maxWidth: prefs.margin === "wide" ? "100%" : "980px",
+							minHeight: "100vh",
+							margin: "0 auto",
+							padding: `44px ${paddingHorizontal} 88px`,
+							backgroundColor: theme.pageBg
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "Tooword" })]
-					}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
-						className: "reading-book-content",
-						dangerouslySetInnerHTML: { __html: html }
-					})]
-				})
+						children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("header", {
+							style: {
+								fontSize: "11.5px",
+								color: theme.muted,
+								marginBottom: "26px",
+								display: "flex",
+								justifyContent: "space-between",
+								opacity: .78
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: title }), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "Tooword" })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("div", {
+							className: "reading-book-content",
+							dangerouslySetInnerHTML: { __html: html }
+						})]
+					}),
+					prefs.layout !== "scroll" && (hoverSide === "left" || menuVisible) && canPrev && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						type: "button",
+						onClick: (e) => {
+							e.stopPropagation();
+							goPrev();
+						},
+						title: "이전 쪽 (←)",
+						style: {
+							position: "fixed",
+							left: "14px",
+							top: "50%",
+							transform: "translateY(-50%)",
+							zIndex: 255,
+							width: "38px",
+							height: "66px",
+							borderRadius: "10px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: theme.barBg,
+							color: theme.ink,
+							display: "grid",
+							placeItems: "center",
+							cursor: "pointer",
+							boxShadow: "0 4px 14px rgba(0,0,0,0.12)"
+						},
+						children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronLeft, { size: 20 })
+					}),
+					prefs.layout !== "scroll" && (hoverSide === "right" || menuVisible) && canNext && /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("button", {
+						type: "button",
+						onClick: (e) => {
+							e.stopPropagation();
+							goNext();
+						},
+						title: "다음 쪽 (→)",
+						style: {
+							position: "fixed",
+							right: "14px",
+							top: "50%",
+							transform: "translateY(-50%)",
+							zIndex: 255,
+							width: "38px",
+							height: "66px",
+							borderRadius: "10px",
+							border: `1px solid ${theme.border}`,
+							backgroundColor: theme.barBg,
+							color: theme.ink,
+							display: "grid",
+							placeItems: "center",
+							cursor: "pointer",
+							boxShadow: "0 4px 14px rgba(0,0,0,0.12)"
+						},
+						children: /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(ChevronRight, { size: 20 })
+					})
+				]
 			}),
 			menuVisible && prefs.layout !== "scroll" && /* @__PURE__ */ (0, import_jsx_runtime$7.jsxs)("div", {
 				onClick: (e) => e.stopPropagation(),
@@ -43376,7 +43353,7 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 					backdropFilter: "blur(14px)",
 					WebkitBackdropFilter: "blur(14px)",
 					border: `1px solid ${theme.border}`,
-					boxShadow: "0 12px 32px rgba(0, 0, 0, 0.35)",
+					boxShadow: "0 12px 32px rgba(0, 0, 0, 0.22)",
 					fontSize: "12px",
 					color: theme.ink
 				},
@@ -43452,13 +43429,13 @@ function ReadingModeView({ title, html, zoom, onExitReading, onContextMenu }) {
 					backgroundColor: "rgba(24, 21, 18, 0.84)",
 					color: "#f7f2e8",
 					fontSize: "12px",
-					boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+					boxShadow: "0 8px 24px rgba(0,0,0,0.28)",
 					pointerEvents: "none"
 				},
 				children: [/* @__PURE__ */ (0, import_jsx_runtime$7.jsx)(BookOpen, {
 					size: 14,
 					style: { color: "#e58e73" }
-				}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "마우스 클릭 · 우클릭 또는 화면을 길게 터치하면 메뉴가 나타납니다 (좌·우 가장자리 클릭: 책장 넘김)" })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime$7.jsx)("span", { children: "전체화면 책 보기 · 화면 꺼짐 방지 켜짐 (클릭·우클릭·길게 터치: 메뉴 표시)" })]
 			})
 		]
 	});
@@ -43473,7 +43450,7 @@ var init_ReadingModeView = __esmMin((() => {
 		layout: "spread",
 		theme: "paper",
 		font: "serif",
-		fontSize: 17,
+		fontSize: 18,
 		lineHeight: 1.95,
 		paraSpacing: .75,
 		align: "justify",
@@ -43483,51 +43460,39 @@ var init_ReadingModeView = __esmMin((() => {
 	THEME_CONFIG = {
 		paper: {
 			label: "미색 종이",
-			canvasBg: "#2b2520",
-			coverBg: "#4a3528",
-			coverBorder: "#35241a",
 			pageBg: "#fbf7ee",
-			pageStack: "#e9e1cf",
 			ink: "#221e18",
-			muted: "#786f60",
-			border: "#dcd4c4",
-			barBg: "rgba(248, 243, 233, 0.96)"
+			muted: "#7c7364",
+			border: "#e5decb",
+			gutter: "rgba(110, 95, 70, 0.10)",
+			barBg: "rgba(250, 245, 235, 0.94)"
 		},
 		white: {
 			label: "밝은 종이",
-			canvasBg: "#23262b",
-			coverBg: "#39414d",
-			coverBorder: "#272d36",
 			pageBg: "#ffffff",
-			pageStack: "#e6e9ef",
 			ink: "#18191b",
 			muted: "#6c7078",
-			border: "#dcdfe5",
-			barBg: "rgba(250, 251, 253, 0.96)"
+			border: "#e5e7ec",
+			gutter: "rgba(20, 30, 50, 0.08)",
+			barBg: "rgba(250, 251, 253, 0.94)"
 		},
 		sepia: {
 			label: "고서적(세피아)",
-			canvasBg: "#241d15",
-			coverBg: "#523822",
-			coverBorder: "#382515",
 			pageBg: "#f4ead5",
-			pageStack: "#dfd0b3",
 			ink: "#2d2418",
-			muted: "#7a6a53",
-			border: "#d3c3a8",
-			barBg: "rgba(242, 231, 209, 0.96)"
+			muted: "#7c6b53",
+			border: "#dfd0b5",
+			gutter: "rgba(110, 82, 48, 0.13)",
+			barBg: "rgba(244, 233, 212, 0.94)"
 		},
 		night: {
 			label: "야간 독서",
-			canvasBg: "#0b0b0a",
-			coverBg: "#1c1a17",
-			coverBorder: "#2c2924",
-			pageBg: "#181714",
-			pageStack: "#25231e",
-			ink: "#e6e0d4",
-			muted: "#968e80",
-			border: "#2f2d28",
-			barBg: "rgba(32, 30, 26, 0.96)"
+			pageBg: "#141311",
+			ink: "#e7e1d6",
+			muted: "#948c7e",
+			border: "#292723",
+			gutter: "rgba(255, 255, 255, 0.07)",
+			barBg: "rgba(28, 26, 23, 0.94)"
 		}
 	};
 }));
@@ -43952,6 +43917,7 @@ var init_StatusBar = __esmMin((() => {
 	init_lucide_react();
 	import_jsx_runtime$5 = require_jsx_runtime();
 	KIND_LABEL$1 = {
+		too: "Too",
 		hwp: "HWP",
 		hwpx: "HWPX",
 		docx: "DOCX",
@@ -44088,7 +44054,7 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
 									type: "button",
 									onClick: () => runAction("save"),
-									children: ["저장… ", /* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("span", {
+									children: ["저장 (.Too)… ", /* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("span", {
 										style: {
 											marginLeft: "auto",
 											opacity: .55,
@@ -44101,7 +44067,7 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 									type: "button",
 									onClick: () => runAction("save-as"),
 									children: [
-										"별도 저장 (HWPX)…",
+										"별도 저장 (.Too)…",
 										" ",
 										/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("span", {
 											style: {
@@ -44115,39 +44081,74 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 									type: "button",
-									onClick: () => runAction("save-docx"),
-									children: "별도 저장 (Word DOCX)…"
+									onClick: () => runAction("duplicate"),
+									children: "복제"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", { className: "tool-menu-separator" }),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", {
+									style: {
+										padding: "4px 10px 2px",
+										fontSize: "10.5px",
+										fontWeight: 700,
+										opacity: .6
+									},
+									children: "다른 포맷으로 저장하기"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 									type: "button",
-									onClick: () => runAction("duplicate"),
-									children: "복제"
+									onClick: () => runAction("export-hwp"),
+									children: "HWP (한글 .hwp)…"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
+									type: "button",
+									onClick: () => runAction("export-hwpx"),
+									children: "HWPX (한글 표준 .hwpx)…"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
+									type: "button",
+									onClick: () => runAction("export-doc"),
+									children: "DOC (Word 97-2004 .doc)…"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
+									type: "button",
+									onClick: () => runAction("export-docx"),
+									children: "DOCX (Microsoft Word .docx)…"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
+									type: "button",
+									onClick: () => runAction("export-gdoc"),
+									children: "구글독스 (Google Docs)…"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
+									type: "button",
+									onClick: () => runAction("export-pages"),
+									children: "맥 페이지스 (Apple Pages)…"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
+									type: "button",
+									onClick: () => runAction("export-pub"),
+									children: "Microsoft Publisher (.pub)…"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", { className: "tool-menu-separator" }),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 									type: "button",
 									onClick: () => runAction("export-pdf"),
-									children: "다음으로 내보내기: PDF…"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
-									type: "button",
-									onClick: () => runAction("export-docx"),
-									children: "다음으로 내보내기: Word (DOCX)…"
+									children: "PDF…"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 									type: "button",
 									onClick: () => runAction("export-html"),
-									children: "다음으로 내보내기: 웹 페이지 (HTML)…"
+									children: "웹 페이지 (HTML)…"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 									type: "button",
 									onClick: () => runAction("export-markdown"),
-									children: "다음으로 내보내기: Markdown…"
+									children: "Markdown…"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 									type: "button",
 									onClick: () => runAction("export-text"),
-									children: "다음으로 내보내기: 일반 텍스트…"
+									children: "일반 텍스트 (TXT)…"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", { className: "tool-menu-separator" }),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
@@ -44692,8 +44693,8 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 						type: "button",
-						title: "저장 (⌘S)",
-						"aria-label": "저장 (⌘S)",
+						title: "저장 (.Too, ⌘S)",
+						"aria-label": "저장 (.Too, ⌘S)",
 						onClick: onSave,
 						children: /* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Save, { size: 16 })
 					}),
@@ -44703,20 +44704,45 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 						children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("button", {
 							type: "button",
 							className: exportOpen ? "active" : "",
-							title: "별도 저장 · 다음으로 내보내기",
-							"aria-label": "별도 저장 · 다음으로 내보내기",
+							title: "다른 포맷으로 저장하기",
+							"aria-label": "다른 포맷으로 저장하기",
 							onClick: () => setExportOpen((value) => !value),
 							children: /* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Download, { size: 16 })
 						}), exportOpen && /* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("div", {
 							className: "tool-menu titlebar-menu",
 							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", {
+									style: {
+										padding: "4px 10px 2px",
+										fontSize: "10.5px",
+										fontWeight: 700,
+										opacity: .6
+									},
+									children: "다른 포맷으로 저장하기"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setExportOpen(false);
+										onExport("hwp");
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Save, { size: 14 }), " HWP (한글 .hwp)…"]
+								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
 									type: "button",
 									onClick: () => {
 										setExportOpen(false);
 										onSaveAsHwpx();
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Save, { size: 14 }), " 별도 저장: HWPX (한글 표준)…"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Save, { size: 14 }), " HWPX (한글 표준 .hwpx)…"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setExportOpen(false);
+										onExport("doc");
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Save, { size: 14 }), " DOC (Word 97-2004 .doc)…"]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
 									type: "button",
@@ -44724,7 +44750,31 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 										setExportOpen(false);
 										onSaveAsDocx();
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Save, { size: 14 }), " 별도 저장: Word (DOCX)…"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Save, { size: 14 }), " DOCX (Microsoft Word .docx)…"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setExportOpen(false);
+										onExport("gdoc");
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(Globe, { size: 14 }), " 구글독스 (Google Docs)…"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setExportOpen(false);
+										onExport("pages");
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileText, { size: 14 }), " 맥 페이지스 (Apple Pages)…"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setExportOpen(false);
+										onExport("pub");
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileSpreadsheet, { size: 14 }), " Microsoft Publisher (.pub)…"]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", { className: "tool-menu-separator" }),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
@@ -44733,7 +44783,7 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 										setExportOpen(false);
 										onExport("pdf");
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileSpreadsheet, { size: 14 }), " 다음으로 내보내기: PDF…"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileSpreadsheet, { size: 14 }), " PDF…"]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
 									type: "button",
@@ -44741,7 +44791,7 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 										setExportOpen(false);
 										onExport("html");
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileCodeCorner, { size: 14 }), " 다음으로 내보내기: 웹 페이지 (HTML)…"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileCodeCorner, { size: 14 }), " 웹 페이지 (HTML)…"]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
 									type: "button",
@@ -44749,7 +44799,7 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 										setExportOpen(false);
 										onExport("markdown");
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileTypeCorner, { size: 14 }), " 다음으로 내보내기: Markdown…"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileTypeCorner, { size: 14 }), " Markdown…"]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
 									type: "button",
@@ -44757,7 +44807,7 @@ function Titlebar({ name, kind, dirty, path, aiOpen, readingMode, zoom, onZoomCh
 										setExportOpen(false);
 										onExport("text");
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileText, { size: 14 }), " 다음으로 내보내기: 일반 텍스트…"]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)(FileText, { size: 14 }), " 일반 텍스트 (TXT)…"]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsx)("div", { className: "tool-menu-separator" }),
 								/* @__PURE__ */ (0, import_jsx_runtime$4.jsxs)("button", {
@@ -44797,6 +44847,7 @@ var init_Titlebar = __esmMin((() => {
 	import_react$2 = /* @__PURE__ */ __toESM(require_react());
 	import_jsx_runtime$4 = require_jsx_runtime();
 	KIND_LABEL = {
+		too: "Too",
 		hwp: "HWP",
 		hwpx: "HWPX",
 		docx: "DOCX",
@@ -45931,7 +45982,7 @@ function App() {
 				linkOnPaste: true,
 				HTMLAttributes: { rel: "noopener noreferrer" }
 			}),
-			Placeholder.configure({ placeholder: "여기에 입력하거나 HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub) 파일을 끌어다 놓으세요." }),
+			Placeholder.configure({ placeholder: "여기에 입력하거나 .Too · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub) 파일을 끌어다 놓으세요." }),
 			CharacterCount,
 			Table$1.configure({
 				resizable: true,
@@ -45993,6 +46044,10 @@ function App() {
 	(0, import_react.useEffect)(() => {
 		const active = readingMode && !welcome;
 		window.hanmac.setFullScreen?.(active);
+		window.hanmac.setKeepScreenOn?.(active);
+		return () => {
+			if (active) window.hanmac.setKeepScreenOn?.(false);
+		};
 	}, [readingMode, welcome]);
 	(0, import_react.useEffect)(() => {
 		try {
@@ -46166,6 +46221,39 @@ function App() {
 			editor.commands.focus("start");
 		}, 0);
 	};
+	const saveToo = async (forceDialog) => {
+		if (!editor) return;
+		const canSaveInPlace = docState.kind === "too" && !!docState.path;
+		const defaultPath = canSaveInPlace ? docState.path : siblingPath(docState.path, "Too");
+		setBusy("Tooword(.Too)로 저장하는 중…");
+		try {
+			const html = editor.getHTML();
+			const blocks = htmlToBlocks(html);
+			const result = await window.hanmac.saveToo({
+				blocks,
+				html,
+				title: titleFromName(docState.name),
+				defaultPath,
+				forceDialog: forceDialog || !canSaveInPlace
+			});
+			if (!result) return;
+			setDocState((previous) => ({
+				...previous,
+				path: result.path,
+				name: result.name,
+				kind: "too",
+				meta: { format: "Tooword (.Too)" }
+			}));
+			setDirty(false);
+			setHwpNotice(null);
+			showToast(`저장했습니다 (.Too) · ${result.name}`, "success");
+			refreshRecent();
+		} catch (error) {
+			showToast(errorMessage(error), "error");
+		} finally {
+			setBusy(null);
+		}
+	};
 	const saveHwpx = async (forceDialog) => {
 		if (!editor) return;
 		const canSaveInPlace = docState.kind === "hwpx" && !!docState.path;
@@ -46229,24 +46317,33 @@ function App() {
 		}
 	};
 	const saveCurrentDocument = async () => {
-		if (docState.kind === "docx" || docState.kind === "doc") await saveDocx(docState.kind !== "docx");
-		else await saveHwpx(false);
+		await saveToo(false);
 	};
 	const exportDocument = async (kind) => {
 		if (!editor) return;
-		if (kind === "docx") {
-			await saveDocx(true);
-			return;
-		}
-		setBusy("내보내는 중…");
+		const labelMap = {
+			hwp: "HWP",
+			hwpx: "HWPX",
+			doc: "DOC",
+			docx: "DOCX",
+			gdoc: "구글독스",
+			pages: "맥 페이지스",
+			pub: "Microsoft Publisher",
+			pdf: "PDF",
+			html: "HTML",
+			markdown: "Markdown",
+			text: "텍스트"
+		};
+		setBusy(`${labelMap[kind]} 포맷으로 저장하는 중…`);
 		try {
 			const title = titleFromName(docState.name);
-			const blocks = htmlToBlocks(editor.getHTML());
+			const html = editor.getHTML();
+			const blocks = htmlToBlocks(html);
 			let payload;
 			if (kind === "html") payload = {
 				kind,
 				title,
-				html: standaloneHtml(title, editor.getHTML()),
+				html: standaloneHtml(title, html),
 				defaultPath: siblingPath(docState.path, "html")
 			};
 			else if (kind === "markdown") payload = {
@@ -46261,16 +46358,31 @@ function App() {
 				text: blocksToText(blocks),
 				defaultPath: siblingPath(docState.path, "txt")
 			};
+			else if (kind === "pdf") payload = {
+				kind,
+				title,
+				html,
+				defaultPath: siblingPath(docState.path, "pdf")
+			};
+			else if (kind === "gdoc" || kind === "pages") payload = {
+				kind,
+				title,
+				blocks,
+				html
+			};
 			else payload = {
 				kind,
 				title,
-				html: editor.getHTML(),
-				defaultPath: siblingPath(docState.path, "pdf")
+				blocks,
+				html,
+				defaultPath: siblingPath(docState.path, kind)
 			};
 			const result = await window.hanmac.exportFile(payload);
 			if (result) {
 				const fileName = result.path.split(/[\\/]/).pop() ?? result.path;
-				showToast(`내보냈습니다 · ${fileName}`, "success");
+				const extraNote = kind === "gdoc" ? " (Google Docs에서 바로 열 수 있습니다)" : kind === "pages" && !/\.pages$/i.test(fileName) ? " (맥 페이지스에서 바로 열 수 있습니다)" : "";
+				showToast(`${labelMap[kind]}로 저장했습니다 · ${fileName}${extraNote}`, "success");
+				refreshRecent();
 			}
 		} catch (error) {
 			showToast(errorMessage(error), "error");
@@ -46484,12 +46596,29 @@ function App() {
 				saveCurrentDocument();
 				break;
 			case "save-as":
+				saveToo(true);
+				break;
+			case "export-hwp":
+				exportDocument("hwp");
+				break;
 			case "export-hwpx":
-				saveHwpx(true);
+				exportDocument("hwpx");
+				break;
+			case "export-doc":
+				exportDocument("doc");
 				break;
 			case "save-docx":
 			case "export-docx":
-				saveDocx(true);
+				exportDocument("docx");
+				break;
+			case "export-gdoc":
+				exportDocument("gdoc");
+				break;
+			case "export-pages":
+				exportDocument("pages");
+				break;
+			case "export-pub":
+				exportDocument("pub");
 				break;
 			case "print":
 				exportDocument("pdf");
@@ -46898,7 +47027,7 @@ function App() {
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(Upload, { size: 30 }),
 						/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)("strong", { children: "파일을 놓아 열기" }),
-						/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)("span", { children: "HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub)" })
+						/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)("span", { children: ".Too · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub)" })
 					]
 				})
 			}),
@@ -55138,6 +55267,594 @@ var init_docx = __esmMin((() => {
 		darkGray: "#9e9e9e"
 	};
 }));
+// src/shared/exportFormats.ts
+function writeUInt16LE(buf, off, val) {
+	buf[off] = val & 255;
+	buf[off + 1] = val >>> 8 & 255;
+}
+function writeUInt32LE(buf, off, val) {
+	buf[off] = val & 255;
+	buf[off + 1] = val >>> 8 & 255;
+	buf[off + 2] = val >>> 16 & 255;
+	buf[off + 3] = val >>> 24 & 255;
+}
+function writeInt32LE(buf, off, val) {
+	writeUInt32LE(buf, off, val >>> 0);
+}
+function encodeUtf16LE(text) {
+	const out = new Uint8Array(text.length * 2);
+	for (let i = 0; i < text.length; i += 1) {
+		const code = text.charCodeAt(i);
+		out[i * 2] = code & 255;
+		out[i * 2 + 1] = code >>> 8 & 255;
+	}
+	return out;
+}
+function encodeAscii(text) {
+	const out = new Uint8Array(text.length);
+	for (let i = 0; i < text.length; i += 1) out[i] = text.charCodeAt(i) & 127;
+	return out;
+}
+function concatBytes(parts) {
+	const total = parts.reduce((sum, p) => sum + p.length, 0);
+	const out = new Uint8Array(total);
+	let offset = 0;
+	for (const part of parts) {
+		out.set(part, offset);
+		offset += part.length;
+	}
+	return out;
+}
+function compareCfbNames(a, b) {
+	if (a.length !== b.length) return a.length - b.length;
+	const au = a.toUpperCase();
+	const bu = b.toUpperCase();
+	for (let i = 0; i < au.length; i += 1) {
+		const diff = au.charCodeAt(i) - bu.charCodeAt(i);
+		if (diff !== 0) return diff;
+	}
+	return 0;
+}
+/**
+* 표준 OLE2 복합 문서(CFB v3, 512바이트 섹터, MiniStream 미사용으로 호환성 극대화)를 생성한다.
+* 모든 스트림을 4096바이트 이상으로 패딩하지 않고 miniCutoff=0 또는 일반 섹터(512B)로 배치한다.
+*/
+function buildCfb(rootChildren) {
+	const nodes = [];
+	const registerTree = (spec) => {
+		const id = nodes.length;
+		const node = {
+			id,
+			name: spec.name,
+			type: spec.type,
+			data: spec.data ?? /* @__PURE__ */ new Uint8Array(0),
+			startSector: ENDOFCHAIN,
+			childId: NOSTREAM,
+			leftId: NOSTREAM,
+			rightId: NOSTREAM
+		};
+		nodes.push(node);
+		if (spec.children && spec.children.length > 0) {
+			const childIds = [...spec.children].sort((a, b) => compareCfbNames(a.name, b.name)).map((child) => registerTree(child));
+			const buildBalanced = (lo, hi) => {
+				if (lo > hi) return NOSTREAM;
+				const mid = lo + hi >> 1;
+				const nid = childIds[mid];
+				nodes[nid].leftId = buildBalanced(lo, mid - 1);
+				nodes[nid].rightId = buildBalanced(mid + 1, hi);
+				return nid;
+			};
+			node.childId = buildBalanced(0, childIds.length - 1);
+		}
+		return id;
+	};
+	registerTree({
+		name: "Root Entry",
+		type: 5,
+		children: rootChildren
+	});
+	const dataSectors = [];
+	const fatEntries = [];
+	const allocChain = (bytes) => {
+		if (bytes.length === 0) return ENDOFCHAIN;
+		const count = Math.ceil(bytes.length / SECTOR_SIZE);
+		const first = dataSectors.length;
+		for (let i = 0; i < count; i += 1) {
+			const sector = new Uint8Array(SECTOR_SIZE);
+			const slice = bytes.subarray(i * SECTOR_SIZE, Math.min(bytes.length, (i + 1) * SECTOR_SIZE));
+			sector.set(slice, 0);
+			dataSectors.push(sector);
+			fatEntries.push(i === count - 1 ? ENDOFCHAIN : first + i + 1);
+		}
+		return first;
+	};
+	for (const node of nodes) if (node.type === 2 && node.data.length > 0) node.startSector = allocChain(node.data);
+	const dirSectorsCount = Math.max(1, Math.ceil(nodes.length / 4));
+	const dirBytes = new Uint8Array(dirSectorsCount * SECTOR_SIZE);
+	for (let i = 0; i < nodes.length; i += 1) {
+		const node = nodes[i];
+		const off = i * 128;
+		const nameBytes = encodeUtf16LE(node.name);
+		const maxNameBytes = Math.min(62, nameBytes.length);
+		dirBytes.set(nameBytes.subarray(0, maxNameBytes), off);
+		writeUInt16LE(dirBytes, off + 64, maxNameBytes + 2);
+		dirBytes[off + 66] = node.type;
+		dirBytes[off + 67] = 1;
+		writeUInt32LE(dirBytes, off + 68, node.leftId);
+		writeUInt32LE(dirBytes, off + 72, node.rightId);
+		writeUInt32LE(dirBytes, off + 76, node.childId);
+		writeUInt32LE(dirBytes, off + 116, node.startSector);
+		writeUInt32LE(dirBytes, off + 120, node.type === 2 ? node.data.length : 0);
+	}
+	for (let i = nodes.length; i < dirSectorsCount * 4; i += 1) {
+		const off = i * 128;
+		writeUInt32LE(dirBytes, off + 68, NOSTREAM);
+		writeUInt32LE(dirBytes, off + 72, NOSTREAM);
+		writeUInt32LE(dirBytes, off + 76, NOSTREAM);
+		writeUInt32LE(dirBytes, off + 116, ENDOFCHAIN);
+	}
+	const firstDirSector = allocChain(dirBytes);
+	let fatSectorCount = 1;
+	while (true) {
+		const needed = Math.ceil((fatEntries.length + fatSectorCount) / 128);
+		if (needed === fatSectorCount) break;
+		fatSectorCount = needed;
+	}
+	const fatSectorIds = [];
+	for (let i = 0; i < fatSectorCount; i += 1) {
+		const secId = dataSectors.length + i;
+		fatSectorIds.push(secId);
+		fatEntries.push(FATSECT);
+	}
+	const fatSectors = [];
+	for (let i = 0; i < fatSectorCount; i += 1) {
+		const sector = new Uint8Array(SECTOR_SIZE);
+		for (let j = 0; j < 128; j += 1) {
+			const idx = i * 128 + j;
+			const val = idx < fatEntries.length ? fatEntries[idx] : FREESECT;
+			writeUInt32LE(sector, j * 4, val);
+		}
+		fatSectors.push(sector);
+	}
+	const header = new Uint8Array(SECTOR_SIZE);
+	header.set([
+		208,
+		207,
+		17,
+		224,
+		161,
+		177,
+		26,
+		225
+	], 0);
+	writeUInt16LE(header, 24, 62);
+	writeUInt16LE(header, 26, 3);
+	writeUInt16LE(header, 28, 65534);
+	writeUInt16LE(header, 30, 9);
+	writeUInt16LE(header, 32, 6);
+	writeUInt32LE(header, 44, fatSectorCount);
+	writeUInt32LE(header, 48, firstDirSector);
+	writeUInt32LE(header, 56, 0);
+	writeUInt32LE(header, 60, ENDOFCHAIN);
+	writeUInt32LE(header, 64, 0);
+	writeUInt32LE(header, 68, ENDOFCHAIN);
+	writeUInt32LE(header, 72, 0);
+	for (let i = 0; i < 109; i += 1) writeUInt32LE(header, 76 + i * 4, i < fatSectorIds.length ? fatSectorIds[i] : FREESECT);
+	return concatBytes([
+		header,
+		...dataSectors,
+		...fatSectors
+	]);
+}
+function makeHwpRecord(tag, level, payload) {
+	const size = payload.length;
+	const useExtSize = size >= 4095;
+	const headerLen = useExtSize ? 8 : 4;
+	const out = new Uint8Array(headerLen + size);
+	writeUInt32LE(out, 0, (tag & 1023 | (level & 1023) << 10 | ((useExtSize ? 4095 : size) & 4095) << 20) >>> 0);
+	if (useExtSize) writeUInt32LE(out, 4, size);
+	out.set(payload, headerLen);
+	return out;
+}
+function hexToColorRef(hex) {
+	if (!hex) return 0;
+	const m = hex.trim().match(/^#?([0-9a-f]{6})$/i);
+	if (!m) return 0;
+	const r = Number.parseInt(m[1].slice(0, 2), 16);
+	const g = Number.parseInt(m[1].slice(2, 4), 16);
+	const b = Number.parseInt(m[1].slice(4, 6), 16);
+	return (r | g << 8 | b << 16) >>> 0;
+}
+function alignToHwpCode(align) {
+	if (align === "left") return 1;
+	if (align === "right") return 2;
+	if (align === "center") return 3;
+	return 0;
+}
+function flattenTableForHwp(table) {
+	const out = [];
+	for (const row of table.rows) {
+		const cellTexts = row.map((cell) => blocksToText(cell.blocks).replace(/\s+/g, " ").trim());
+		out.push({
+			type: "paragraph",
+			runs: [{ text: cellTexts.join("	") }]
+		});
+	}
+	return out;
+}
+/** HWP 5.0 표준 바이너리(.hwp) 문서를 생성한다. */
+function buildHwp5(blocks, _title) {
+	const fileHeader = /* @__PURE__ */ new Uint8Array(256);
+	fileHeader.set(encodeAscii("HWP Document File"), 0);
+	writeUInt32LE(fileHeader, 32, 83886848);
+	writeUInt32LE(fileHeader, 36, 0);
+	const paragraphs = [];
+	for (const block of blocks) if (block.type === "paragraph") paragraphs.push(block);
+	else if (block.type === "table") paragraphs.push(...flattenTableForHwp(block));
+	else if (block.type === "rule") paragraphs.push({
+		type: "paragraph",
+		runs: [{ text: "────────────────────" }]
+	});
+	if (paragraphs.length === 0) paragraphs.push({
+		type: "paragraph",
+		runs: []
+	});
+	const fonts = ["함초롬바탕", "함초롬돋움"];
+	const charShapes = [{
+		fontId: 0,
+		heightHwp: 1e3,
+		bold: false,
+		italic: false,
+		underline: false,
+		strike: false,
+		colorRef: 0
+	}];
+	const charShapeIndex = /* @__PURE__ */ new Map([["0|1000|0|0|0|0|0", 0]]);
+	const getCharShapeId = (run, heading) => {
+		const fontId = run.fontFamily && /돋움|고딕|sans|gothic/i.test(run.fontFamily) ? 1 : 0;
+		const defaultPx = heading === 1 ? 24 : heading === 2 ? 20 : heading === 3 ? 17 : 13.33;
+		const px = run.fontSize ?? defaultPx;
+		const pt = Math.max(6, Math.min(96, px * 3 / 4));
+		const heightHwp = Math.round(pt * 100);
+		const bold = Boolean(run.bold || heading && heading > 0);
+		const italic = Boolean(run.italic);
+		const underline = Boolean(run.underline);
+		const strike = Boolean(run.strike);
+		const colorRef = hexToColorRef(run.color);
+		const key = `${fontId}|${heightHwp}|${bold ? 1 : 0}|${italic ? 1 : 0}|${underline ? 1 : 0}|${strike ? 1 : 0}|${colorRef}`;
+		const existing = charShapeIndex.get(key);
+		if (existing !== void 0) return existing;
+		const id = charShapes.length;
+		charShapes.push({
+			fontId,
+			heightHwp,
+			bold,
+			italic,
+			underline,
+			strike,
+			colorRef
+		});
+		charShapeIndex.set(key, id);
+		return id;
+	};
+	const paraShapes = [{
+		align: "justify",
+		indent: 0,
+		heading: 0
+	}];
+	const paraShapeIndex = /* @__PURE__ */ new Map([["justify|0|0", 0]]);
+	const getParaShapeId = (p) => {
+		const align = p.align ?? "justify";
+		const indent = p.indent ?? 0;
+		const heading = p.heading ?? 0;
+		const key = `${align}|${indent}|${heading}`;
+		const existing = paraShapeIndex.get(key);
+		if (existing !== void 0) return existing;
+		const id = paraShapes.length;
+		paraShapes.push({
+			align,
+			indent,
+			heading
+		});
+		paraShapeIndex.set(key, id);
+		return id;
+	};
+	const sectionRecords = [];
+	for (const para of paragraphs) {
+		const paraShapeId = getParaShapeId(para);
+		let paraText = "";
+		const charRuns = [];
+		const runs = para.runs.length > 0 ? para.runs : [{ text: "" }];
+		for (const run of runs) {
+			const shapeId = getCharShapeId(run, para.heading);
+			const clean = (run.ruby ? `${run.text}(${run.ruby})` : run.text).replace(/[\r\n]/g, " ");
+			if (charRuns.length === 0 || charRuns[charRuns.length - 1].shapeId !== shapeId) charRuns.push({
+				pos: paraText.length,
+				shapeId
+			});
+			paraText += clean;
+		}
+		const textWithCr = paraText + "\r";
+		const headerPayload = /* @__PURE__ */ new Uint8Array(22);
+		writeUInt32LE(headerPayload, 0, textWithCr.length);
+		writeUInt32LE(headerPayload, 4, 0);
+		writeUInt16LE(headerPayload, 8, paraShapeId);
+		headerPayload[10] = 0;
+		headerPayload[11] = para.pageBreak ? 4 : 0;
+		writeUInt16LE(headerPayload, 12, charRuns.length);
+		writeUInt16LE(headerPayload, 14, 0);
+		writeUInt16LE(headerPayload, 16, 1);
+		sectionRecords.push(makeHwpRecord(66, 0, headerPayload));
+		sectionRecords.push(makeHwpRecord(67, 1, encodeUtf16LE(textWithCr)));
+		const csPayload = new Uint8Array(charRuns.length * 8);
+		for (let i = 0; i < charRuns.length; i += 1) {
+			writeUInt32LE(csPayload, i * 8, charRuns[i].pos);
+			writeUInt32LE(csPayload, i * 8 + 4, charRuns[i].shapeId);
+		}
+		sectionRecords.push(makeHwpRecord(68, 1, csPayload));
+	}
+	const section0Bytes = concatBytes(sectionRecords);
+	const docInfoRecords = [];
+	const docProps = /* @__PURE__ */ new Uint8Array(26);
+	writeUInt16LE(docProps, 0, 1);
+	writeUInt16LE(docProps, 2, 1);
+	docInfoRecords.push(makeHwpRecord(16, 0, docProps));
+	const idMap = /* @__PURE__ */ new Uint8Array(72);
+	writeInt32LE(idMap, 0, 0);
+	writeInt32LE(idMap, 4, fonts.length);
+	writeInt32LE(idMap, 8, fonts.length);
+	writeInt32LE(idMap, 12, fonts.length);
+	writeInt32LE(idMap, 16, fonts.length);
+	writeInt32LE(idMap, 20, fonts.length);
+	writeInt32LE(idMap, 24, fonts.length);
+	writeInt32LE(idMap, 28, fonts.length);
+	writeInt32LE(idMap, 32, 1);
+	writeInt32LE(idMap, 36, charShapes.length);
+	writeInt32LE(idMap, 40, 1);
+	writeInt32LE(idMap, 44, 0);
+	writeInt32LE(idMap, 48, 0);
+	writeInt32LE(idMap, 52, paraShapes.length);
+	writeInt32LE(idMap, 56, 1);
+	docInfoRecords.push(makeHwpRecord(17, 0, idMap));
+	for (let group = 0; group < 7; group += 1) for (const fontName of fonts) {
+		const nameUtf16 = encodeUtf16LE(fontName);
+		const facePayload = new Uint8Array(3 + nameUtf16.length);
+		facePayload[0] = 0;
+		writeUInt16LE(facePayload, 1, fontName.length);
+		facePayload.set(nameUtf16, 3);
+		docInfoRecords.push(makeHwpRecord(19, 1, facePayload));
+	}
+	for (const cs of charShapes) {
+		const p = /* @__PURE__ */ new Uint8Array(72);
+		for (let lang = 0; lang < 7; lang += 1) {
+			writeUInt16LE(p, lang * 2, cs.fontId);
+			p[14 + lang] = 100;
+			p[21 + lang] = 0;
+			p[28 + lang] = 100;
+			p[35 + lang] = 0;
+		}
+		writeInt32LE(p, 42, cs.heightHwp);
+		let attr = 0;
+		if (cs.italic) attr |= 1;
+		attr = 0;
+		if (cs.bold) attr |= 1;
+		if (cs.italic) attr |= 2;
+		if (cs.underline) attr |= 4;
+		if (cs.strike) attr |= 1 << 18;
+		writeUInt32LE(p, 46, attr >>> 0);
+		writeUInt32LE(p, 52, cs.colorRef);
+		writeUInt32LE(p, 56, cs.colorRef);
+		writeUInt32LE(p, 60, 4294967295);
+		writeUInt32LE(p, 64, 12632256);
+		docInfoRecords.push(makeHwpRecord(21, 1, p));
+	}
+	for (const ps of paraShapes) {
+		const p = /* @__PURE__ */ new Uint8Array(54);
+		let attr1 = (alignToHwpCode(ps.align) & 7) << 2;
+		if (ps.heading > 0) {
+			attr1 |= 1 << 23;
+			attr1 |= (ps.heading - 1 & 7) << 25;
+		}
+		writeUInt32LE(p, 0, attr1 >>> 0);
+		writeInt32LE(p, 4, ps.indent * 4e3);
+		writeInt32LE(p, 16, 160);
+		docInfoRecords.push(makeHwpRecord(25, 1, p));
+	}
+	const docInfoBytes = concatBytes(docInfoRecords);
+	const prvTextBytes = encodeUtf16LE(blocksToText(blocks).slice(0, 4e3));
+	return buildCfb([
+		{
+			name: "FileHeader",
+			type: 2,
+			data: fileHeader
+		},
+		{
+			name: "DocInfo",
+			type: 2,
+			data: docInfoBytes
+		},
+		{
+			name: "BodyText",
+			type: 1,
+			children: [{
+				name: "Section0",
+				type: 2,
+				data: section0Bytes
+			}]
+		},
+		{
+			name: "PrvText",
+			type: 2,
+			data: prvTextBytes
+		}
+	]);
+}
+/** Microsoft Publisher(.pub) CFB 문서를 생성한다 (Quill/QuillSub/CONTENTS CHNKINK 구조). */
+function buildPub(blocks, title) {
+	const lines = [];
+	for (const block of blocks) if (block.type === "paragraph") {
+		const text = block.runs.map((r) => r.ruby ? `${r.text}(${r.ruby})` : r.text).join("");
+		lines.push(text);
+	} else if (block.type === "table") {
+		for (const row of block.rows) {
+			const cols = row.map((c) => blocksToText(c.blocks).replace(/\s+/g, " ").trim());
+			lines.push(cols.join("	"));
+		}
+		lines.push("");
+	} else if (block.type === "rule") lines.push("────────────────────");
+	const textBytes = encodeUtf16LE(lines.join("\r\n").trim() || title || "Tooword");
+	const textOffset = 56;
+	const contents = new Uint8Array(textOffset + textBytes.length);
+	contents.set(encodeAscii("CHNKINK "), 0);
+	writeUInt16LE(contents, 26, 1);
+	contents.set(encodeAscii("TEXT"), 34);
+	contents.set(encodeAscii("TEXT"), 44);
+	writeUInt32LE(contents, 48, textOffset);
+	writeUInt32LE(contents, 52, textBytes.length);
+	contents.set(textBytes, textOffset);
+	const summary = encodeUtf16LE(title || "Tooword");
+	return buildCfb([{
+		name: "Quill",
+		type: 1,
+		children: [{
+			name: "QuillSub",
+			type: 1,
+			children: [{
+				name: "CONTENTS",
+				type: 2,
+				data: contents
+			}]
+		}]
+	}, {
+		name: "Contents",
+		type: 2,
+		data: summary
+	}]);
+}
+function escapeRtfUnicode(text) {
+	let out = "";
+	for (let i = 0; i < text.length; i += 1) {
+		const code = text.charCodeAt(i);
+		if (code === 92 || code === 123 || code === 125) out += "\\" + text[i];
+		else if (code === 10) out += "\\line ";
+		else if (code === 9) out += "\\tab ";
+		else if (code < 128) out += text[i];
+		else {
+			const signed = code > 32767 ? code - 65536 : code;
+			out += `\\u${signed}?`;
+		}
+	}
+	return out;
+}
+function rtfRuns(runs, heading) {
+	if (runs.length === 0) return "";
+	let out = "";
+	for (const run of runs) {
+		const raw = run.ruby ? `${run.text}(${run.ruby})` : run.text;
+		const flags = [];
+		if (run.bold || heading && heading > 0) flags.push("\\b");
+		if (run.italic) flags.push("\\i");
+		if (run.underline) flags.push("\\ul");
+		if (run.strike) flags.push("\\strike");
+		if (run.fontSize) {
+			const halfPt = Math.max(12, Math.min(192, Math.round(run.fontSize * 3 / 4 * 2)));
+			flags.push(`\\fs${halfPt}`);
+		} else if (heading === 1) flags.push("\\fs38");
+		else if (heading === 2) flags.push("\\fs30");
+		else if (heading === 3) flags.push("\\fs26");
+		const prefix = flags.join("");
+		out += prefix ? `{${prefix} ${escapeRtfUnicode(raw)}}` : escapeRtfUnicode(raw);
+	}
+	return out;
+}
+/** Word 97-2004(.doc) 및 macOS/모바일 호환 RTF 문서를 생성한다. */
+function buildRtfDoc(blocks, _title) {
+	const parts = [
+		"{\\rtf1\\ansi\\ansicpg949\\deff0\\nouicompat",
+		"{\\fonttbl{\\f0\\fnil\\fcharset129 Malgun Gothic;}{\\f1\\fnil\\fcharset129 Batang;}}",
+		"\\uc1\\pard\\f0\\fs22 "
+	];
+	for (const block of blocks) if (block.type === "paragraph") {
+		const align = block.align === "center" ? "\\qc" : block.align === "right" ? "\\qr" : block.align === "justify" ? "\\qj" : "\\ql";
+		const indent = block.indent ? `\\li${block.indent * 360}` : "";
+		const pageBreak = block.pageBreak ? "\\page " : "";
+		parts.push(`\\pard${align}${indent}\\sa120\\sl276\\slmult1 ${pageBreak}${rtfRuns(block.runs, block.heading)}\\par\n`);
+	} else if (block.type === "table") for (const row of block.rows) {
+		const colCount = Math.max(1, row.length);
+		const colWidth = Math.floor(9e3 / colCount);
+		let rowHeader = "\\trowd\\trgaph108";
+		for (let c = 0; c < colCount; c += 1) rowHeader += `\\clbrdrt\\brdrs\\clbrdrl\\brdrs\\clbrdrb\\brdrs\\clbrdrr\\brdrs\\cellx${(c + 1) * colWidth}`;
+		parts.push(rowHeader + " ");
+		for (const cell of row) {
+			const cellText = escapeRtfUnicode(blocksToText(cell.blocks));
+			parts.push(`\\pard\\intbl ${cellText}\\cell `);
+		}
+		parts.push("\\row\n");
+	}
+	else if (block.type === "rule") parts.push("\\pard\\brdrb\\brdrs\\brdrw10\\brsp20 \\par\n");
+	parts.push("}");
+	return new TextEncoder().encode(parts.join(""));
+}
+var SECTOR_SIZE, ENDOFCHAIN, FREESECT, FATSECT, NOSTREAM;
+var init_exportFormats = __esmMin((() => {
+	init_hwpxHtml();
+	SECTOR_SIZE = 512;
+	ENDOFCHAIN = 4294967294;
+	FREESECT = 4294967295;
+	FATSECT = 4294967293;
+	NOSTREAM = 4294967295;
+}));
+// src/shared/tooFormat.ts
+function isTooBytes(bytes) {
+	if (bytes.length < 16) return false;
+	let i = 0;
+	if (bytes.length >= 3 && bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191) i = 3;
+	while (i < bytes.length && (bytes[i] === 32 || bytes[i] === 9 || bytes[i] === 10 || bytes[i] === 13)) i += 1;
+	if (i >= bytes.length || bytes[i] !== 123) return false;
+	const head = new TextDecoder("utf-8").decode(bytes.subarray(i, Math.min(bytes.length, i + 256)));
+	return /"format"\s*:\s*"Tooword"/.test(head);
+}
+function buildToo(blocks, html, title) {
+	const safeBlocks = blocks.length > 0 ? blocks : [{
+		type: "paragraph",
+		runs: []
+	}];
+	const safeHtml = html && html.trim().length > 0 ? html : blocksToHtml(safeBlocks);
+	const doc = {
+		format: "Tooword",
+		version: "1.0",
+		title: title || "제목 없음",
+		savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+		html: safeHtml,
+		blocks: safeBlocks,
+		text: blocksToText(safeBlocks)
+	};
+	return new TextEncoder().encode(JSON.stringify(doc, null, 2));
+}
+function parseToo(bytes, fallbackName = "제목 없음") {
+	let raw = new TextDecoder("utf-8").decode(bytes);
+	if (raw.charCodeAt(0) === 65279) raw = raw.slice(1);
+	let parsed;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		throw new Error("유효한 Tooword(.Too) 문서 형식이 아닙니다.");
+	}
+	if (parsed.format !== "Tooword") throw new Error("Tooword(.Too) 문서 서명이 일치하지 않습니다.");
+	const blocks = Array.isArray(parsed.blocks) ? parsed.blocks : [];
+	const html = typeof parsed.html === "string" && parsed.html.trim().length > 0 ? parsed.html : blocksToHtml(blocks);
+	const text = typeof parsed.text === "string" && parsed.text.length > 0 ? parsed.text : blocksToText(blocks);
+	return {
+		title: typeof parsed.title === "string" && parsed.title.trim().length > 0 ? parsed.title.trim() : fallbackName.replace(/\.too$/i, ""),
+		html,
+		blocks,
+		text,
+		version: typeof parsed.version === "string" ? parsed.version : "1.0"
+	};
+}
+var init_tooFormat = __esmMin((() => {
+	init_hwpxHtml();
+}));
 // src/shared/googleDocs.ts
 /**
 * Google Drive for Desktop의 .gdoc JSON 파일 내용을 파싱한다.
@@ -56140,6 +56857,23 @@ async function fetchCloudInBrowser(descriptor) {
 async function parseBufferInBrowser(data, name) {
 	const bytes = new Uint8Array(data);
 	const ext = (name.includes(".") ? `.${name.split(".").pop()}` : "").toLowerCase();
+	if (ext === ".too" || isTooBytes(bytes)) {
+		const parsed = parseToo(bytes, name);
+		const result = {
+			path: name,
+			name,
+			kind: "too",
+			html: parsed.html,
+			text: parsed.text,
+			meta: {
+				format: "Tooword (.Too)",
+				version: parsed.version,
+				chars: parsed.text.length
+			}
+		};
+		addRecentPath(name, result);
+		return result;
+	}
 	if (ext === ".gdoc") return fetchCloudInBrowser(parseGdocFileContent(new TextDecoder("utf-8").decode(bytes), name));
 	const isZip = bytes.length >= 4 && bytes[0] === 80 && bytes[1] === 75;
 	const isCfb = bytes.length >= 8 && bytes[0] === 208 && bytes[1] === 207 && bytes[2] === 17 && bytes[3] === 224;
@@ -56329,6 +57063,25 @@ function ensureHanMacBridge() {
 	const aiListeners = /* @__PURE__ */ new Set();
 	const menuListeners = /* @__PURE__ */ new Set();
 	const aiControllers = /* @__PURE__ */ new Map();
+	let wakeLockEnabled = false;
+	let wakeLockSentinel = null;
+	const acquireWakeLock = async () => {
+		try {
+			const nav = navigator;
+			if (nav.wakeLock && !wakeLockSentinel) wakeLockSentinel = await nav.wakeLock.request("screen");
+		} catch {}
+	};
+	const releaseWakeLock = async () => {
+		if (wakeLockSentinel) {
+			try {
+				await wakeLockSentinel.release();
+			} catch {}
+			wakeLockSentinel = null;
+		}
+	};
+	document.addEventListener("visibilitychange", () => {
+		if (document.visibilityState === "visible" && wakeLockEnabled) acquireWakeLock();
+	});
 	win.__hanmacNativeOpenBase64 = (base64, name) => {
 		parseBufferInBrowser(base64ToArrayBuffer(base64), name).then((result) => {
 			const docsRaw = localStorage.getItem(STORAGE_DOCS_KEY);
@@ -56350,7 +57103,7 @@ function ensureHanMacBridge() {
 			return new Promise((resolve, reject) => {
 				const input = document.createElement("input");
 				input.type = "file";
-				input.accept = ".hwp,.hwpx,.docx,.doc,.pub,.gdoc,.rtf,.html,.htm,.txt,.md,.markdown";
+				input.accept = ".Too,.too,.hwp,.hwpx,.docx,.doc,.pub,.gdoc,.rtf,.html,.htm,.txt,.md,.markdown";
 				input.style.display = "none";
 				document.body.appendChild(input);
 				input.onchange = async () => {
@@ -56418,6 +57171,26 @@ function ensureHanMacBridge() {
 		async analyzeFurigana(text) {
 			return analyzeFuriganaOffline(text);
 		},
+		async saveToo(payload) {
+			const filename = `${(payload.title || "제목 없음").replace(/[\\/:*?"<>|]/g, " ").trim() || "제목 없음"}.Too`;
+			triggerBrowserDownload(buildToo(payload.blocks, payload.html, payload.title), filename, "application/vnd.tooword+json");
+			const text = blocksToText(payload.blocks);
+			addRecentPath(filename, {
+				path: filename,
+				name: filename,
+				kind: "too",
+				html: payload.html || blocksToHtml(payload.blocks),
+				text,
+				meta: {
+					format: "Tooword (.Too)",
+					chars: text.length
+				}
+			});
+			return {
+				path: filename,
+				name: filename
+			};
+		},
 		async saveHwpx(payload) {
 			const filename = `${(payload.title || "제목 없음").replace(/[\\/:*?"<>|]/g, " ").trim() || "제목 없음"}.hwpx`;
 			triggerBrowserDownload(await buildHwpxUint8(payload.blocks, payload.title), filename, "application/hwp+zip");
@@ -56460,9 +57233,29 @@ function ensureHanMacBridge() {
 		},
 		async exportFile(payload) {
 			const safeTitle = (payload.title || "제목 없음").replace(/[\\/:*?"<>|]/g, " ").trim();
-			if (payload.kind === "docx") {
-				const filename = `${safeTitle}.docx`;
+			if (payload.kind === "hwp") {
+				const filename = `${safeTitle}.hwp`;
+				triggerBrowserDownload(buildHwp5(payload.blocks ?? [], payload.title), filename, "application/x-hwp");
+				return { path: filename };
+			}
+			if (payload.kind === "hwpx") {
+				const filename = `${safeTitle}.hwpx`;
+				triggerBrowserDownload(await buildHwpxUint8(payload.blocks ?? [], payload.title), filename, "application/hwp+zip");
+				return { path: filename };
+			}
+			if (payload.kind === "doc") {
+				const filename = `${safeTitle}.doc`;
+				triggerBrowserDownload(buildRtfDoc(payload.blocks ?? [], payload.title), filename, "application/msword");
+				return { path: filename };
+			}
+			if (payload.kind === "docx" || payload.kind === "gdoc" || payload.kind === "pages") {
+				const filename = `${safeTitle}${payload.kind === "gdoc" ? " (Google Docs)" : payload.kind === "pages" ? " (Pages용)" : ""}.docx`;
 				triggerBrowserDownload(await buildDocx(payload.blocks ?? [], payload.title), filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+				return { path: filename };
+			}
+			if (payload.kind === "pub") {
+				const filename = `${safeTitle}.pub`;
+				triggerBrowserDownload(buildPub(payload.blocks ?? [], payload.title), filename, "application/x-mspublisher");
 				return { path: filename };
 			}
 			if (payload.kind === "pdf") {
@@ -56619,6 +57412,21 @@ function ensureHanMacBridge() {
 			} catch {}
 			return Boolean(document.fullscreenElement);
 		},
+		async setKeepScreenOn(enabled) {
+			wakeLockEnabled = Boolean(enabled);
+			try {
+				window.AndroidHanMac?.setKeepScreenOn?.(wakeLockEnabled);
+			} catch {}
+			try {
+				window.webkit?.messageHandlers?.hanmac?.postMessage({
+					action: "setKeepScreenOn",
+					enabled: wakeLockEnabled
+				});
+			} catch {}
+			if (wakeLockEnabled) await acquireWakeLock();
+			else await releaseWakeLock();
+			return wakeLockEnabled;
+		},
 		async confirmDiscard() {
 			return window.confirm("저장하지 않은 변경 사항이 있습니다. 계속할까요?");
 		},
@@ -56639,6 +57447,8 @@ var init_webBridge = __esmMin((() => {
 	init_fxp();
 	init_docAndPub();
 	init_docx();
+	init_exportFormats();
+	init_tooFormat();
 	init_googleDocs();
 	init_furigana();
 	init_hwpxHtml();
@@ -56709,4 +57519,4 @@ var init_styles = __esmMin((() => {}));
 	(0, import_client.createRoot)(container).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
 })))();
 
-//# sourceMappingURL=index-BR2WtJtf.js.map</script></body></html>
+//# sourceMappingURL=index-BYSHHZiC.js.map</script></body></html>

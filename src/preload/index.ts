@@ -4,7 +4,8 @@ import type {
   ExportPayload,
   HanMacAPI,
   MenuAction,
-  SaveHwpxPayload
+  SaveHwpxPayload,
+  SaveTooPayload
 } from '../shared/types'
 
 const api: HanMacAPI = {
@@ -16,6 +17,7 @@ const api: HanMacAPI = {
   parseBuffer: (data: ArrayBuffer, name: string) =>
     ipcRenderer.invoke('file:parse-buffer', data, name),
   analyzeFurigana: (text: string) => ipcRenderer.invoke('text:furigana', text),
+  saveToo: (payload: SaveTooPayload) => ipcRenderer.invoke('file:save-too', payload),
   saveHwpx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-hwpx', payload),
   saveDocx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-docx', payload),
   exportFile: (payload: ExportPayload) => ipcRenderer.invoke('file:export', payload),
@@ -40,6 +42,8 @@ const api: HanMacAPI = {
     ipcRenderer.send('window:set-title', title, dirty),
   setFullScreen: (fullscreen: boolean) =>
     ipcRenderer.invoke('window:set-fullscreen', fullscreen),
+  setKeepScreenOn: (enabled: boolean) =>
+    ipcRenderer.invoke('window:set-keep-screen-on', enabled),
   confirmDiscard: () => ipcRenderer.invoke('dialog:confirm-discard'),
   showItemInFolder: (path: string) => ipcRenderer.invoke('shell:show-item', path),
   getVersion: () => ipcRenderer.invoke('app:version'),

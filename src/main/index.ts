@@ -4,6 +4,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  powerSaveBlocker,
   session,
   shell,
   type MenuItemConstructorOptions
@@ -33,6 +34,8 @@ import {
   parseRtf
 } from '../shared/docAndPub'
 import { buildDocx, isDocxArchive, parseDocx, DocxError } from '../shared/docx'
+import { buildHwp5, buildPub, buildRtfDoc } from '../shared/exportFormats'
+import { buildToo, isTooBytes, parseToo } from '../shared/tooFormat'
 import {
   parseGdocFileContent,
   resolveCloudDocumentInput,
@@ -56,7 +59,8 @@ import type {
   OpenMeta,
   OpenResult,
   SaveHwpxPayload,
-  SaveResult
+  SaveResult,
+  SaveTooPayload
 } from '../shared/types'
 
 const execFileAsync = promisify(execFile)
@@ -66,6 +70,23 @@ app.setName('Tooword')
 let mainWindow: BrowserWindow | null = null
 let pendingOpenPath: string | null = null
 let isDirty = false
+let sleepBlockerId: number | null = null
+
+function updateKeepScreenOn(enabled: boolean): boolean {
+  if (enabled) {
+    if (sleepBlockerId === null || !powerSaveBlocker.isStarted(sleepBlockerId)) {
+      sleepBlockerId = powerSaveBlocker.start('prevent-display-sleep')
+    }
+    return powerSaveBlocker.isStarted(sleepBlockerId)
+  }
+  if (sleepBlockerId !== null) {
+    if (powerSaveBlocker.isStarted(sleepBlockerId)) {
+      powerSaveBlocker.stop(sleepBlockerId)
+    }
+    sleepBlockerId = null
+  }
+  return false
+}
 
 const aiControllers = new Map<string, AbortController>()
 
@@ -121,6 +142,7 @@ if (!gotLock) {
   })
 
   app.on('before-quit', () => {
+    updateKeepScreenOn(false)
     for (const controller of aiControllers.values()) controller.abort()
   })
 }
@@ -186,6 +208,7 @@ function createWindow(): void {
   })
 
   win.on('closed', () => {
+    updateKeepScreenOn(false)
     mainWindow = null
     isDirty = false
   })
@@ -224,6 +247,8 @@ function registerIpc(): void {
         {
           name: '지원하는 모든 문서',
           extensions: [
+            'Too',
+            'too',
             'hwp',
             'hwpx',
             'docx',
@@ -238,6 +263,7 @@ function registerIpc(): void {
             'markdown'
           ]
         },
+        { name: 'Tooword 문서 (.Too)', extensions: ['Too', 'too'] },
         { name: '한글 문서 (HWP, HWPX)', extensions: ['hwp', 'hwpx'] },
         {
           name: 'Microsoft Word · Publisher (DOCX, DOC, PUB)',
@@ -310,11 +336,37 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(
+    'file:save-too',
+    async (_event, payload: SaveTooPayload): Promise<SaveResult | null> => {
+      const bytes = buildToo(payload.blocks, payload.html, payload.title)
+      let target = payload.defaultPath ?? null
+      if (target && !/\.too$/i.test(target)) target = null
+
+      if (!target || payload.forceDialog) {
+        if (!mainWindow) return null
+        const result = await dialog.showSaveDialog(mainWindow, {
+          title: 'Tooword 문서(.Too)로 저장',
+          defaultPath: target ?? `${safeFileName(payload.title) || '제목 없음'}.Too`,
+          filters: [{ name: 'Tooword 문서 (.Too)', extensions: ['Too', 'too'] }]
+        })
+        if (result.canceled || !result.filePath) return null
+        target = result.filePath
+      }
+
+      if (!/\.too$/i.test(target)) target += '.Too'
+      await writeFile(target, Buffer.from(bytes))
+      addRecent(target)
+      buildMenu()
+      return { path: target, name: basename(target) }
+    }
+  )
+
+  ipcMain.handle(
     'file:save-hwpx',
     async (_event, payload: SaveHwpxPayload): Promise<SaveResult | null> => {
       const buffer = await buildHwpx(payload.blocks, payload.title)
       let target = payload.defaultPath ?? null
-      if (target && /\.(hwp|doc|pub|gdoc)$/i.test(target)) target = null
+      if (target && /\.(too|hwp|doc|pub|gdoc)$/i.test(target)) target = null
 
       if (!target || payload.forceDialog) {
         if (!mainWindow) return null
@@ -340,7 +392,7 @@ function registerIpc(): void {
     async (_event, payload: SaveHwpxPayload): Promise<SaveResult | null> => {
       const bytes = await buildDocx(payload.blocks, payload.title)
       let target = payload.defaultPath ?? null
-      if (target && /\.(hwp|hwpx|doc|pub|gdoc)$/i.test(target)) target = null
+      if (target && /\.(too|hwp|hwpx|doc|pub|gdoc)$/i.test(target)) target = null
 
       if (!target || payload.forceDialog) {
         if (!mainWindow) return null
@@ -365,54 +417,133 @@ function registerIpc(): void {
     'file:export',
     async (_event, payload: ExportPayload): Promise<ExportResult | null> => {
       if (!mainWindow) return null
-      const extension =
-        payload.kind === 'docx'
-          ? 'docx'
-          : payload.kind === 'html'
-            ? 'html'
-            : payload.kind === 'markdown'
-              ? 'md'
-              : payload.kind === 'pdf'
-                ? 'pdf'
-                : 'txt'
+      const baseTitle = safeFileName(payload.title) || '제목 없음'
+      const hasApplePages = process.platform === 'darwin' && existsSync('/Applications/Pages.app')
+
+      let dialogTitle = '다른 포맷으로 저장하기'
+      let extension = 'txt'
+      let filterName = '텍스트 문서'
+      let defaultPath = payload.defaultPath ?? `${baseTitle}.txt`
+
+      switch (payload.kind) {
+        case 'hwp':
+          dialogTitle = '다른 포맷으로 저장: HWP (한글)'
+          extension = 'hwp'
+          filterName = '한글 문서 (HWP 5.0)'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.hwp`
+          break
+        case 'hwpx':
+          dialogTitle = '다른 포맷으로 저장: HWPX (한글 표준)'
+          extension = 'hwpx'
+          filterName = '한글 표준 문서 (HWPX)'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.hwpx`
+          break
+        case 'doc':
+          dialogTitle = '다른 포맷으로 저장: Word 97-2004 (DOC)'
+          extension = 'doc'
+          filterName = 'Microsoft Word 97-2004 문서 (DOC)'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.doc`
+          break
+        case 'docx':
+          dialogTitle = '다른 포맷으로 저장: Microsoft Word (DOCX)'
+          extension = 'docx'
+          filterName = 'Microsoft Word 문서 (DOCX)'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.docx`
+          break
+        case 'gdoc':
+          dialogTitle = '다른 포맷으로 저장: 구글독스 (Google Docs 호환)'
+          extension = 'docx'
+          filterName = 'Google Docs 호환 문서 (DOCX)'
+          defaultPath = join(findGoogleDriveRoot(), `${baseTitle} (Google Docs).docx`)
+          break
+        case 'pages':
+          dialogTitle = hasApplePages
+            ? '다른 포맷으로 저장: 맥 페이지스 (Apple Pages)'
+            : '다른 포맷으로 저장: 맥 페이지스 (Apple Pages 호환)'
+          extension = hasApplePages ? 'pages' : 'docx'
+          filterName = hasApplePages
+            ? 'Apple Pages 문서 (.pages)'
+            : 'Apple Pages 호환 문서 (DOCX)'
+          defaultPath = hasApplePages
+            ? `${baseTitle}.pages`
+            : `${baseTitle} (Pages용).docx`
+          break
+        case 'pub':
+          dialogTitle = '다른 포맷으로 저장: Microsoft Publisher (.pub)'
+          extension = 'pub'
+          filterName = 'Microsoft Publisher 문서 (PUB)'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.pub`
+          break
+        case 'pdf':
+          dialogTitle = 'PDF로 저장'
+          extension = 'pdf'
+          filterName = 'PDF 문서'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.pdf`
+          break
+        case 'html':
+          dialogTitle = '웹 페이지(HTML)로 저장'
+          extension = 'html'
+          filterName = 'HTML 문서'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.html`
+          break
+        case 'markdown':
+          dialogTitle = 'Markdown으로 저장'
+          extension = 'md'
+          filterName = 'Markdown 문서'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.md`
+          break
+        default:
+          dialogTitle = '일반 텍스트로 저장'
+          extension = 'txt'
+          filterName = '텍스트 문서'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.txt`
+          break
+      }
+
       const result = await dialog.showSaveDialog(mainWindow, {
-        title: '내보내기',
-        defaultPath:
-          payload.defaultPath ??
-          `${safeFileName(payload.title) || '제목 없음'}.${extension}`,
-        filters: [
-          {
-            name:
-              payload.kind === 'docx'
-                ? 'Microsoft Word 문서 (DOCX)'
-                : payload.kind === 'html'
-                  ? 'HTML 문서'
-                  : payload.kind === 'markdown'
-                    ? 'Markdown 문서'
-                    : payload.kind === 'pdf'
-                      ? 'PDF 문서'
-                      : '텍스트 문서',
-            extensions: [extension]
-          }
-        ]
+        title: dialogTitle,
+        defaultPath,
+        filters: [{ name: filterName, extensions: [extension] }]
       })
       if (result.canceled || !result.filePath) return null
-      if (/\.(hwp|doc|pub)$/i.test(result.filePath)) {
-        await dialog.showMessageBox(mainWindow, {
-          type: 'warning',
-          buttons: ['확인'],
-          defaultId: 0,
-          message: '원본 바이너리 파일은 덮어쓸 수 없습니다.',
-          detail: '원본 문서를 보존하기 위해 다른 이름이나 확장자를 선택해 주세요.'
-        })
-        return null
+      let target = result.filePath
+      if (!target.toLowerCase().endsWith(`.${extension}`)) {
+        target += `.${extension}`
       }
-      const target = result.filePath
 
       if (payload.kind === 'pdf') {
         await exportPdf(target, payload.title, payload.html ?? '')
-      } else if (payload.kind === 'docx') {
+      } else if (payload.kind === 'hwp') {
+        const bytes = buildHwp5(payload.blocks ?? [], payload.title)
+        await writeFile(target, Buffer.from(bytes))
+      } else if (payload.kind === 'hwpx') {
+        const buffer = await buildHwpx(payload.blocks ?? [], payload.title)
+        await writeFile(target, buffer)
+      } else if (payload.kind === 'doc') {
+        const docBuf = await buildDocWithMacTextUtil(payload.html ?? '', payload.title)
+        if (docBuf) {
+          await writeFile(target, docBuf)
+        } else {
+          const rtfBytes = buildRtfDoc(payload.blocks ?? [], payload.title)
+          await writeFile(target, Buffer.from(rtfBytes))
+        }
+      } else if (payload.kind === 'docx' || payload.kind === 'gdoc') {
         const bytes = await buildDocx(payload.blocks ?? [], payload.title)
+        await writeFile(target, Buffer.from(bytes))
+      } else if (payload.kind === 'pages') {
+        const docxBytes = await buildDocx(payload.blocks ?? [], payload.title)
+        if (hasApplePages && /\.pages$/i.test(target)) {
+          const ok = await convertDocxToPagesWithAppleScript(Buffer.from(docxBytes), target)
+          if (!ok) {
+            const fallbackTarget = target.replace(/\.pages$/i, ' (Pages용).docx')
+            await writeFile(fallbackTarget, Buffer.from(docxBytes))
+            target = fallbackTarget
+          }
+        } else {
+          await writeFile(target, Buffer.from(docxBytes))
+        }
+      } else if (payload.kind === 'pub') {
+        const bytes = buildPub(payload.blocks ?? [], payload.title)
         await writeFile(target, Buffer.from(bytes))
       } else {
         const content =
@@ -504,6 +635,10 @@ function registerIpc(): void {
     }
     return win.isFullScreen()
   })
+
+  ipcMain.handle('window:set-keep-screen-on', (_event, enabled: boolean): boolean => {
+    return updateKeepScreenOn(Boolean(enabled))
+  })
 }
 
 // MARK: - 파일 열기
@@ -539,6 +674,65 @@ async function convertWithMacTextUtil(
     return { html: bodyHtml, text }
   } catch {
     return null
+  } finally {
+    if (tempDir) {
+      await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+    }
+  }
+}
+
+async function buildDocWithMacTextUtil(bodyHtml: string, title: string): Promise<Buffer | null> {
+  if (process.platform !== 'darwin' || !existsSync('/usr/bin/textutil')) return null
+  let tempDir: string | null = null
+  try {
+    tempDir = await mkdtemp(join(tmpdir(), 'tooword-doc-out-'))
+    const htmlPath = join(tempDir, 'input.html')
+    const docPath = join(tempDir, 'output.doc')
+    const fullHtml = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${escapeHtml(
+      title || 'Tooword'
+    )}</title></head><body>${bodyHtml}</body></html>`
+    await writeFile(htmlPath, fullHtml, 'utf8')
+    await execFileAsync('/usr/bin/textutil', [
+      '-convert',
+      'doc',
+      '-inputencoding',
+      'UTF-8',
+      '-output',
+      docPath,
+      htmlPath
+    ])
+    return await readFile(docPath)
+  } catch {
+    return null
+  } finally {
+    if (tempDir) {
+      await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+    }
+  }
+}
+
+async function convertDocxToPagesWithAppleScript(
+  docxBuffer: Buffer,
+  targetPagesPath: string
+): Promise<boolean> {
+  if (process.platform !== 'darwin' || !existsSync('/Applications/Pages.app')) return false
+  let tempDir: string | null = null
+  try {
+    tempDir = await mkdtemp(join(tmpdir(), 'tooword-pages-'))
+    const tempDocx = join(tempDir, 'source.docx')
+    await writeFile(tempDocx, docxBuffer)
+    const esc = (p: string): string => p.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    const script = `
+      tell application "Pages"
+        set srcDoc to open POSIX file "${esc(tempDocx)}"
+        save srcDoc in POSIX file "${esc(targetPagesPath)}"
+        close srcDoc saving no
+      end tell
+    `
+    await execFileAsync('/usr/bin/osascript', ['-e', script], { timeout: 20000 })
+    return existsSync(targetPagesPath)
+  } catch {
+    return false
   } finally {
     if (tempDir) {
       await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
@@ -733,6 +927,23 @@ async function parseBuffer(
   name: string,
   extension = extname(name).toLowerCase()
 ): Promise<OpenResult> {
+  // 0. Native Tooword (.Too / .too) format
+  if (extension === '.too' || isTooBytes(buffer)) {
+    const parsed = parseToo(buffer, name)
+    return {
+      path: null,
+      name,
+      kind: 'too',
+      html: parsed.html,
+      text: parsed.text,
+      meta: {
+        format: 'Tooword (.Too)',
+        version: parsed.version,
+        chars: parsed.text.length
+      }
+    }
+  }
+
   // 1. Google Docs (.gdoc) shortcut file
   if (extension === '.gdoc') {
     const rawText = decodeText(buffer)
@@ -1089,7 +1300,7 @@ function safeFileName(value: string): string {
 function fileFromArgv(argv: string[]): string | null {
   for (const arg of argv.slice(1)) {
     if (arg.startsWith('-')) continue
-    if (!/\.(hwp|hwpx|docx?|pub|gdoc|rtf|html?|txt|md|markdown)$/i.test(arg)) continue
+    if (!/\.(too|hwp|hwpx|docx?|pub|gdoc|rtf|html?|txt|md|markdown)$/i.test(arg)) continue
     if (existsSync(arg)) return arg
   }
   return null
@@ -1247,12 +1458,12 @@ function buildMenu(): void {
         { type: 'separator' },
         { role: 'close', label: '닫기' },
         {
-          label: '저장…',
+          label: '저장 (.Too)…',
           accelerator: 'CmdOrCtrl+S',
           click: () => send({ type: 'save' })
         },
         {
-          label: '별도 저장…',
+          label: '별도 저장 (.Too)…',
           accelerator: 'CmdOrCtrl+Shift+S',
           click: () => send({ type: 'save-as' })
         },
@@ -1262,10 +1473,16 @@ function buildMenu(): void {
         },
         { type: 'separator' },
         {
-          label: '다음으로 내보내기',
+          label: '다른 포맷으로 저장하기',
           submenu: [
-            { label: 'HWPX (한글 표준)…', click: () => send({ type: 'export-hwpx' }) },
-            { label: 'Word (DOCX)…', click: () => send({ type: 'export-docx' }) },
+            { label: 'HWP (한글 .hwp)…', click: () => send({ type: 'export-hwp' }) },
+            { label: 'HWPX (한글 표준 .hwpx)…', click: () => send({ type: 'export-hwpx' }) },
+            { label: 'DOC (Word 97-2004 .doc)…', click: () => send({ type: 'export-doc' }) },
+            { label: 'DOCX (Microsoft Word .docx)…', click: () => send({ type: 'export-docx' }) },
+            { label: '구글독스 (Google Docs)…', click: () => send({ type: 'export-gdoc' }) },
+            { label: '맥 페이지스 (Apple Pages)…', click: () => send({ type: 'export-pages' }) },
+            { label: 'Microsoft Publisher (.pub)…', click: () => send({ type: 'export-pub' }) },
+            { type: 'separator' },
             { label: 'PDF…', click: () => send({ type: 'export-pdf' }) },
             { label: '웹 페이지 (HTML)…', click: () => send({ type: 'export-html' }) },
             { label: 'Markdown…', click: () => send({ type: 'export-markdown' }) },

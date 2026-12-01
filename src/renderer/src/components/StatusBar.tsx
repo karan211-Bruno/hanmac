@@ -17,6 +17,7 @@ interface Props {
 }
 
 const KIND_LABEL: Record<FileKind, string> = {
+  too: 'Too',
   hwp: 'HWP',
   hwpx: 'HWPX',
   docx: 'DOCX',

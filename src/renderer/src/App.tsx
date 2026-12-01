@@ -28,6 +28,7 @@ import type {
   AiProvider,
   AiPublicSettings,
   AiSettingsPatch,
+  ExportKind,
   ExportPayload,
   FileKind,
   MenuAction,
@@ -183,7 +184,7 @@ export default function App() {
       }),
       Placeholder.configure({
         placeholder:
-          '여기에 입력하거나 HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub) 파일을 끌어다 놓으세요.'
+          '여기에 입력하거나 .Too · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub) 파일을 끌어다 놓으세요.'
       }),
       CharacterCount,
       Table.configure({ resizable: true, allowTableNodeSelection: true }),
@@ -258,6 +259,12 @@ export default function App() {
   useEffect(() => {
     const active = readingMode && !welcome
     void window.hanmac.setFullScreen?.(active)
+    void window.hanmac.setKeepScreenOn?.(active)
+    return () => {
+      if (active) {
+        void window.hanmac.setKeepScreenOn?.(false)
+      }
+    }
   }, [readingMode, welcome])
 
   useEffect(() => {
@@ -465,6 +472,43 @@ export default function App() {
     }, 0)
   }
 
+  const saveToo = async (forceDialog: boolean): Promise<void> => {
+    if (!editor) return
+    const canSaveInPlace = docState.kind === 'too' && !!docState.path
+    const defaultPath = canSaveInPlace
+      ? docState.path
+      : siblingPath(docState.path, 'Too')
+
+    setBusy('Tooword(.Too)로 저장하는 중…')
+    try {
+      const html = editor.getHTML()
+      const blocks = htmlToBlocks(html)
+      const result = await window.hanmac.saveToo({
+        blocks,
+        html,
+        title: titleFromName(docState.name),
+        defaultPath,
+        forceDialog: forceDialog || !canSaveInPlace
+      })
+      if (!result) return
+      setDocState((previous) => ({
+        ...previous,
+        path: result.path,
+        name: result.name,
+        kind: 'too',
+        meta: { format: 'Tooword (.Too)' }
+      }))
+      setDirty(false)
+      setHwpNotice(null)
+      showToast(`저장했습니다 (.Too) · ${result.name}`, 'success')
+      void refreshRecent()
+    } catch (error) {
+      showToast(errorMessage(error), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const saveHwpx = async (forceDialog: boolean): Promise<void> => {
     if (!editor) return
     const canSaveInPlace = docState.kind === 'hwpx' && !!docState.path
@@ -536,32 +580,37 @@ export default function App() {
   }
 
   const saveCurrentDocument = async (): Promise<void> => {
-    if (docState.kind === 'docx' || docState.kind === 'doc') {
-      await saveDocx(docState.kind !== 'docx')
-    } else {
-      await saveHwpx(false)
-    }
+    // 기본 저장 포맷은 .Too
+    await saveToo(false)
   }
 
-  const exportDocument = async (
-    kind: 'docx' | 'html' | 'text' | 'markdown' | 'pdf'
-  ): Promise<void> => {
+  const exportDocument = async (kind: ExportKind): Promise<void> => {
     if (!editor) return
-    if (kind === 'docx') {
-      await saveDocx(true)
-      return
+    const labelMap: Record<ExportKind, string> = {
+      hwp: 'HWP',
+      hwpx: 'HWPX',
+      doc: 'DOC',
+      docx: 'DOCX',
+      gdoc: '구글독스',
+      pages: '맥 페이지스',
+      pub: 'Microsoft Publisher',
+      pdf: 'PDF',
+      html: 'HTML',
+      markdown: 'Markdown',
+      text: '텍스트'
     }
-    setBusy('내보내는 중…')
+    setBusy(`${labelMap[kind]} 포맷으로 저장하는 중…`)
     try {
       const title = titleFromName(docState.name)
-      const blocks = htmlToBlocks(editor.getHTML())
+      const html = editor.getHTML()
+      const blocks = htmlToBlocks(html)
       let payload: ExportPayload
 
       if (kind === 'html') {
         payload = {
           kind,
           title,
-          html: standaloneHtml(title, editor.getHTML()),
+          html: standaloneHtml(title, html),
           defaultPath: siblingPath(docState.path, 'html')
         }
       } else if (kind === 'markdown') {
@@ -578,19 +627,41 @@ export default function App() {
           text: blocksToText(blocks),
           defaultPath: siblingPath(docState.path, 'txt')
         }
+      } else if (kind === 'pdf') {
+        payload = {
+          kind,
+          title,
+          html,
+          defaultPath: siblingPath(docState.path, 'pdf')
+        }
+      } else if (kind === 'gdoc' || kind === 'pages') {
+        payload = {
+          kind,
+          title,
+          blocks,
+          html
+        }
       } else {
         payload = {
           kind,
           title,
-          html: editor.getHTML(),
-          defaultPath: siblingPath(docState.path, 'pdf')
+          blocks,
+          html,
+          defaultPath: siblingPath(docState.path, kind)
         }
       }
 
       const result = await window.hanmac.exportFile(payload)
       if (result) {
         const fileName = result.path.split(/[\\/]/).pop() ?? result.path
-        showToast(`내보냈습니다 · ${fileName}`, 'success')
+        const extraNote =
+          kind === 'gdoc'
+            ? ' (Google Docs에서 바로 열 수 있습니다)'
+            : kind === 'pages' && !/\.pages$/i.test(fileName)
+              ? ' (맥 페이지스에서 바로 열 수 있습니다)'
+              : ''
+        showToast(`${labelMap[kind]}로 저장했습니다 · ${fileName}${extraNote}`, 'success')
+        void refreshRecent()
       }
     } catch (error) {
       showToast(errorMessage(error), 'error')
@@ -831,12 +902,29 @@ export default function App() {
         void saveCurrentDocument()
         break
       case 'save-as':
+        void saveToo(true)
+        break
+      case 'export-hwp':
+        void exportDocument('hwp')
+        break
       case 'export-hwpx':
-        void saveHwpx(true)
+        void exportDocument('hwpx')
+        break
+      case 'export-doc':
+        void exportDocument('doc')
         break
       case 'save-docx':
       case 'export-docx':
-        void saveDocx(true)
+        void exportDocument('docx')
+        break
+      case 'export-gdoc':
+        void exportDocument('gdoc')
+        break
+      case 'export-pages':
+        void exportDocument('pages')
+        break
+      case 'export-pub':
+        void exportDocument('pub')
         break
       case 'print':
         void exportDocument('pdf')
@@ -1282,7 +1370,7 @@ export default function App() {
           <div className="drop-card">
             <Upload size={30} />
             <strong>파일을 놓아 열기</strong>
-            <span>HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub)</span>
+            <span>.Too · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub)</span>
           </div>
         </div>
       )}

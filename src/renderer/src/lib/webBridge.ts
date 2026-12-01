@@ -7,6 +7,8 @@ import {
   parseRtf
 } from '../../../shared/docAndPub'
 import { buildDocx, isDocxArchive, parseDocx } from '../../../shared/docx'
+import { buildHwp5, buildPub, buildRtfDoc } from '../../../shared/exportFormats'
+import { buildToo, isTooBytes, parseToo } from '../../../shared/tooFormat'
 import {
   parseGdocFileContent,
   resolveCloudDocumentInput,
@@ -34,7 +36,8 @@ import type {
   OpenMeta,
   OpenResult,
   SaveHwpxPayload,
-  SaveResult
+  SaveResult,
+  SaveTooPayload
 } from '../../../shared/types'
 
 declare global {
@@ -49,6 +52,7 @@ declare global {
     AndroidHanMac?: {
       saveFile(filename: string, mimeType: string, base64: string): void
       exportPdf(title: string, html: string): void
+      setKeepScreenOn?(enabled: boolean): void
     }
     __hanmacNativeOpenBase64?: (base64: string, name: string, path?: string) => void
     __hanmacNativeMenuAction?: (action: MenuAction) => void
@@ -1367,6 +1371,24 @@ async function parseBufferInBrowser(data: ArrayBuffer, name: string): Promise<Op
   const bytes = new Uint8Array(data)
   const ext = (name.includes('.') ? `.${name.split('.').pop()!}` : '').toLowerCase()
 
+  if (ext === '.too' || isTooBytes(bytes)) {
+    const parsed = parseToo(bytes, name)
+    const result: OpenResult = {
+      path: name,
+      name,
+      kind: 'too',
+      html: parsed.html,
+      text: parsed.text,
+      meta: {
+        format: 'Tooword (.Too)',
+        version: parsed.version,
+        chars: parsed.text.length
+      }
+    }
+    addRecentPath(name, result)
+    return result
+  }
+
   if (ext === '.gdoc') {
     const rawText = new TextDecoder('utf-8').decode(bytes)
     const descriptor = parseGdocFileContent(rawText, name)
@@ -1585,6 +1607,39 @@ export function ensureHanMacBridge(): void {
   const menuListeners = new Set<(action: MenuAction) => void>()
   const aiControllers = new Map<string, AbortController>()
 
+  let wakeLockEnabled = false
+  let wakeLockSentinel: { release(): Promise<void> } | null = null
+
+  const acquireWakeLock = async (): Promise<void> => {
+    try {
+      const nav = navigator as Navigator & {
+        wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> }
+      }
+      if (nav.wakeLock && !wakeLockSentinel) {
+        wakeLockSentinel = await nav.wakeLock.request('screen')
+      }
+    } catch {
+      // ignore if unsupported or blocked
+    }
+  }
+
+  const releaseWakeLock = async (): Promise<void> => {
+    if (wakeLockSentinel) {
+      try {
+        await wakeLockSentinel.release()
+      } catch {
+        // ignore
+      }
+      wakeLockSentinel = null
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && wakeLockEnabled) {
+      void acquireWakeLock()
+    }
+  })
+
   win.__hanmacNativeOpenBase64 = (base64: string, name: string) => {
     const buffer = base64ToArrayBuffer(base64)
     void parseBufferInBrowser(buffer, name).then((result) => {
@@ -1613,7 +1668,7 @@ export function ensureHanMacBridge(): void {
       return new Promise((resolve, reject) => {
         const input = document.createElement('input')
         input.type = 'file'
-        input.accept = '.hwp,.hwpx,.docx,.doc,.pub,.gdoc,.rtf,.html,.htm,.txt,.md,.markdown'
+        input.accept = '.Too,.too,.hwp,.hwpx,.docx,.doc,.pub,.gdoc,.rtf,.html,.htm,.txt,.md,.markdown'
         input.style.display = 'none'
         document.body.appendChild(input)
         input.onchange = async () => {
@@ -1691,6 +1746,23 @@ export function ensureHanMacBridge(): void {
       return analyzeFuriganaOffline(text)
     },
 
+    async saveToo(payload: SaveTooPayload): Promise<SaveResult | null> {
+      const safeTitle = (payload.title || '제목 없음').replace(/[\\/:*?"<>|]/g, ' ').trim()
+      const filename = `${safeTitle || '제목 없음'}.Too`
+      const bytes = buildToo(payload.blocks, payload.html, payload.title)
+      triggerBrowserDownload(bytes, filename, 'application/vnd.tooword+json')
+      const text = blocksToText(payload.blocks)
+      addRecentPath(filename, {
+        path: filename,
+        name: filename,
+        kind: 'too',
+        html: payload.html || blocksToHtml(payload.blocks),
+        text,
+        meta: { format: 'Tooword (.Too)', chars: text.length }
+      })
+      return { path: filename, name: filename }
+    },
+
     async saveHwpx(payload: SaveHwpxPayload): Promise<SaveResult | null> {
       const safeTitle = (payload.title || '제목 없음').replace(/[\\/:*?"<>|]/g, ' ').trim()
       const filename = `${safeTitle || '제목 없음'}.hwpx`
@@ -1731,14 +1803,44 @@ export function ensureHanMacBridge(): void {
 
     async exportFile(payload: ExportPayload): Promise<ExportResult | null> {
       const safeTitle = (payload.title || '제목 없음').replace(/[\\/:*?"<>|]/g, ' ').trim()
-      if (payload.kind === 'docx') {
-        const filename = `${safeTitle}.docx`
+      if (payload.kind === 'hwp') {
+        const filename = `${safeTitle}.hwp`
+        const bytes = buildHwp5(payload.blocks ?? [], payload.title)
+        triggerBrowserDownload(bytes, filename, 'application/x-hwp')
+        return { path: filename }
+      }
+      if (payload.kind === 'hwpx') {
+        const filename = `${safeTitle}.hwpx`
+        const bytes = await buildHwpxUint8(payload.blocks ?? [], payload.title)
+        triggerBrowserDownload(bytes, filename, 'application/hwp+zip')
+        return { path: filename }
+      }
+      if (payload.kind === 'doc') {
+        const filename = `${safeTitle}.doc`
+        const bytes = buildRtfDoc(payload.blocks ?? [], payload.title)
+        triggerBrowserDownload(bytes, filename, 'application/msword')
+        return { path: filename }
+      }
+      if (payload.kind === 'docx' || payload.kind === 'gdoc' || payload.kind === 'pages') {
+        const suffix =
+          payload.kind === 'gdoc'
+            ? ' (Google Docs)'
+            : payload.kind === 'pages'
+              ? ' (Pages용)'
+              : ''
+        const filename = `${safeTitle}${suffix}.docx`
         const bytes = await buildDocx(payload.blocks ?? [], payload.title)
         triggerBrowserDownload(
           bytes,
           filename,
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         )
+        return { path: filename }
+      }
+      if (payload.kind === 'pub') {
+        const filename = `${safeTitle}.pub`
+        const bytes = buildPub(payload.blocks ?? [], payload.title)
+        triggerBrowserDownload(bytes, filename, 'application/x-mspublisher')
         return { path: filename }
       }
       if (payload.kind === 'pdf') {
@@ -1899,6 +2001,29 @@ export function ensureHanMacBridge(): void {
         // Fullscreen API unavailable or blocked in WebView
       }
       return Boolean(document.fullscreenElement)
+    },
+
+    async setKeepScreenOn(enabled: boolean): Promise<boolean> {
+      wakeLockEnabled = Boolean(enabled)
+      try {
+        window.AndroidHanMac?.setKeepScreenOn?.(wakeLockEnabled)
+      } catch {
+        // ignore
+      }
+      try {
+        window.webkit?.messageHandlers?.hanmac?.postMessage({
+          action: 'setKeepScreenOn',
+          enabled: wakeLockEnabled
+        })
+      } catch {
+        // ignore
+      }
+      if (wakeLockEnabled) {
+        await acquireWakeLock()
+      } else {
+        await releaseWakeLock()
+      }
+      return wakeLockEnabled
     },
 
     async confirmDiscard(): Promise<boolean> {

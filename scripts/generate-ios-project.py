@@ -92,6 +92,12 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
                 self.presentPrintOrPdf(title: title, bodyHtml: html)
             }
 
+        case "setKeepScreenOn":
+            let enabled = (body["enabled"] as? Bool) ?? false
+            DispatchQueue.main.async {
+                UIApplication.shared.isIdleTimerDisabled = enabled
+            }
+
         default:
             break
         }
@@ -107,7 +113,7 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
         let fileName = url.lastPathComponent
             .replacingOccurrences(of: "\\\\", with: "\\\\\\\\")
             .replacingOccurrences(of: "'", with: "\\\\'")
-        let js = "window.__hanmacNativeOpenBase64 && window.__hanmacNativeOpenBase64('\(base64)', '\(fileName)');"
+        let js = "window.__hanmacNativeOpenBase64 && window.__hanmacNativeOpenBase64('\\(base64)', '\\(fileName)');"
         DispatchQueue.main.async {
             self.webView?.evaluateJavaScript(js, completionHandler: nil)
         }

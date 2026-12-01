@@ -41,7 +41,7 @@ const DEFAULT_PREFS: ReadingPrefs = {
   layout: 'spread',
   theme: 'paper',
   font: 'serif',
-  fontSize: 17,
+  fontSize: 18,
   lineHeight: 1.95,
   paraSpacing: 0.75,
   align: 'justify',
@@ -83,24 +83,29 @@ interface Props {
   onContextMenu?: (event: React.MouseEvent<HTMLDivElement>) => void
 }
 
-/** HTML 본문을 문단/표/제목 단위 블록 배열과 페이지들로 분할한다. */
-function paginateHtml(html: string, prefs: ReadingPrefs): string[][] {
+/** 현재 화면 크기와 읽기 설정에 맞게 HTML 본문을 페이지 단위로 분할한다. */
+function paginateHtml(
+  html: string,
+  prefs: ReadingPrefs,
+  viewport: { width: number; height: number }
+): string[][] {
   if (typeof DOMParser === 'undefined') return [[html || '<p></p>']]
   const doc = new DOMParser().parseFromString(`<div id="read-root">${html}</div>`, 'text/html')
   const root = doc.getElementById('read-root')
   if (!root) return [[html || '<p></p>']]
 
-  const charsPerLine =
-    prefs.margin === 'narrow'
-      ? Math.max(18, Math.floor(450 / prefs.fontSize))
-      : prefs.margin === 'wide'
-        ? Math.max(22, Math.floor(620 / prefs.fontSize))
-        : Math.max(20, Math.floor(530 / prefs.fontSize))
+  const horizontalPad =
+    prefs.margin === 'narrow' ? 112 : prefs.margin === 'wide' ? 42 : 72
+  const columnWidth =
+    prefs.layout === 'spread'
+      ? Math.max(260, viewport.width / 2 - horizontalPad * 2)
+      : Math.max(320, Math.min(920, viewport.width - horizontalPad * 2))
 
-  const linesPerPage = Math.max(
-    10,
-    Math.floor(760 / (prefs.fontSize * prefs.lineHeight))
-  )
+  // 한글/일본어 기준 1글자 폭 ≈ fontSize * 0.98
+  const charsPerLine = Math.max(14, Math.floor(columnWidth / (prefs.fontSize * 0.96)))
+  // 상·하단 머리글/쪽번호 및 여백(약 150px)을 제외한 본문 높이
+  const usableHeight = Math.max(320, viewport.height - 160)
+  const linesPerPage = Math.max(8, Math.floor(usableHeight / (prefs.fontSize * prefs.lineHeight)))
 
   const pages: string[][] = []
   let currentPage: string[] = []
@@ -159,64 +164,49 @@ const THEME_CONFIG: Record<
   ReadingTheme,
   {
     label: string
-    canvasBg: string
-    coverBg: string
-    coverBorder: string
     pageBg: string
-    pageStack: string
     ink: string
     muted: string
     border: string
+    gutter: string
     barBg: string
   }
 > = {
   paper: {
     label: '미색 종이',
-    canvasBg: '#2b2520',
-    coverBg: '#4a3528',
-    coverBorder: '#35241a',
     pageBg: '#fbf7ee',
-    pageStack: '#e9e1cf',
     ink: '#221e18',
-    muted: '#786f60',
-    border: '#dcd4c4',
-    barBg: 'rgba(248, 243, 233, 0.96)'
+    muted: '#7c7364',
+    border: '#e5decb',
+    gutter: 'rgba(110, 95, 70, 0.10)',
+    barBg: 'rgba(250, 245, 235, 0.94)'
   },
   white: {
     label: '밝은 종이',
-    canvasBg: '#23262b',
-    coverBg: '#39414d',
-    coverBorder: '#272d36',
     pageBg: '#ffffff',
-    pageStack: '#e6e9ef',
     ink: '#18191b',
     muted: '#6c7078',
-    border: '#dcdfe5',
-    barBg: 'rgba(250, 251, 253, 0.96)'
+    border: '#e5e7ec',
+    gutter: 'rgba(20, 30, 50, 0.08)',
+    barBg: 'rgba(250, 251, 253, 0.94)'
   },
   sepia: {
     label: '고서적(세피아)',
-    canvasBg: '#241d15',
-    coverBg: '#523822',
-    coverBorder: '#382515',
     pageBg: '#f4ead5',
-    pageStack: '#dfd0b3',
     ink: '#2d2418',
-    muted: '#7a6a53',
-    border: '#d3c3a8',
-    barBg: 'rgba(242, 231, 209, 0.96)'
+    muted: '#7c6b53',
+    border: '#dfd0b5',
+    gutter: 'rgba(110, 82, 48, 0.13)',
+    barBg: 'rgba(244, 233, 212, 0.94)'
   },
   night: {
     label: '야간 독서',
-    canvasBg: '#0b0b0a',
-    coverBg: '#1c1a17',
-    coverBorder: '#2c2924',
-    pageBg: '#181714',
-    pageStack: '#25231e',
-    ink: '#e6e0d4',
-    muted: '#968e80',
-    border: '#2f2d28',
-    barBg: 'rgba(32, 30, 26, 0.96)'
+    pageBg: '#141311',
+    ink: '#e7e1d6',
+    muted: '#948c7e',
+    border: '#292723',
+    gutter: 'rgba(255, 255, 255, 0.07)',
+    barBg: 'rgba(28, 26, 23, 0.94)'
   }
 }
 
@@ -229,11 +219,14 @@ export function ReadingModeView({
 }: Props) {
   const [prefs, setPrefs] = useState<ReadingPrefs>(() => loadPrefs())
   const [pageIndex, setPageIndex] = useState(0)
-  // 책 읽기 모드 진입 시 모든 메뉴는 기본적으로 숨김
   const [menuVisible, setMenuVisible] = useState(false)
   const [paraDetailOpen, setParaDetailOpen] = useState(true)
   const [showHint, setShowHint] = useState(true)
   const [hoverSide, setHoverSide] = useState<'left' | 'right' | null>(null)
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 820
+  }))
 
   const longPressTimerRef = useRef<number | null>(null)
   const longPressTriggeredRef = useRef(false)
@@ -246,6 +239,14 @@ export function ReadingModeView({
   }, [])
 
   useEffect(() => {
+    const onResize = (): void => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight })
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
     } catch {
@@ -253,7 +254,7 @@ export function ReadingModeView({
     }
   }, [prefs])
 
-  const pages = useMemo(() => paginateHtml(html, prefs), [html, prefs])
+  const pages = useMemo(() => paginateHtml(html, prefs, viewport), [html, prefs, viewport])
   const totalPages = pages.length
   const step = prefs.layout === 'spread' ? 2 : 1
 
@@ -275,7 +276,7 @@ export function ReadingModeView({
     setPageIndex((prev) => Math.min(Math.max(0, totalPages - 1), prev + step))
   }
 
-  // 키보드 좌/우 화살표, PageUp/PageDown으로 책장 넘기기, Esc로 메뉴 닫기 또는 편집 모드 복귀
+  // 키보드 좌/우 화살표, PageUp/PageDown으로 책장 넘기기, Esc로 편집 모드 복귀
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
@@ -341,13 +342,11 @@ export function ReadingModeView({
     setMenuVisible((prev) => !prev)
   }
 
-  const handleBookSurfaceClick = (event: React.MouseEvent<HTMLDivElement>): void => {
-    // 길게 누르기가 이미 발동된 경우 클릭 이벤트는 무시
+  const handleSurfaceClick = (event: React.MouseEvent<HTMLDivElement>): void => {
     if (longPressTriggeredRef.current) {
       longPressTriggeredRef.current = false
       return
     }
-    // 텍스트 드래그 선택 중이면 메뉴 토글이나 책장 넘기기를 하지 않음
     const selection = window.getSelection()?.toString().trim() ?? ''
     if (selection.length > 0) return
 
@@ -355,17 +354,16 @@ export function ReadingModeView({
     const relX = (event.clientX - rect.left) / Math.max(1, rect.width)
 
     if (prefs.layout !== 'scroll') {
-      if (relX <= 0.16 && canPrev) {
+      if (relX <= 0.14 && canPrev) {
         goPrev()
         return
       }
-      if (relX >= 0.84 && canNext) {
+      if (relX >= 0.86 && canNext) {
         goNext()
         return
       }
     }
 
-    // 책 가운데 영역을 마우스로 클릭하거나 터치하면 메뉴 표시/숨김 토글
     setMenuVisible((prev) => !prev)
   }
 
@@ -389,7 +387,11 @@ export function ReadingModeView({
         : undefined
 
   const paddingHorizontal =
-    prefs.margin === 'narrow' ? '82px' : prefs.margin === 'wide' ? '40px' : '62px'
+    prefs.margin === 'narrow'
+      ? 'clamp(56px, 8vw, 130px)'
+      : prefs.margin === 'wide'
+        ? 'clamp(22px, 3vw, 48px)'
+        : 'clamp(36px, 5.5vw, 84px)'
 
   const dynamicCss = `
     .reading-book-content {
@@ -462,16 +464,15 @@ export function ReadingModeView({
         height: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: theme.canvasBg,
-        backgroundImage:
-          'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.35) 100%)',
+        backgroundColor: theme.pageBg,
         color: theme.ink,
         userSelect: 'text',
-        overflow: 'hidden'
+        overflow: 'hidden',
+        transition: 'background-color 0.2s ease, color 0.2s ease'
       }}
       onContextMenu={handleContextMenu}
       onMouseMove={(e) => {
-        if (e.clientY <= 18 && !menuVisible) {
+        if (e.clientY <= 14 && !menuVisible) {
           setMenuVisible(true)
         }
       }}
@@ -483,7 +484,7 @@ export function ReadingModeView({
         <div
           style={{
             position: 'fixed',
-            top: '16px',
+            top: '14px',
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 260,
@@ -493,7 +494,7 @@ export function ReadingModeView({
             WebkitBackdropFilter: 'blur(16px)',
             border: `1px solid ${theme.border}`,
             borderRadius: '14px',
-            boxShadow: '0 18px 44px rgba(0, 0, 0, 0.35)',
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.22)',
             padding: '10px 14px',
             display: 'flex',
             flexDirection: 'column',
@@ -501,7 +502,6 @@ export function ReadingModeView({
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          {/* 1줄: 되돌아가기 + 책 모양(두쪽/한쪽/스크롤) + 글자 크기 + 서체 + 문단 모양 + 테마 + 닫기 */}
           <div
             style={{
               display: 'flex',
@@ -543,7 +543,7 @@ export function ReadingModeView({
               }}
             />
 
-            {/* 보기 방식: 두 쪽 책 / 한 쪽 책 / 연속 스크롤 */}
+            {/* 보기 방식 */}
             <div
               style={{
                 display: 'inline-flex',
@@ -676,7 +676,7 @@ export function ReadingModeView({
               <option value="original">원본 서체 유지</option>
             </select>
 
-            {/* 문단 모양 세부 설정 토글 */}
+            {/* 문단 모양 토글 */}
             <button
               type="button"
               onClick={() => setParaDetailOpen((v) => !v)}
@@ -741,6 +741,17 @@ export function ReadingModeView({
 
             <div style={{ flex: '1 1 auto' }} />
 
+            <span
+              style={{
+                fontSize: '11px',
+                color: theme.muted,
+                padding: '0 6px'
+              }}
+              title="책 읽기 중에는 화면이 자동으로 꺼지지 않습니다"
+            >
+              화면 꺼짐 방지 켜짐
+            </span>
+
             <button
               type="button"
               onClick={() => setMenuVisible(false)}
@@ -758,13 +769,12 @@ export function ReadingModeView({
                 fontSize: '11.5px',
                 fontWeight: 600
               }}
-              title="메뉴 숨기고 책만 보기"
+              title="메뉴 숨기고 전체화면으로 읽기"
             >
               <X size={13} /> 메뉴 숨기기
             </button>
           </div>
 
-          {/* 2줄: 문단 모양 (줄 간격 · 문단 간격 · 정렬 · 첫 줄 들여쓰기 · 여백) */}
           {paraDetailOpen && (
             <div
               style={{
@@ -902,8 +912,8 @@ export function ReadingModeView({
                   }}
                 >
                   <option value="narrow">넓은 여백 (집중 독서)</option>
-                  <option value="normal">표준 책 여백</option>
-                  <option value="wide">좁은 여백 (많은 글자)</option>
+                  <option value="normal">표준 여백</option>
+                  <option value="wide">좁은 여백 (화면 가득)</option>
                 </select>
               </label>
 
@@ -929,23 +939,38 @@ export function ReadingModeView({
         </div>
       )}
 
-      {/* 전체화면 중앙 책 모양 뷰어 영역 */}
+      {/* 테두리 없는 화면 전체 채움(Edge-to-Edge) 책 뷰어 영역 */}
       <div
         style={{
           flex: '1 1 auto',
           width: '100%',
           height: '100%',
           overflow: 'auto',
-          display: 'flex',
-          alignItems: prefs.layout === 'scroll' ? 'flex-start' : 'center',
-          justifyContent: 'center',
-          padding: prefs.layout === 'scroll' ? '36px 24px 64px' : '20px 28px',
-          position: 'relative'
+          position: 'relative',
+          backgroundColor: theme.pageBg,
+          cursor:
+            hoverSide === 'left'
+              ? 'w-resize'
+              : hoverSide === 'right'
+                ? 'e-resize'
+                : 'default'
         }}
         onMouseDown={(e) => {
           if (e.button === 0) startLongPress(e.clientX, e.clientY)
         }}
-        onMouseMove={(e) => moveLongPress(e.clientX, e.clientY)}
+        onMouseMove={(e) => {
+          moveLongPress(e.clientX, e.clientY)
+          if (prefs.layout !== 'scroll') {
+            const rect = e.currentTarget.getBoundingClientRect()
+            const relX = (e.clientX - rect.left) / Math.max(1, rect.width)
+            if (relX <= 0.12 && canPrev) setHoverSide('left')
+            else if (relX >= 0.88 && canNext) setHoverSide('right')
+            else setHoverSide(null)
+          } else {
+            setHoverSide(null)
+          }
+        }}
+        onMouseLeave={() => setHoverSide(null)}
         onMouseUp={endLongPress}
         onTouchStart={(e) => {
           if (e.touches.length === 1) {
@@ -981,284 +1006,45 @@ export function ReadingModeView({
           }
           touchSwipeStartRef.current = null
         }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setMenuVisible((prev) => !prev)
-          }
-        }}
+        onClick={handleSurfaceClick}
       >
         {prefs.layout === 'spread' ? (
-          /* 실제 양장본 두 쪽 펼침 책 모양 */
+          /* 화면 전체 100% 두 쪽 펼침 (테두리 없음, 중앙 접힘 음영만 은은하게 표현) */
           <div
-            onClick={handleBookSurfaceClick}
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect()
-              const relX = (e.clientX - rect.left) / Math.max(1, rect.width)
-              if (relX <= 0.14 && canPrev) setHoverSide('left')
-              else if (relX >= 0.86 && canNext) setHoverSide('right')
-              else setHoverSide(null)
-            }}
-            onMouseLeave={() => setHoverSide(null)}
             style={{
               zoom,
-              padding: '12px 16px 16px',
-              backgroundColor: theme.coverBg,
-              border: `2px solid ${theme.coverBorder}`,
-              borderRadius: '14px',
-              boxShadow:
-                '0 34px 80px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.12)',
-              position: 'relative',
-              cursor:
-                hoverSide === 'left'
-                  ? 'w-resize'
-                  : hoverSide === 'right'
-                    ? 'e-resize'
-                    : 'pointer',
-              transition: 'transform 0.2s ease'
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              width: '100%',
+              minHeight: '100%',
+              backgroundColor: theme.pageBg,
+              position: 'relative'
             }}
           >
-            {/* 상단 책갈피 리본 */}
+            {/* 중앙 책 접힘선 미세 음영 */}
             <div
               style={{
                 position: 'absolute',
-                top: '-4px',
+                top: 0,
+                bottom: 0,
                 left: '50%',
                 transform: 'translateX(-50%)',
-                width: '16px',
-                height: '28px',
-                backgroundColor: '#a8432f',
-                clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)',
-                zIndex: 12,
-                boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
+                width: '28px',
+                background: `linear-gradient(90deg, transparent 0%, ${theme.gutter} 50%, transparent 100%)`,
+                pointerEvents: 'none',
+                zIndex: 5
               }}
             />
 
-            {/* 겹쳐진 종이 페이지 층(책 두께 표현) */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                width: 'min(1280px, 90vw)',
-                minHeight: 'min(820px, 86vh)',
-                backgroundColor: theme.pageBg,
-                borderRadius: '6px',
-                boxShadow: `-5px 4px 0 ${theme.pageStack}, -9px 8px 0 ${theme.border}, 5px 4px 0 ${theme.pageStack}, 9px 8px 0 ${theme.border}, 0 12px 26px rgba(0,0,0,0.28)`,
-                position: 'relative',
-                overflow: 'hidden'
-              }}
-            >
-              {/* 중앙 책등(제본 골) 입체 음영 */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: '36px',
-                  background:
-                    'linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.08) 42%, rgba(0,0,0,0.22) 50%, rgba(255,255,255,0.25) 54%, rgba(0,0,0,0.06) 62%, rgba(0,0,0,0) 100%)',
-                  pointerEvents: 'none',
-                  zIndex: 6
-                }}
-              />
-
-              {/* 왼쪽 페이지 */}
-              <article
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  padding: `48px ${paddingHorizontal} 38px`,
-                  borderRight: `1px solid ${theme.border}`,
-                  backgroundImage:
-                    'linear-gradient(90deg, rgba(0,0,0,0.02) 0%, transparent 10%, transparent 88%, rgba(0,0,0,0.055) 100%)',
-                  position: 'relative'
-                }}
-              >
-                <div>
-                  <header
-                    style={{
-                      fontSize: '11px',
-                      color: theme.muted,
-                      marginBottom: '24px',
-                      borderBottom: `1px solid ${theme.border}`,
-                      paddingBottom: '8px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      letterSpacing: '0.02em'
-                    }}
-                  >
-                    <span>{title}</span>
-                    <span>Tooword</span>
-                  </header>
-                  <div
-                    className="reading-book-content"
-                    dangerouslySetInnerHTML={{ __html: leftPageBlocks.join('') }}
-                  />
-                </div>
-                <footer
-                  style={{
-                    marginTop: '24px',
-                    fontSize: '11.5px',
-                    color: theme.muted,
-                    textAlign: 'left'
-                  }}
-                >
-                  — {pageIndex + 1} —
-                </footer>
-              </article>
-
-              {/* 오른쪽 페이지 */}
-              <article
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  padding: `48px ${paddingHorizontal} 38px`,
-                  backgroundImage:
-                    'linear-gradient(270deg, rgba(0,0,0,0.02) 0%, transparent 10%, transparent 88%, rgba(0,0,0,0.045) 100%)',
-                  position: 'relative'
-                }}
-              >
-                <div>
-                  <header
-                    style={{
-                      fontSize: '11px',
-                      color: theme.muted,
-                      marginBottom: '24px',
-                      borderBottom: `1px solid ${theme.border}`,
-                      paddingBottom: '8px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      letterSpacing: '0.02em'
-                    }}
-                  >
-                    <span>{rightPageBlocks ? title : ''}</span>
-                    <span>{rightPageBlocks ? `${pageIndex + 2} / ${totalPages}쪽` : ''}</span>
-                  </header>
-                  {rightPageBlocks ? (
-                    <div
-                      className="reading-book-content"
-                      dangerouslySetInnerHTML={{ __html: rightPageBlocks.join('') }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        height: '440px',
-                        display: 'grid',
-                        placeItems: 'center',
-                        color: theme.muted,
-                        fontSize: '13px',
-                        fontStyle: 'italic'
-                      }}
-                    >
-                      — 마지막 쪽입니다 —
-                    </div>
-                  )}
-                </div>
-                <footer
-                  style={{
-                    marginTop: '24px',
-                    fontSize: '11.5px',
-                    color: theme.muted,
-                    textAlign: 'right'
-                  }}
-                >
-                  {rightPageBlocks ? `— ${pageIndex + 2} —` : ''}
-                </footer>
-              </article>
-
-              {/* 좌우 가장자리 호버 시에만 살짝 보이는 책장 넘김 표시 */}
-              {(hoverSide === 'left' || menuVisible) && canPrev && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    goPrev()
-                  }}
-                  title="이전 쪽 (←)"
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    zIndex: 10,
-                    width: '36px',
-                    height: '64px',
-                    borderRadius: '10px',
-                    border: `1px solid ${theme.border}`,
-                    backgroundColor: theme.barBg,
-                    color: theme.ink,
-                    display: 'grid',
-                    placeItems: 'center',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.15)'
-                  }}
-                >
-                  <ChevronLeft size={20} />
-                </button>
-              )}
-
-              {(hoverSide === 'right' || menuVisible) && canNext && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    goNext()
-                  }}
-                  title="다음 쪽 (→)"
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    zIndex: 10,
-                    width: '36px',
-                    height: '64px',
-                    borderRadius: '10px',
-                    border: `1px solid ${theme.border}`,
-                    backgroundColor: theme.barBg,
-                    color: theme.ink,
-                    display: 'grid',
-                    placeItems: 'center',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.15)'
-                  }}
-                >
-                  <ChevronRight size={20} />
-                </button>
-              )}
-            </div>
-          </div>
-        ) : prefs.layout === 'single' ? (
-          /* 한 쪽 단행본 책 모양 */
-          <div
-            onClick={handleBookSurfaceClick}
-            style={{
-              zoom,
-              padding: '12px 16px 16px 14px',
-              backgroundColor: theme.coverBg,
-              border: `2px solid ${theme.coverBorder}`,
-              borderRadius: '12px',
-              boxShadow: '0 32px 72px rgba(0, 0, 0, 0.55)',
-              position: 'relative',
-              cursor: 'pointer'
-            }}
-          >
+            {/* 왼쪽 페이지 */}
             <article
               style={{
-                width: 'min(760px, 88vw)',
-                minHeight: 'min(820px, 86vh)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                padding: `52px ${paddingHorizontal} 42px`,
-                backgroundColor: theme.pageBg,
-                borderRadius: '5px',
-                backgroundImage:
-                  'linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.02) 4%, transparent 10%)',
-                boxShadow: `5px 4px 0 ${theme.pageStack}, 9px 8px 0 ${theme.border}`
+                minHeight: '100vh',
+                padding: `38px ${paddingHorizontal} 30px`,
+                borderRight: `1px solid ${theme.border}`
               }}
             >
               <div>
@@ -1266,17 +1052,14 @@ export function ReadingModeView({
                   style={{
                     fontSize: '11px',
                     color: theme.muted,
-                    marginBottom: '24px',
-                    borderBottom: `1px solid ${theme.border}`,
-                    paddingBottom: '8px',
+                    marginBottom: '22px',
                     display: 'flex',
-                    justifyContent: 'space-between'
+                    justifyContent: 'space-between',
+                    opacity: 0.78
                   }}
                 >
                   <span>{title}</span>
-                  <span>
-                    {pageIndex + 1} / {totalPages}쪽
-                  </span>
+                  <span>Tooword</span>
                 </header>
                 <div
                   className="reading-book-content"
@@ -1285,29 +1068,135 @@ export function ReadingModeView({
               </div>
               <footer
                 style={{
-                  marginTop: '28px',
-                  fontSize: '12px',
+                  marginTop: '24px',
+                  fontSize: '11.5px',
                   color: theme.muted,
-                  textAlign: 'center'
+                  textAlign: 'left',
+                  opacity: 0.8
                 }}
               >
-                — {pageIndex + 1} / {totalPages} —
+                {pageIndex + 1}
+              </footer>
+            </article>
+
+            {/* 오른쪽 페이지 */}
+            <article
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: '100vh',
+                padding: `38px ${paddingHorizontal} 30px`
+              }}
+            >
+              <div>
+                <header
+                  style={{
+                    fontSize: '11px',
+                    color: theme.muted,
+                    marginBottom: '22px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    opacity: 0.78
+                  }}
+                >
+                  <span>{rightPageBlocks ? title : ''}</span>
+                  <span>{rightPageBlocks ? `${pageIndex + 2} / ${totalPages}` : ''}</span>
+                </header>
+                {rightPageBlocks ? (
+                  <div
+                    className="reading-book-content"
+                    dangerouslySetInnerHTML={{ __html: rightPageBlocks.join('') }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      height: '55vh',
+                      display: 'grid',
+                      placeItems: 'center',
+                      color: theme.muted,
+                      fontSize: '13px',
+                      fontStyle: 'italic',
+                      opacity: 0.7
+                    }}
+                  >
+                    — 마지막 쪽입니다 —
+                  </div>
+                )}
+              </div>
+              <footer
+                style={{
+                  marginTop: '24px',
+                  fontSize: '11.5px',
+                  color: theme.muted,
+                  textAlign: 'right',
+                  opacity: 0.8
+                }}
+              >
+                {rightPageBlocks ? `${pageIndex + 2}` : ''}
               </footer>
             </article>
           </div>
-        ) : (
-          /* 연속 스크롤 책 보기 */
+        ) : prefs.layout === 'single' ? (
+          /* 화면 전체 한 쪽 보기 (테두리 없음) */
           <article
-            onClick={handleBookSurfaceClick}
             style={{
               zoom,
-              width: 'min(840px, 92vw)',
-              padding: `56px ${paddingHorizontal} 72px`,
-              backgroundColor: theme.pageBg,
-              border: `1px solid ${theme.border}`,
-              borderRadius: '10px',
-              boxShadow: '0 26px 64px rgba(0, 0, 0, 0.48)',
-              cursor: 'pointer'
+              width: '100%',
+              maxWidth: prefs.margin === 'wide' ? '100%' : '980px',
+              minHeight: '100vh',
+              margin: '0 auto',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: `40px ${paddingHorizontal} 32px`,
+              backgroundColor: theme.pageBg
+            }}
+          >
+            <div>
+              <header
+                style={{
+                  fontSize: '11px',
+                  color: theme.muted,
+                  marginBottom: '24px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  opacity: 0.78
+                }}
+              >
+                <span>{title}</span>
+                <span>
+                  {pageIndex + 1} / {totalPages}
+                </span>
+              </header>
+              <div
+                className="reading-book-content"
+                dangerouslySetInnerHTML={{ __html: leftPageBlocks.join('') }}
+              />
+            </div>
+            <footer
+              style={{
+                marginTop: '28px',
+                fontSize: '12px',
+                color: theme.muted,
+                textAlign: 'center',
+                opacity: 0.8
+              }}
+            >
+              {pageIndex + 1} / {totalPages}
+            </footer>
+          </article>
+        ) : (
+          /* 화면 전체 연속 스크롤 보기 (테두리 없음) */
+          <article
+            style={{
+              zoom,
+              width: '100%',
+              maxWidth: prefs.margin === 'wide' ? '100%' : '980px',
+              minHeight: '100vh',
+              margin: '0 auto',
+              padding: `44px ${paddingHorizontal} 88px`,
+              backgroundColor: theme.pageBg
             }}
           >
             <header
@@ -1315,10 +1204,9 @@ export function ReadingModeView({
                 fontSize: '11.5px',
                 color: theme.muted,
                 marginBottom: '26px',
-                borderBottom: `1px solid ${theme.border}`,
-                paddingBottom: '10px',
                 display: 'flex',
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                opacity: 0.78
               }}
             >
               <span>{title}</span>
@@ -1329,6 +1217,67 @@ export function ReadingModeView({
               dangerouslySetInnerHTML={{ __html: html }}
             />
           </article>
+        )}
+
+        {/* 좌우 가장자리 호버 또는 메뉴 표시 시 책장 넘김 버튼 */}
+        {prefs.layout !== 'scroll' && (hoverSide === 'left' || menuVisible) && canPrev && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              goPrev()
+            }}
+            title="이전 쪽 (←)"
+            style={{
+              position: 'fixed',
+              left: '14px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              zIndex: 255,
+              width: '38px',
+              height: '66px',
+              borderRadius: '10px',
+              border: `1px solid ${theme.border}`,
+              backgroundColor: theme.barBg,
+              color: theme.ink,
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.12)'
+            }}
+          >
+            <ChevronLeft size={20} />
+          </button>
+        )}
+
+        {prefs.layout !== 'scroll' && (hoverSide === 'right' || menuVisible) && canNext && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              goNext()
+            }}
+            title="다음 쪽 (→)"
+            style={{
+              position: 'fixed',
+              right: '14px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              zIndex: 255,
+              width: '38px',
+              height: '66px',
+              borderRadius: '10px',
+              border: `1px solid ${theme.border}`,
+              backgroundColor: theme.barBg,
+              color: theme.ink,
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.12)'
+            }}
+          >
+            <ChevronRight size={20} />
+          </button>
         )}
       </div>
 
@@ -1351,7 +1300,7 @@ export function ReadingModeView({
             backdropFilter: 'blur(14px)',
             WebkitBackdropFilter: 'blur(14px)',
             border: `1px solid ${theme.border}`,
-            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.35)',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
             fontSize: '12px',
             color: theme.ink
           }}
@@ -1426,13 +1375,13 @@ export function ReadingModeView({
             backgroundColor: 'rgba(24, 21, 18, 0.84)',
             color: '#f7f2e8',
             fontSize: '12px',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
             pointerEvents: 'none'
           }}
         >
           <BookOpen size={14} style={{ color: '#e58e73' }} />
           <span>
-            마우스 클릭 · 우클릭 또는 화면을 길게 터치하면 메뉴가 나타납니다 (좌·우 가장자리 클릭: 책장 넘김)
+            전체화면 책 보기 · 화면 꺼짐 방지 켜짐 (클릭·우클릭·길게 터치: 메뉴 표시)
           </span>
         </div>
       )}

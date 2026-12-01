@@ -1,6 +1,7 @@
 // 메인 프로세스, 프리로드, 렌더러가 공유하는 타입.
 
 export type FileKind =
+  | 'too'
   | 'hwp'
   | 'hwpx'
   | 'docx'
@@ -98,12 +99,31 @@ export interface SaveHwpxPayload {
   forceDialog?: boolean
 }
 
+export interface SaveTooPayload {
+  blocks: HwpxBlock[]
+  html: string
+  title: string
+  defaultPath?: string | null
+  forceDialog?: boolean
+}
+
 export interface SaveResult {
   path: string
   name: string
 }
 
-export type ExportKind = 'docx' | 'html' | 'text' | 'markdown' | 'pdf'
+export type ExportKind =
+  | 'hwp'
+  | 'hwpx'
+  | 'doc'
+  | 'docx'
+  | 'gdoc'
+  | 'pages'
+  | 'pub'
+  | 'html'
+  | 'text'
+  | 'markdown'
+  | 'pdf'
 
 export interface ExportPayload {
   kind: ExportKind
@@ -174,8 +194,13 @@ export type MenuActionType =
   | 'save-as'
   | 'save-docx'
   | 'print'
+  | 'export-hwp'
   | 'export-hwpx'
+  | 'export-doc'
   | 'export-docx'
+  | 'export-gdoc'
+  | 'export-pages'
+  | 'export-pub'
   | 'export-html'
   | 'export-text'
   | 'export-markdown'
@@ -256,6 +281,7 @@ export interface HanMacAPI {
   openCloudUrl(urlOrId: string): Promise<OpenResult>
   parseBuffer(data: ArrayBuffer, name: string): Promise<OpenResult>
   analyzeFurigana(text: string): Promise<FuriganaItem[]>
+  saveToo(payload: SaveTooPayload): Promise<SaveResult | null>
   saveHwpx(payload: SaveHwpxPayload): Promise<SaveResult | null>
   saveDocx(payload: SaveHwpxPayload): Promise<SaveResult | null>
   exportFile(payload: ExportPayload): Promise<ExportResult | null>
@@ -269,6 +295,7 @@ export interface HanMacAPI {
   onMenuAction(callback: (action: MenuAction) => void): () => void
   setTitle(title: string, dirty: boolean): void
   setFullScreen?(fullscreen: boolean): Promise<boolean>
+  setKeepScreenOn?(enabled: boolean): Promise<boolean>
   confirmDiscard(): Promise<boolean>
   showItemInFolder(path: string): Promise<void>
   getVersion(): Promise<string>

@@ -110,6 +110,13 @@ linux:
 
 fileAssociations:
   - ext:
+      - Too
+      - too
+    name: Tooword 문서
+    description: Tooword 기본 문서 (.Too)
+    role: Editor
+    rank: Owner
+  - ext:
       - hwp
     name: HWP 문서
     description: 한글 5.0/3.0 문서

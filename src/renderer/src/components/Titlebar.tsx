@@ -39,6 +39,7 @@ interface Props {
 }
 
 const KIND_LABEL: Record<FileKind, string> = {
+  too: 'Too',
   hwp: 'HWP',
   hwpx: 'HWPX',
   docx: 'DOCX',
@@ -153,33 +154,59 @@ export function Titlebar({
               </button>
               <div className="tool-menu-separator" />
               <button type="button" onClick={() => runAction('save')}>
-                저장… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘S</span>
+                저장 (.Too)… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘S</span>
               </button>
               <button type="button" onClick={() => runAction('save-as')}>
-                별도 저장 (HWPX)…{' '}
+                별도 저장 (.Too)…{' '}
                 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘S</span>
-              </button>
-              <button type="button" onClick={() => runAction('save-docx')}>
-                별도 저장 (Word DOCX)…
               </button>
               <button type="button" onClick={() => runAction('duplicate')}>
                 복제
               </button>
               <div className="tool-menu-separator" />
-              <button type="button" onClick={() => runAction('export-pdf')}>
-                다음으로 내보내기: PDF…
+              <div
+                style={{
+                  padding: '4px 10px 2px',
+                  fontSize: '10.5px',
+                  fontWeight: 700,
+                  opacity: 0.6
+                }}
+              >
+                다른 포맷으로 저장하기
+              </div>
+              <button type="button" onClick={() => runAction('export-hwp')}>
+                HWP (한글 .hwp)…
+              </button>
+              <button type="button" onClick={() => runAction('export-hwpx')}>
+                HWPX (한글 표준 .hwpx)…
+              </button>
+              <button type="button" onClick={() => runAction('export-doc')}>
+                DOC (Word 97-2004 .doc)…
               </button>
               <button type="button" onClick={() => runAction('export-docx')}>
-                다음으로 내보내기: Word (DOCX)…
+                DOCX (Microsoft Word .docx)…
+              </button>
+              <button type="button" onClick={() => runAction('export-gdoc')}>
+                구글독스 (Google Docs)…
+              </button>
+              <button type="button" onClick={() => runAction('export-pages')}>
+                맥 페이지스 (Apple Pages)…
+              </button>
+              <button type="button" onClick={() => runAction('export-pub')}>
+                Microsoft Publisher (.pub)…
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('export-pdf')}>
+                PDF…
               </button>
               <button type="button" onClick={() => runAction('export-html')}>
-                다음으로 내보내기: 웹 페이지 (HTML)…
+                웹 페이지 (HTML)…
               </button>
               <button type="button" onClick={() => runAction('export-markdown')}>
-                다음으로 내보내기: Markdown…
+                Markdown…
               </button>
               <button type="button" onClick={() => runAction('export-text')}>
-                다음으로 내보내기: 일반 텍스트…
+                일반 텍스트 (TXT)…
               </button>
               <div className="tool-menu-separator" />
               <button type="button" onClick={() => runAction('print')}>
@@ -441,21 +468,40 @@ export function Titlebar({
         >
           <Globe size={16} />
         </button>
-        <button type="button" title="저장 (⌘S)" aria-label="저장 (⌘S)" onClick={onSave}>
+        <button type="button" title="저장 (.Too, ⌘S)" aria-label="저장 (.Too, ⌘S)" onClick={onSave}>
           <Save size={16} />
         </button>
         <div className="tool-menu-wrap" ref={exportRef}>
           <button
             type="button"
             className={exportOpen ? 'active' : ''}
-            title="별도 저장 · 다음으로 내보내기"
-            aria-label="별도 저장 · 다음으로 내보내기"
+            title="다른 포맷으로 저장하기"
+            aria-label="다른 포맷으로 저장하기"
             onClick={() => setExportOpen((value) => !value)}
           >
             <Download size={16} />
           </button>
           {exportOpen && (
             <div className="tool-menu titlebar-menu">
+              <div
+                style={{
+                  padding: '4px 10px 2px',
+                  fontSize: '10.5px',
+                  fontWeight: 700,
+                  opacity: 0.6
+                }}
+              >
+                다른 포맷으로 저장하기
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onExport('hwp')
+                }}
+              >
+                <Save size={14} /> HWP (한글 .hwp)…
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -463,7 +509,16 @@ export function Titlebar({
                   onSaveAsHwpx()
                 }}
               >
-                <Save size={14} /> 별도 저장: HWPX (한글 표준)…
+                <Save size={14} /> HWPX (한글 표준 .hwpx)…
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onExport('doc')
+                }}
+              >
+                <Save size={14} /> DOC (Word 97-2004 .doc)…
               </button>
               <button
                 type="button"
@@ -472,7 +527,34 @@ export function Titlebar({
                   onSaveAsDocx()
                 }}
               >
-                <Save size={14} /> 별도 저장: Word (DOCX)…
+                <Save size={14} /> DOCX (Microsoft Word .docx)…
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onExport('gdoc')
+                }}
+              >
+                <Globe size={14} /> 구글독스 (Google Docs)…
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onExport('pages')
+                }}
+              >
+                <FileText size={14} /> 맥 페이지스 (Apple Pages)…
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onExport('pub')
+                }}
+              >
+                <FileSpreadsheet size={14} /> Microsoft Publisher (.pub)…
               </button>
               <div className="tool-menu-separator" />
               <button
@@ -482,7 +564,7 @@ export function Titlebar({
                   onExport('pdf')
                 }}
               >
-                <FileSpreadsheet size={14} /> 다음으로 내보내기: PDF…
+                <FileSpreadsheet size={14} /> PDF…
               </button>
               <button
                 type="button"
@@ -491,7 +573,7 @@ export function Titlebar({
                   onExport('html')
                 }}
               >
-                <FileCode2 size={14} /> 다음으로 내보내기: 웹 페이지 (HTML)…
+                <FileCode2 size={14} /> 웹 페이지 (HTML)…
               </button>
               <button
                 type="button"
@@ -500,7 +582,7 @@ export function Titlebar({
                   onExport('markdown')
                 }}
               >
-                <FileType2 size={14} /> 다음으로 내보내기: Markdown…
+                <FileType2 size={14} /> Markdown…
               </button>
               <button
                 type="button"
@@ -509,7 +591,7 @@ export function Titlebar({
                   onExport('text')
                 }}
               >
-                <FileText size={14} /> 다음으로 내보내기: 일반 텍스트…
+                <FileText size={14} /> 일반 텍스트 (TXT)…
               </button>
               <div className="tool-menu-separator" />
               <button

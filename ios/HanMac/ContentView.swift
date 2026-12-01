@@ -43,6 +43,12 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
                 self.presentPrintOrPdf(title: title, bodyHtml: html)
             }
 
+        case "setKeepScreenOn":
+            let enabled = (body["enabled"] as? Bool) ?? false
+            DispatchQueue.main.async {
+                UIApplication.shared.isIdleTimerDisabled = enabled
+            }
+
         default:
             break
         }

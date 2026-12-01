@@ -10,6 +10,8 @@ import {
   parseRtf
 } from '../src/shared/docAndPub'
 import { buildDocx, isDocxArchive, parseDocx } from '../src/shared/docx'
+import { buildHwp5, buildPub, buildRtfDoc } from '../src/shared/exportFormats'
+import { buildToo, isTooBytes, parseToo } from '../src/shared/tooFormat'
 import {
   analyzeFuriganaOffline,
   segmentsToRubyHtml,
@@ -431,8 +433,43 @@ async function testFurigana(): Promise<void> {
   console.log('✓ 일본어 요미카타(문자읽기 · 후리가나) 분석 및 HWPX/DOCX 루비 왕복 검증 완료')
 }
 
+function testTooAndExportFormats(): void {
+  // 1. .Too native format round-trip
+  const html = blocksToHtml(SAMPLE_BLOCKS)
+  const tooBytes = buildToo(SAMPLE_BLOCKS, html, '투워드 기본 문서')
+  assert.equal(isTooBytes(tooBytes), true, '.Too 서명이 인식되어야 합니다.')
+  const parsedToo = parseToo(tooBytes, '투워드 기본 문서.Too')
+  assert.equal(parsedToo.title, '투워드 기본 문서')
+  assert.match(parsedToo.text, /한맥 문서 HWPX 검증/)
+  assert.match(parsedToo.html, /<table>/)
+  console.log(`✓ Tooword (.Too) 기본 포맷 왕복: ${tooBytes.length.toLocaleString()}바이트`)
+
+  // 2. HWP 5.0 (.hwp) write & round-trip via parseHwp
+  const hwpBytes = Buffer.from(buildHwp5(SAMPLE_BLOCKS, 'HWP 5.0 내보내기'))
+  assert.equal(detectCfbKind(hwpBytes), 'hwp', '생성된 .hwp가 CFB HWP로 인식되어야 합니다.')
+  const parsedHwp = parseHwp(hwpBytes)
+  assert.match(parsedHwp.text, /한맥 문서 HWPX 검증/)
+  assert.match(parsedHwp.text, /왼쪽 들여쓰기 문단/)
+  console.log(`✓ HWP 5.0 (.hwp) 저장 및 왕복 검증: ${hwpBytes.length.toLocaleString()}바이트`)
+
+  // 3. DOC / RTF (.doc) write & round-trip
+  const rtfOut = buildRtfDoc(SAMPLE_BLOCKS, 'DOC 내보내기')
+  const parsedRtfOut = parseDocBinary(rtfOut)
+  assert.match(parsedRtfOut.text, /한맥 문서 HWPX 검증/)
+  console.log(`✓ DOC (.doc) 저장 및 왕복 검증: ${rtfOut.length.toLocaleString()}바이트`)
+
+  // 4. Microsoft Publisher (.pub) write & round-trip via parsePub
+  const pubOut = buildPub(SAMPLE_BLOCKS, 'Publisher 내보내기')
+  assert.equal(detectCfbKind(pubOut), 'pub', '생성된 .pub이 CFB Publisher로 인식되어야 합니다.')
+  const parsedPubOut = parsePub(pubOut)
+  assert.match(parsedPubOut.text, /한맥 문서 HWPX 검증/)
+  assert.match(parsedPubOut.text, /값2/)
+  console.log(`✓ Microsoft Publisher (.pub) 저장 및 왕복 검증: ${pubOut.length.toLocaleString()}바이트`)
+}
+
 async function main(): Promise<void> {
   console.log('Tooword — 다중 문서 형식 테스트\n')
+  testTooAndExportFormats()
   testHwp()
   await testHwpx()
   await testDocx()
