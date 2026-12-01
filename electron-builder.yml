@@ -16,6 +16,8 @@ extraResources:
     to: icon.png
   - from: resources/furigana-helper
     to: furigana-helper
+  - from: resources/tooword-print
+    to: tooword-print
 
 asar: true
 compression: normal

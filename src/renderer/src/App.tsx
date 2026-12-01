@@ -16,7 +16,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import DOMPurify from 'dompurify'
 import { AlertCircle, Check, Info, Loader2, Upload, X } from 'lucide-react'
-import { useEffect, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react'
 import {
   normalizeIncomingRubyHtml,
   segmentsToReadingString,
@@ -57,6 +57,7 @@ import { FontSize } from './editor/FontSize'
 import { Furigana } from './editor/Furigana'
 import { Indent } from './editor/Indent'
 import { PageBreak } from './editor/PageBreak'
+import { PAGE_GAP_PX, Pagination } from './editor/Pagination'
 import { Toolbar } from './editor/Toolbar'
 import { LetterSpacing, ParagraphStyle } from './editor/Typography'
 import type { AiAction } from './lib/ai'
@@ -177,6 +178,9 @@ export default function App() {
   const canvasRef = useRef<HTMLElement | null>(null)
   const zoomRef = useRef(zoom)
   zoomRef.current = zoom
+  const pageSetupRef = useRef(pageSetup)
+  pageSetupRef.current = pageSetup
+  const pageOffsetsRef = useRef<number[]>([0])
   const dragDepth = useRef(0)
   const aiNonce = useRef(0)
 
@@ -206,10 +210,14 @@ export default function App() {
     const text = current.getText()
     const chars = text.length
     const words = text.trim() ? text.trim().split(/\s+/).length : 0
-    const element = current.view.dom as HTMLElement
-    const height = element.scrollHeight || 0
-    const pages = Math.max(1, Math.ceil(height / innerPageHeightPx))
-    setStats({ chars, words, pages })
+    if (pageSetupRef.current.viewMode === 'paged') {
+      setStats((prev) => ({ chars, words, pages: prev.pages }))
+    } else {
+      const element = current.view.dom as HTMLElement
+      const height = element.scrollHeight || 0
+      const pages = Math.max(1, Math.ceil(height / innerPageHeightPx))
+      setStats({ chars, words, pages })
+    }
   }
 
   const editor = useEditor({
@@ -243,7 +251,14 @@ export default function App() {
       FontSize,
       Furigana,
       Indent,
-      PageBreak
+      PageBreak,
+      Pagination.configure({
+        getPageSetup: () => pageSetupRef.current,
+        onPageCountChange: (pages, offsets) => {
+          pageOffsetsRef.current = offsets
+          setStats((prev) => (prev.pages === pages ? prev : { ...prev, pages }))
+        }
+      })
     ],
     content: '<p></p>',
     editorProps: {
@@ -312,6 +327,14 @@ export default function App() {
   useEffect(() => {
     window.hanmac.setTitle(docState.name, dirty)
   }, [docState.name, dirty])
+
+  // 페이지 설정(용지·여백·머리말/꼬리말·페이지 단위 보기) 변경 시 실시간 페이지 분할 재계산
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    const tr = editor.state.tr.setMeta('toowordPageSetupChanged', true)
+    tr.setMeta('addToHistory', false)
+    editor.view.dispatch(tr)
+  }, [editor, pageSetup, welcome])
 
   useEffect(() => {
     const active = readingMode && !welcome
@@ -1338,7 +1361,9 @@ export default function App() {
             onSelectPage={(idx) => {
               setActivePageIndex(idx)
               if (canvasRef.current) {
-                const top = Math.round(idx * pageDimensions.heightPx * zoom)
+                const stride = pageDimensions.heightPx + PAGE_GAP_PX
+                const offset = pageOffsetsRef.current[idx] ?? idx * stride
+                const top = Math.round(offset * zoom)
                 canvasRef.current.scrollTo({ top, behavior: 'smooth' })
               }
             }}
@@ -1361,10 +1386,10 @@ export default function App() {
             style={{ paddingTop: !welcome && pageSetup.showRuler ? 0 : undefined }}
             onScroll={(e) => {
               const scrollTop = e.currentTarget.scrollTop
-              const pageHeightScaled = Math.max(200, pageDimensions.heightPx * zoom)
+              const strideScaled = Math.max(200, (pageDimensions.heightPx + PAGE_GAP_PX) * zoom)
               const idx = Math.max(
                 0,
-                Math.min(stats.pages - 1, Math.floor((scrollTop + pageHeightScaled * 0.35) / pageHeightScaled))
+                Math.min(stats.pages - 1, Math.floor((scrollTop + strideScaled * 0.35) / strideScaled))
               )
               if (idx !== activePageIndex) setActivePageIndex(idx)
             }}
@@ -1394,28 +1419,31 @@ export default function App() {
 
             <div
               className={`page ${pageSetup.viewMode === 'paged' ? 'page-mode-paged' : 'page-mode-continuous'}`}
-              style={{
-                zoom,
-                display: welcome ? 'none' : undefined,
-                width: `${pageDimensions.widthPx}px`,
-                minHeight:
-                  pageSetup.viewMode === 'paged'
-                    ? `${Math.max(1, stats.pages) * pageDimensions.heightPx}px`
-                    : `${pageDimensions.heightPx}px`,
-                padding: `${marginTopPx}px ${marginRightPx}px ${marginBottomPx}px ${marginLeftPx}px`,
-                marginTop: pageSetup.showRuler ? '22px' : undefined,
-                position: 'relative'
-              }}
+              style={
+                {
+                  zoom,
+                  display: welcome ? 'none' : undefined,
+                  width: `${pageDimensions.widthPx}px`,
+                  minHeight: `${pageDimensions.heightPx}px`,
+                  padding: `${marginTopPx}px ${marginRightPx}px ${marginBottomPx}px ${marginLeftPx}px`,
+                  marginTop: pageSetup.showRuler ? '22px' : undefined,
+                  position: 'relative',
+                  '--page-ml': `${marginLeftPx}px`,
+                  '--page-mr': `${marginRightPx}px`,
+                  '--page-mt': `${marginTopPx}px`,
+                  '--page-mb': `${marginBottomPx}px`
+                } as CSSProperties
+              }
               onContextMenu={onEditorContextMenu}
             >
-              {/* 머리말 (Header) */}
+              {/* 첫 페이지 상단 여백 내 머리말 (Header) */}
               {pageSetup.headerText.trim() && (
                 <div
                   className="page-running-header"
                   style={{
                     left: `${marginLeftPx}px`,
                     right: `${marginRightPx}px`,
-                    top: `${Math.max(12, Math.round(marginTopPx * 0.42))}px`
+                    top: `${Math.max(12, Math.round(marginTopPx * 0.4))}px`
                   }}
                 >
                   {pageSetup.headerText}
@@ -1424,43 +1452,25 @@ export default function App() {
 
               <EditorContent editor={editor} />
 
-              {/* 페이지 단위 보기일 때 각 용지 경계에 Pages 스타일 페이지 구분선 + 쪽 번호 표시 */}
+              {/* 마지막 페이지 하단 여백 내 꼬리말 및 쪽 번호 (절대 본문과 겹치지 않음) */}
               {pageSetup.viewMode === 'paged' &&
-                Array.from({ length: Math.max(1, stats.pages) }).map((_, idx) => {
-                  const pageBottomY = (idx + 1) * pageDimensions.heightPx
-                  const isLast = idx === stats.pages - 1
-                  return (
-                    <div key={idx} style={{ pointerEvents: 'none' }}>
-                      {(pageSetup.showPageNumbers || pageSetup.footerText.trim()) && (
-                        <div
-                          className="page-running-footer"
-                          style={{
-                            top: `${pageBottomY - Math.max(24, Math.round(marginBottomPx * 0.65))}px`,
-                            left: `${marginLeftPx}px`,
-                            right: `${marginRightPx}px`
-                          }}
-                        >
-                          <span>{pageSetup.footerText}</span>
-                          {pageSetup.showPageNumbers && (
-                            <span className="page-number-pill">
-                              {idx + 1} / {stats.pages}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {!isLast && (
-                        <div
-                          className="page-boundary-divider"
-                          style={{ top: `${pageBottomY}px` }}
-                        >
-                          <span className="page-boundary-badge">
-                            {idx + 1}쪽 끝 · {idx + 2}쪽 시작
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
+                (pageSetup.showPageNumbers || pageSetup.footerText.trim()) && (
+                  <div
+                    className="page-running-footer"
+                    style={{
+                      bottom: `${Math.max(12, Math.round(marginBottomPx * 0.34))}px`,
+                      left: `${marginLeftPx}px`,
+                      right: `${marginRightPx}px`
+                    }}
+                  >
+                    <span>{pageSetup.footerText}</span>
+                    {pageSetup.showPageNumbers && (
+                      <span className="page-number-pill">
+                        {stats.pages} / {stats.pages}
+                      </span>
+                    )}
+                  </div>
+                )}
             </div>
           </main>
         )}

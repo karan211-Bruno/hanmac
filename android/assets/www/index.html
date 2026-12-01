@@ -2874,6 +2874,100 @@ button {
     width: 126px;
   }
 }
+
+
+/* ───────────────────────── True Non-Overlapping Apple Pages Pagination ───────────────────────── */
+
+.pm-page-break-widget {
+  display: flow-root;
+  position: relative;
+  user-select: none;
+  pointer-events: none;
+}
+
+.pm-pb-filler {
+  width: 100%;
+  background: transparent;
+}
+
+.pm-pb-footer-margin {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 14px;
+  box-sizing: border-box;
+}
+
+.pm-pb-footer-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #8c8372;
+}
+
+.pm-pb-footer-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-pb-page-num {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(235, 229, 216, 0.72);
+  color: #6b6355;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.page.page-mode-paged .hanmac-editor {
+  min-height: 0;
+}
+
+.pm-pb-desk-gap {
+  position: relative;
+  z-index: 2;
+  margin-left: calc(-1 * var(--page-ml, 91px) - 3px);
+  margin-right: calc(-1 * var(--page-mr, 91px) - 3px);
+  background: var(--bg);
+  border-top: 1px solid #d5cebf;
+  border-bottom: 1px solid #d5cebf;
+  box-shadow:
+    inset 0 7px 11px -7px rgba(45, 36, 24, 0.2),
+    inset 0 -7px 11px -7px rgba(45, 36, 24, 0.14);
+}
+
+.pm-pb-header-margin {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 16px;
+  box-sizing: border-box;
+}
+
+.pm-pb-header-row {
+  width: 100%;
+  font-size: 10.5px;
+  color: #8c8372;
+  text-align: right;
+  border-bottom: 1px dashed rgba(140, 131, 114, 0.22);
+  padding-bottom: 3px;
+}
+
+.pm-page-tail-widget {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media print {
+  .pm-page-break-widget,
+  .pm-page-tail-widget {
+    display: none !important;
+  }
+}
 </style></head><body><div id="root"></div><script type="module">// \0rolldown/runtime.js
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -42865,7 +42959,7 @@ var init_LinkDialog = __esmMin((() => {
 	import_jsx_runtime$12 = require_jsx_runtime();
 }));
 // src/renderer/src/components/PageRuler.tsx
-/** Apple Pages 스타일 상단 센티미터(cm) 눈금자 */
+/** Apple Pages 스타일 상단 센티미터(cm) 눈금자 — 본문 용지 너비·여백과 정확히 정렬 */
 function PageRuler({ setup, zoom }) {
 	const { widthPx, widthMm } = getPaperDimensionsPx(setup);
 	const leftPx = mmToPx(setup.marginLeft);
@@ -42882,8 +42976,7 @@ function PageRuler({ setup, zoom }) {
 		ticks.push({
 			x,
 			cm: isCm ? mm / 10 : void 0,
-			major: isCm,
-			half: !isCm
+			major: isCm
 		});
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
@@ -42893,11 +42986,12 @@ function PageRuler({ setup, zoom }) {
 			position: "sticky",
 			top: 0,
 			zIndex: 15,
+			margin: "0 -32px",
+			padding: "0 32px",
 			display: "flex",
 			justifyContent: "center",
 			backgroundColor: "#f3efe6",
 			borderBottom: "1px solid #dfd8ca",
-			padding: "0 32px",
 			userSelect: "none"
 		},
 		children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
@@ -42905,11 +42999,12 @@ function PageRuler({ setup, zoom }) {
 				zoom,
 				position: "relative",
 				width: `${widthPx}px`,
-				height: "22px",
+				height: "24px",
 				backgroundColor: "#fcfaf4",
 				borderLeft: "1px solid #d5cebf",
 				borderRight: "1px solid #d5cebf",
-				overflow: "hidden"
+				overflow: "hidden",
+				flexShrink: 0
 			},
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", { style: {
@@ -42930,29 +43025,27 @@ function PageRuler({ setup, zoom }) {
 					backgroundColor: "rgba(130, 118, 98, 0.13)",
 					borderLeft: "1.5px solid #a8432f"
 				} }),
-				ticks.map((t, idx) => /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
+				ticks.map((t, idx) => /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", { children: [t.major && t.cm !== void 0 && t.cm > 0 && t.cm < totalCm && cmPx >= 24 && /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
 					style: {
 						position: "absolute",
-						left: `${t.x}px`,
-						bottom: 0,
-						height: t.major ? "10px" : "5px",
-						width: "1px",
-						backgroundColor: t.major ? "#8b8273" : "#b7afa1"
+						top: "2px",
+						left: `${t.x - 9}px`,
+						width: "18px",
+						textAlign: "center",
+						fontSize: "9px",
+						lineHeight: "11px",
+						color: "#6b6356",
+						fontVariantNumeric: "tabular-nums"
 					},
-					children: t.major && t.cm !== void 0 && t.cm > 0 && t.cm < totalCm && cmPx >= 24 && /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
-						style: {
-							position: "absolute",
-							top: "-10px",
-							left: "-8px",
-							width: "16px",
-							textAlign: "center",
-							fontSize: "9px",
-							color: "#6b6356",
-							fontVariantNumeric: "tabular-nums"
-						},
-						children: t.cm
-					})
-				}, idx))
+					children: t.cm
+				}), /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", { style: {
+					position: "absolute",
+					left: `${t.x}px`,
+					bottom: 0,
+					height: t.major ? "7px" : "4px",
+					width: "1px",
+					backgroundColor: t.major ? "#8b8273" : "#b7afa1"
+				} })] }, idx))
 			]
 		})
 	});
@@ -47977,6 +48070,250 @@ var init_PageBreak = __esmMin((() => {
 		}
 	});
 }));
+// src/renderer/src/editor/Pagination.ts
+function createBreakWidget(spec, totalPages, setup) {
+	const marginTopPx = mmToPx(setup.marginTop);
+	const marginBottomPx = mmToPx(setup.marginBottom);
+	const root = document.createElement("div");
+	root.className = "pm-page-break-widget";
+	root.contentEditable = "false";
+	root.setAttribute("data-page-break-widget", String(spec.pageNumber));
+	if (spec.remainingBodyPx > 0) {
+		const filler = document.createElement("div");
+		filler.className = "pm-pb-filler";
+		filler.style.height = `${Math.round(spec.remainingBodyPx)}px`;
+		root.appendChild(filler);
+	}
+	const footerArea = document.createElement("div");
+	footerArea.className = "pm-pb-footer-margin";
+	footerArea.style.height = `${marginBottomPx}px`;
+	if (setup.footerText.trim() || setup.showPageNumbers) {
+		const footerRow = document.createElement("div");
+		footerRow.className = "pm-pb-footer-row";
+		const leftSpan = document.createElement("span");
+		leftSpan.className = "pm-pb-footer-text";
+		leftSpan.textContent = setup.footerText.trim();
+		footerRow.appendChild(leftSpan);
+		if (setup.showPageNumbers) {
+			const numSpan = document.createElement("span");
+			numSpan.className = "pm-pb-page-num";
+			numSpan.textContent = `${spec.pageNumber} / ${totalPages}`;
+			footerRow.appendChild(numSpan);
+		}
+		footerArea.appendChild(footerRow);
+	}
+	root.appendChild(footerArea);
+	const gap = document.createElement("div");
+	gap.className = "pm-pb-desk-gap";
+	gap.style.height = `28px`;
+	root.appendChild(gap);
+	const headerArea = document.createElement("div");
+	headerArea.className = "pm-pb-header-margin";
+	headerArea.style.height = `${marginTopPx}px`;
+	if (setup.headerText.trim()) {
+		const headerRow = document.createElement("div");
+		headerRow.className = "pm-pb-header-row";
+		headerRow.textContent = setup.headerText.trim();
+		headerArea.appendChild(headerRow);
+	}
+	root.appendChild(headerArea);
+	return root;
+}
+function createTrailingSpacerWidget(remainingBodyPx, totalPages) {
+	const root = document.createElement("div");
+	root.className = "pm-page-tail-widget";
+	root.contentEditable = "false";
+	root.setAttribute("data-page-tail-widget", String(totalPages));
+	if (remainingBodyPx > 0) root.style.height = `${Math.round(remainingBodyPx)}px`;
+	return root;
+}
+var paginationPluginKey, Pagination;
+var init_Pagination = __esmMin((() => {
+	init_dist$42();
+	init_dist$53();
+	init_dist$51();
+	init_pageSetup();
+	paginationPluginKey = new PluginKey("toowordPagination");
+	Pagination = Extension.create({
+		name: "toowordPagination",
+		addOptions() {
+			return {
+				getPageSetup: () => DEFAULT_PAGE_SETUP,
+				onPageCountChange: void 0
+			};
+		},
+		addProseMirrorPlugins() {
+			const getPageSetup = this.options.getPageSetup;
+			const onPageCountChange = this.options.onPageCountChange;
+			return [new Plugin({
+				key: paginationPluginKey,
+				state: {
+					init: () => ({
+						signature: "",
+						setupTick: 0,
+						decorations: DecorationSet.empty
+					}),
+					apply(tr, prev) {
+						const meta = tr.getMeta(paginationPluginKey);
+						if (meta?.decorations !== void 0 && meta.signature !== void 0) return {
+							signature: meta.signature,
+							setupTick: prev.setupTick,
+							decorations: meta.decorations
+						};
+						const bump = tr.getMeta("toowordPageSetupChanged") ? 1 : 0;
+						if (tr.docChanged || bump) return {
+							signature: prev.signature,
+							setupTick: prev.setupTick + bump,
+							decorations: tr.docChanged ? prev.decorations.map(tr.mapping, tr.doc) : prev.decorations
+						};
+						return prev;
+					}
+				},
+				props: { decorations(state) {
+					return paginationPluginKey.getState(state)?.decorations ?? DecorationSet.empty;
+				} },
+				view(editorView) {
+					let rafId = 0;
+					let destroyed = false;
+					let lastReportedKey = "";
+					const recalc = () => {
+						if (destroyed) return;
+						const setup = getPageSetup();
+						if (setup.viewMode !== "paged") {
+							const prev = paginationPluginKey.getState(editorView.state);
+							if (prev && prev.signature !== "continuous") {
+								const tr = editorView.state.tr.setMeta(paginationPluginKey, {
+									signature: "continuous",
+									decorations: DecorationSet.empty
+								});
+								tr.setMeta("addToHistory", false);
+								editorView.dispatch(tr);
+							}
+							if (lastReportedKey !== "1:0") {
+								lastReportedKey = "1:0";
+								onPageCountChange?.(1, [0]);
+							}
+							return;
+						}
+						const { heightPx } = getPaperDimensionsPx(setup);
+						const marginTopPx = mmToPx(setup.marginTop);
+						const marginBottomPx = mmToPx(setup.marginBottom);
+						const contentHeightPx = Math.max(180, heightPx - marginTopPx - marginBottomPx);
+						const breaks = [];
+						const pageTopOffsets = [0];
+						let currentPage = 1;
+						let usedHeight = 0;
+						let prevMarginBottom = 0;
+						editorView.state.doc.forEach((node, offset) => {
+							const dom = editorView.nodeDOM(offset);
+							if (!(dom instanceof HTMLElement)) return;
+							if (node.type.name === "horizontalRule" && (dom.classList.contains("page-break") || dom.hasAttribute("data-page-break"))) {
+								const remaining = Math.max(0, contentHeightPx - usedHeight);
+								breaks.push({
+									pos: offset + node.nodeSize,
+									remainingBodyPx: remaining,
+									pageNumber: currentPage
+								});
+								pageTopOffsets.push(currentPage * (heightPx + 28));
+								currentPage += 1;
+								usedHeight = 0;
+								prevMarginBottom = 0;
+								return;
+							}
+							const style = window.getComputedStyle(dom);
+							const mt = Number.parseFloat(style.marginTop) || 0;
+							const mb = Number.parseFloat(style.marginBottom) || 0;
+							const height = dom.offsetHeight;
+							if (height <= 0 && mt <= 0 && mb <= 0) return;
+							const effectiveTop = usedHeight === 0 ? mt : Math.max(0, mt - prevMarginBottom);
+							const projectedHeight = usedHeight + effectiveTop + height;
+							if (usedHeight > 0 && projectedHeight > contentHeightPx) {
+								const remaining = Math.max(0, contentHeightPx - usedHeight);
+								breaks.push({
+									pos: offset,
+									remainingBodyPx: remaining,
+									pageNumber: currentPage
+								});
+								pageTopOffsets.push(currentPage * (heightPx + 28));
+								currentPage += 1;
+								usedHeight = mt + height + mb;
+								prevMarginBottom = mb;
+							} else {
+								usedHeight = projectedHeight + mb;
+								prevMarginBottom = mb;
+							}
+						});
+						const totalPages = Math.max(1, currentPage);
+						const trailingRemaining = Math.max(0, contentHeightPx - usedHeight);
+						const signature = [
+							setup.paperSize,
+							setup.orientation,
+							setup.marginTop,
+							setup.marginBottom,
+							setup.marginLeft,
+							setup.marginRight,
+							setup.headerText,
+							setup.footerText,
+							setup.showPageNumbers ? "1" : "0",
+							totalPages,
+							Math.round(trailingRemaining),
+							...breaks.map((b) => `${b.pos}:${Math.round(b.remainingBodyPx)}:${b.pageNumber}`)
+						].join("|");
+						const prev = paginationPluginKey.getState(editorView.state);
+						if (!prev || prev.signature !== signature) {
+							const decos = breaks.map((spec) => Decoration.widget(spec.pos, () => createBreakWidget(spec, totalPages, setup), {
+								side: -1,
+								ignoreSelection: true,
+								key: `pb-${spec.pageNumber}-${spec.pos}-${Math.round(spec.remainingBodyPx)}`
+							}));
+							decos.push(Decoration.widget(editorView.state.doc.content.size, () => createTrailingSpacerWidget(trailingRemaining, totalPages), {
+								side: 1,
+								ignoreSelection: true,
+								key: `tail-${totalPages}-${Math.round(trailingRemaining)}`
+							}));
+							const tr = editorView.state.tr.setMeta(paginationPluginKey, {
+								signature,
+								decorations: DecorationSet.create(editorView.state.doc, decos)
+							});
+							tr.setMeta("addToHistory", false);
+							editorView.dispatch(tr);
+						}
+						const reportKey = `${totalPages}:${pageTopOffsets.join(",")}`;
+						if (lastReportedKey !== reportKey) {
+							lastReportedKey = reportKey;
+							onPageCountChange?.(totalPages, pageTopOffsets);
+						}
+					};
+					const scheduleRecalc = () => {
+						if (destroyed) return;
+						if (rafId) cancelAnimationFrame(rafId);
+						rafId = requestAnimationFrame(() => {
+							rafId = 0;
+							recalc();
+						});
+					};
+					const resizeObserver = new ResizeObserver(() => scheduleRecalc());
+					resizeObserver.observe(editorView.dom);
+					scheduleRecalc();
+					const timer = window.setTimeout(scheduleRecalc, 240);
+					return {
+						update(view, prevState) {
+							const prevTick = paginationPluginKey.getState(prevState)?.setupTick ?? 0;
+							const currTick = paginationPluginKey.getState(view.state)?.setupTick ?? 0;
+							if (!view.state.doc.eq(prevState.doc) || prevTick !== currTick) scheduleRecalc();
+						},
+						destroy() {
+							destroyed = true;
+							if (rafId) cancelAnimationFrame(rafId);
+							window.clearTimeout(timer);
+							resizeObserver.disconnect();
+						}
+					};
+				}
+			})];
+		}
+	});
+}));
 // src/renderer/src/lib/fonts.ts
 function mergeSystemFonts(systemFamilies) {
 	const seen = /* @__PURE__ */ new Set();
@@ -49185,6 +49522,9 @@ function App() {
 	const canvasRef = (0, import_react.useRef)(null);
 	const zoomRef = (0, import_react.useRef)(zoom);
 	zoomRef.current = zoom;
+	const pageSetupRef = (0, import_react.useRef)(pageSetup);
+	pageSetupRef.current = pageSetup;
+	const pageOffsetsRef = (0, import_react.useRef)([0]);
 	const dragDepth = (0, import_react.useRef)(0);
 	const aiNonce = (0, import_react.useRef)(0);
 	const pageDimensions = getPaperDimensionsPx(pageSetup);
@@ -49209,13 +49549,20 @@ function App() {
 		const text = current.getText();
 		const chars = text.length;
 		const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-		const height = current.view.dom.scrollHeight || 0;
-		const pages = Math.max(1, Math.ceil(height / innerPageHeightPx));
-		setStats({
+		if (pageSetupRef.current.viewMode === "paged") setStats((prev) => ({
 			chars,
 			words,
-			pages
-		});
+			pages: prev.pages
+		}));
+		else {
+			const height = current.view.dom.scrollHeight || 0;
+			const pages = Math.max(1, Math.ceil(height / innerPageHeightPx));
+			setStats({
+				chars,
+				words,
+				pages
+			});
+		}
 	}
 	const editor = useEditor({
 		extensions: [
@@ -49251,7 +49598,17 @@ function App() {
 			FontSize,
 			Furigana,
 			Indent,
-			PageBreak
+			PageBreak,
+			Pagination.configure({
+				getPageSetup: () => pageSetupRef.current,
+				onPageCountChange: (pages, offsets) => {
+					pageOffsetsRef.current = offsets;
+					setStats((prev) => prev.pages === pages ? prev : {
+						...prev,
+						pages
+					});
+				}
+			})
 		],
 		content: "<p></p>",
 		editorProps: { attributes: {
@@ -49301,6 +49658,16 @@ function App() {
 	(0, import_react.useEffect)(() => {
 		window.hanmac.setTitle(docState.name, dirty);
 	}, [docState.name, dirty]);
+	(0, import_react.useEffect)(() => {
+		if (!editor || editor.isDestroyed) return;
+		const tr = editor.state.tr.setMeta("toowordPageSetupChanged", true);
+		tr.setMeta("addToHistory", false);
+		editor.view.dispatch(tr);
+	}, [
+		editor,
+		pageSetup,
+		welcome
+	]);
 	(0, import_react.useEffect)(() => {
 		const active = readingMode && !welcome;
 		window.hanmac.setFullScreen?.(active);
@@ -50197,7 +50564,9 @@ function App() {
 						onSelectPage: (idx) => {
 							setActivePageIndex(idx);
 							if (canvasRef.current) {
-								const top = Math.round(idx * pageDimensions.heightPx * zoom);
+								const stride = pageDimensions.heightPx + 28;
+								const offset = pageOffsetsRef.current[idx] ?? idx * stride;
+								const top = Math.round(offset * zoom);
 								canvasRef.current.scrollTo({
 									top,
 									behavior: "smooth"
@@ -50218,8 +50587,8 @@ function App() {
 						style: { paddingTop: !welcome && pageSetup.showRuler ? 0 : void 0 },
 						onScroll: (e) => {
 							const scrollTop = e.currentTarget.scrollTop;
-							const pageHeightScaled = Math.max(200, pageDimensions.heightPx * zoom);
-							const idx = Math.max(0, Math.min(stats.pages - 1, Math.floor((scrollTop + pageHeightScaled * .35) / pageHeightScaled)));
+							const strideScaled = Math.max(200, (pageDimensions.heightPx + 28) * zoom);
+							const idx = Math.max(0, Math.min(stats.pages - 1, Math.floor((scrollTop + strideScaled * .35) / strideScaled)));
 							if (idx !== activePageIndex) setActivePageIndex(idx);
 						},
 						children: [
@@ -50255,10 +50624,14 @@ function App() {
 									zoom,
 									display: welcome ? "none" : void 0,
 									width: `${pageDimensions.widthPx}px`,
-									minHeight: pageSetup.viewMode === "paged" ? `${Math.max(1, stats.pages) * pageDimensions.heightPx}px` : `${pageDimensions.heightPx}px`,
+									minHeight: `${pageDimensions.heightPx}px`,
 									padding: `${marginTopPx}px ${marginRightPx}px ${marginBottomPx}px ${marginLeftPx}px`,
 									marginTop: pageSetup.showRuler ? "22px" : void 0,
-									position: "relative"
+									position: "relative",
+									"--page-ml": `${marginLeftPx}px`,
+									"--page-mr": `${marginRightPx}px`,
+									"--page-mt": `${marginTopPx}px`,
+									"--page-mb": `${marginBottomPx}px`
 								},
 								onContextMenu: onEditorContextMenu,
 								children: [
@@ -50267,45 +50640,26 @@ function App() {
 										style: {
 											left: `${marginLeftPx}px`,
 											right: `${marginRightPx}px`,
-											top: `${Math.max(12, Math.round(marginTopPx * .42))}px`
+											top: `${Math.max(12, Math.round(marginTopPx * .4))}px`
 										},
 										children: pageSetup.headerText
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)(EditorContent, { editor }),
-									pageSetup.viewMode === "paged" && Array.from({ length: Math.max(1, stats.pages) }).map((_, idx) => {
-										const pageBottomY = (idx + 1) * pageDimensions.heightPx;
-										const isLast = idx === stats.pages - 1;
-										return /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("div", {
-											style: { pointerEvents: "none" },
-											children: [(pageSetup.showPageNumbers || pageSetup.footerText.trim()) && /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("div", {
-												className: "page-running-footer",
-												style: {
-													top: `${pageBottomY - Math.max(24, Math.round(marginBottomPx * .65))}px`,
-													left: `${marginLeftPx}px`,
-													right: `${marginRightPx}px`
-												},
-												children: [/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)("span", { children: pageSetup.footerText }), pageSetup.showPageNumbers && /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("span", {
-													className: "page-number-pill",
-													children: [
-														idx + 1,
-														" / ",
-														stats.pages
-													]
-												})]
-											}), !isLast && /* @__PURE__ */ (0, import_jsx_runtime$1.jsx)("div", {
-												className: "page-boundary-divider",
-												style: { top: `${pageBottomY}px` },
-												children: /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("span", {
-													className: "page-boundary-badge",
-													children: [
-														idx + 1,
-														"쪽 끝 · ",
-														idx + 2,
-														"쪽 시작"
-													]
-												})
-											})]
-										}, idx);
+									pageSetup.viewMode === "paged" && (pageSetup.showPageNumbers || pageSetup.footerText.trim()) && /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("div", {
+										className: "page-running-footer",
+										style: {
+											bottom: `${Math.max(12, Math.round(marginBottomPx * .34))}px`,
+											left: `${marginLeftPx}px`,
+											right: `${marginRightPx}px`
+										},
+										children: [/* @__PURE__ */ (0, import_jsx_runtime$1.jsx)("span", { children: pageSetup.footerText }), pageSetup.showPageNumbers && /* @__PURE__ */ (0, import_jsx_runtime$1.jsxs)("span", {
+											className: "page-number-pill",
+											children: [
+												stats.pages,
+												" / ",
+												stats.pages
+											]
+										})]
 									})
 								]
 							})
@@ -50491,6 +50845,7 @@ var init_App = __esmMin((() => {
 	init_Furigana();
 	init_Indent();
 	init_PageBreak();
+	init_Pagination();
 	init_Toolbar();
 	init_Typography();
 	init_document();
@@ -61137,7 +61492,7 @@ function ensureHanMacBridge() {
 		},
 		async showItemInFolder() {},
 		async getVersion() {
-			return "0.4.0";
+			return "0.4.1";
 		}
 	};
 	Object.defineProperty(window, "hanmac", {
@@ -61227,4 +61582,4 @@ var init_styles = __esmMin((() => {}));
 	(0, import_client.createRoot)(container).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
 })))();
 
-//# sourceMappingURL=index-C3kiv34t.js.map</script></body></html>
+//# sourceMappingURL=index-BnPS0Ius.js.map</script></body></html>

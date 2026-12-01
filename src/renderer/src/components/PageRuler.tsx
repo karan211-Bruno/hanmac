@@ -5,7 +5,7 @@ interface Props {
   zoom: number
 }
 
-/** Apple Pages 스타일 상단 센티미터(cm) 눈금자 */
+/** Apple Pages 스타일 상단 센티미터(cm) 눈금자 — 본문 용지 너비·여백과 정확히 정렬 */
 export function PageRuler({ setup, zoom }: Props) {
   const { widthPx, widthMm } = getPaperDimensionsPx(setup)
   const leftPx = mmToPx(setup.marginLeft)
@@ -13,7 +13,7 @@ export function PageRuler({ setup, zoom }: Props) {
   const totalCm = Math.floor(widthMm / 10)
   const cmPx = mmToPx(10)
 
-  const ticks: Array<{ x: number; cm?: number; major: boolean; half: boolean }> = []
+  const ticks: Array<{ x: number; cm?: number; major: boolean }> = []
   const totalHalfCm = Math.floor(widthMm / 5)
   for (let i = 0; i <= totalHalfCm; i += 1) {
     const mm = i * 5
@@ -23,8 +23,7 @@ export function PageRuler({ setup, zoom }: Props) {
     ticks.push({
       x,
       cm: isCm ? mm / 10 : undefined,
-      major: isCm,
-      half: !isCm
+      major: isCm
     })
   }
 
@@ -36,11 +35,12 @@ export function PageRuler({ setup, zoom }: Props) {
         position: 'sticky',
         top: 0,
         zIndex: 15,
+        margin: '0 -32px',
+        padding: '0 32px',
         display: 'flex',
         justifyContent: 'center',
         backgroundColor: '#f3efe6',
         borderBottom: '1px solid #dfd8ca',
-        padding: '0 32px',
         userSelect: 'none'
       }}
     >
@@ -49,11 +49,12 @@ export function PageRuler({ setup, zoom }: Props) {
           zoom,
           position: 'relative',
           width: `${widthPx}px`,
-          height: '22px',
+          height: '24px',
           backgroundColor: '#fcfaf4',
           borderLeft: '1px solid #d5cebf',
           borderRight: '1px solid #d5cebf',
-          overflow: 'hidden'
+          overflow: 'hidden',
+          flexShrink: 0
         }}
       >
         {/* 왼쪽·오른쪽 문서 여백 음영 영역 */}
@@ -80,28 +81,19 @@ export function PageRuler({ setup, zoom }: Props) {
           }}
         />
 
-        {/* cm / 5mm 눈금 */}
+        {/* cm 숫자 + 5mm 눈금 */}
         {ticks.map((t, idx) => (
-          <div
-            key={idx}
-            style={{
-              position: 'absolute',
-              left: `${t.x}px`,
-              bottom: 0,
-              height: t.major ? '10px' : '5px',
-              width: '1px',
-              backgroundColor: t.major ? '#8b8273' : '#b7afa1'
-            }}
-          >
+          <div key={idx}>
             {t.major && t.cm !== undefined && t.cm > 0 && t.cm < totalCm && cmPx >= 24 && (
               <span
                 style={{
                   position: 'absolute',
-                  top: '-10px',
-                  left: '-8px',
-                  width: '16px',
+                  top: '2px',
+                  left: `${t.x - 9}px`,
+                  width: '18px',
                   textAlign: 'center',
                   fontSize: '9px',
+                  lineHeight: '11px',
                   color: '#6b6356',
                   fontVariantNumeric: 'tabular-nums'
                 }}
@@ -109,6 +101,16 @@ export function PageRuler({ setup, zoom }: Props) {
                 {t.cm}
               </span>
             )}
+            <div
+              style={{
+                position: 'absolute',
+                left: `${t.x}px`,
+                bottom: 0,
+                height: t.major ? '7px' : '4px',
+                width: '1px',
+                backgroundColor: t.major ? '#8b8273' : '#b7afa1'
+              }}
+            />
           </div>
         ))}
       </div>

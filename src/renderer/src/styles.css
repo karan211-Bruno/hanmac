@@ -2874,3 +2874,97 @@ button {
     width: 126px;
   }
 }
+
+
+/* ───────────────────────── True Non-Overlapping Apple Pages Pagination ───────────────────────── */
+
+.pm-page-break-widget {
+  display: flow-root;
+  position: relative;
+  user-select: none;
+  pointer-events: none;
+}
+
+.pm-pb-filler {
+  width: 100%;
+  background: transparent;
+}
+
+.pm-pb-footer-margin {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 14px;
+  box-sizing: border-box;
+}
+
+.pm-pb-footer-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #8c8372;
+}
+
+.pm-pb-footer-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-pb-page-num {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(235, 229, 216, 0.72);
+  color: #6b6355;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.page.page-mode-paged .hanmac-editor {
+  min-height: 0;
+}
+
+.pm-pb-desk-gap {
+  position: relative;
+  z-index: 2;
+  margin-left: calc(-1 * var(--page-ml, 91px) - 3px);
+  margin-right: calc(-1 * var(--page-mr, 91px) - 3px);
+  background: var(--bg);
+  border-top: 1px solid #d5cebf;
+  border-bottom: 1px solid #d5cebf;
+  box-shadow:
+    inset 0 7px 11px -7px rgba(45, 36, 24, 0.2),
+    inset 0 -7px 11px -7px rgba(45, 36, 24, 0.14);
+}
+
+.pm-pb-header-margin {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 16px;
+  box-sizing: border-box;
+}
+
+.pm-pb-header-row {
+  width: 100%;
+  font-size: 10.5px;
+  color: #8c8372;
+  text-align: right;
+  border-bottom: 1px dashed rgba(140, 131, 114, 0.22);
+  padding-bottom: 3px;
+}
+
+.pm-page-tail-widget {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media print {
+  .pm-page-break-widget,
+  .pm-page-tail-widget {
+    display: none !important;
+  }
+}

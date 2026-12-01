@@ -1389,6 +1389,18 @@ async function listInstalledSystemFonts(): Promise<string[]> {
   }
 }
 
+function resolveMacPrintHelper(): string | null {
+  const candidates = [
+    join(process.resourcesPath, 'tooword-print'),
+    join(__dirname, '../../resources/tooword-print'),
+    join(app.getAppPath(), 'resources/tooword-print')
+  ]
+  for (const p of candidates) {
+    if (existsSync(p)) return p
+  }
+  return null
+}
+
 async function printWithNativeDialog(
   title: string,
   bodyHtml: string,
@@ -1397,34 +1409,107 @@ async function printWithNativeDialog(
   const setup = pageSetup ?? DEFAULT_PAGE_SETUP
   const tempDir = await mkdtemp(join(tmpdir(), 'tooword-print-'))
   const htmlFile = join(tempDir, 'document.html')
+  const safeJobTitle = (title || 'Tooword').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Tooword'
+  const document = pdfDocument(safeJobTitle, bodyHtml, setup)
+  await writeFile(htmlFile, document, 'utf-8')
+
+  // macOS: 정식 네이티브 NSPrintPanel (프린터가 0대여도 프린터 추가·AirPrint·PDF 저장 포함 전체 인쇄 대화상자 표시)
+  if (process.platform === 'darwin') {
+    const helper = resolveMacPrintHelper()
+    const pdfFile = join(tempDir, `${safeJobTitle}.pdf`)
+    const renderWin = new BrowserWindow({
+      show: false,
+      width: 820,
+      height: 1123,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true
+      }
+    })
+    try {
+      await renderWin.loadFile(htmlFile)
+      await new Promise((resolve) => setTimeout(resolve, 240))
+      const pdfBytes = await renderWin.webContents.printToPDF({
+        printBackground: true,
+        landscape: setup.orientation === 'landscape',
+        preferCSSPageSize: true
+      })
+      await writeFile(pdfFile, pdfBytes)
+    } finally {
+      renderWin.destroy()
+    }
+
+    if (helper) {
+      let openedInViewer = false
+      try {
+        await execFileAsync(helper, [pdfFile, safeJobTitle, setup.orientation], {
+          timeout: 0
+        })
+        return true
+      } catch (err: unknown) {
+        const code = (err as { code?: number | string } | null)?.code
+        if (code === 2) {
+          // 사용자가 인쇄 대화상자에서 '취소' 클릭
+          return false
+        }
+        // 헬퍼 실행 실패 시 미리보기로 열어 인쇄 가능하도록 안전 폴백
+        openedInViewer = true
+        await shell.openPath(pdfFile)
+        setTimeout(() => {
+          void rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+        }, 120_000)
+        return true
+      } finally {
+        if (!openedInViewer) {
+          await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+        }
+      }
+    }
+  }
+
+  // Windows / Linux (및 macOS 헬퍼 미존재 시): 보이는 미리보기 창을 띄워 OS 네이티브 인쇄 대화상자 호출
   const win = new BrowserWindow({
-    show: false,
+    show: true,
+    parent: mainWindow ?? undefined,
     width: 820,
-    height: 1123,
+    height: 980,
+    title: `${safeJobTitle} — 프린트`,
+    autoHideMenuBar: true,
     webPreferences: {
       sandbox: true,
       contextIsolation: true
     }
   })
   try {
-    const document = pdfDocument(title, bodyHtml, setup)
-    await writeFile(htmlFile, document, 'utf-8')
     await win.loadFile(htmlFile)
     await new Promise((resolve) => setTimeout(resolve, 260))
-    return await new Promise<boolean>((resolve) => {
+    win.focus()
+    const result = await new Promise<{ ok: boolean; reason: string }>((resolve) => {
       win.webContents.print(
         {
           silent: false,
           printBackground: true,
           landscape: setup.orientation === 'landscape'
         },
-        (success) => {
-          resolve(success)
+        (success, failureReason) => {
+          resolve({ ok: success, reason: failureReason || '' })
         }
       )
     })
+    if (!result.ok && /no printer/i.test(result.reason)) {
+      const pdfFile = join(tempDir, `${safeJobTitle}.pdf`)
+      const pdfBytes = await win.webContents.printToPDF({
+        printBackground: true,
+        landscape: setup.orientation === 'landscape',
+        preferCSSPageSize: true
+      })
+      await writeFile(pdfFile, pdfBytes)
+      await shell.openPath(pdfFile)
+      return true
+    }
+    return result.ok
   } finally {
-    win.destroy()
+    if (!win.isDestroyed()) win.destroy()
     await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
   }
 }
@@ -1943,7 +2028,7 @@ function buildMenu(): void {
               title: '키보드 단축키 (Pages 호환)',
               message: '주요 키보드 단축키',
               detail:
-                '• 신규: ⌘N / 열기: ⌘O / 온라인 문서 열기: ⇧⌘O\n• 저장: ⌘S / 별도 저장: ⇧⌘S / 프린트(PDF): ⌘P\n• 실행 취소: ⌘Z / 실행 복귀: ⇧⌘Z\n• 볼드체: ⌘B / 이탤릭체: ⌘I / 밑줄체: ⌘U / 취소선: ⇧⌘X\n• 들여쓰기 증가: ⌘] / 감소: ⌘[\n• 페이지 나누기: ⌘Return / 표 삽입: ⌥⌘T / 링크: ⌘K\n• 확대: ⌘+ / 축소: ⌘- / 실제 크기(100%): ⌘0\n• 단어 수 보기: ⇧⌘W / AI 인스펙터: ⇧⌘A'
+                '• 신규: ⌘N / 열기: ⌘O / 온라인 문서 열기: ⇧⌘O\n• 저장: ⌘S / 별도 저장: ⇧⌘S / 프린트: ⌘P\n• 실행 취소: ⌘Z / 실행 복귀: ⇧⌘Z\n• 볼드체: ⌘B / 이탤릭체: ⌘I / 밑줄체: ⌘U / 취소선: ⇧⌘X\n• 들여쓰기 증가: ⌘] / 감소: ⌘[\n• 페이지 나누기: ⌘Return / 표 삽입: ⌥⌘T / 링크: ⌘K\n• 확대: ⌘+ / 축소: ⌘- / 실제 크기(100%): ⌘0\n• 눈금자: ⌘R / 페이지 축소판: ⌥⌘P / 오른쪽 인스펙터: ⌥⌘I'
             })
           }
         }
