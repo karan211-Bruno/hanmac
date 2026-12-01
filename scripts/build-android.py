@@ -25,8 +25,8 @@ BUILD_TOOLS = SDK_ROOT / "build-tools" / "35.0.0"
 PLATFORM_JAR = SDK_ROOT / "platforms" / "android-34" / "android.jar"
 JBR_HOME = Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home")
 
-VERSION_NAME = "0.3.0"
-VERSION_CODE = "3"
+VERSION_NAME = "0.3.1"
+VERSION_CODE = "4"
 APK_NAME = f"Tooword-{VERSION_NAME}-Android-Tablet.apk"
 
 
@@ -165,6 +165,8 @@ def write_android_sources() -> None:
         """package com.hanmac.word;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -517,6 +519,23 @@ public class MainActivity extends Activity {
                     } else {
                         decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
                     }
+                }
+            });
+        }
+        @JavascriptInterface
+        public void shareToAi(final String promptText) {
+            runOnUiThread(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("Tooword AI", promptText != null ? promptText : ""));
+                    }
+                    Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                    sendIntent.setType("text/plain");
+                    sendIntent.putExtra(Intent.EXTRA_TEXT, promptText != null ? promptText : "");
+                    startActivity(Intent.createChooser(sendIntent, "설치된 AI 앱으로 보내기 (Gemini · ChatGPT · Claude 등)"));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "AI 앱 공유 오류: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             });
         }

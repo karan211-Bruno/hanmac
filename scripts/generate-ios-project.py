@@ -107,6 +107,19 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
                 self.isFullScreen = enabled
             }
 
+        case "shareText":
+            let text = (body["text"] as? String) ?? ""
+            DispatchQueue.main.async {
+                UIPasteboard.general.string = text
+                guard let presenter = self.topViewController() else { return }
+                let activity = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+                if let popover = activity.popoverPresentationController {
+                    popover.sourceView = presenter.view
+                    popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+                }
+                presenter.present(activity, animated: true)
+            }
+
         default:
             break
         }
@@ -261,9 +274,9 @@ struct HanMacWebView: UIViewRepresentable {
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.0</string>
+	<string>0.3.1</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -624,7 +637,7 @@ def generate_pbxproj() -> None:
 			buildSettings = {{
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HanMac/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -632,7 +645,7 @@ def generate_pbxproj() -> None:
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hanmac.document.ipad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -646,7 +659,7 @@ def generate_pbxproj() -> None:
 			buildSettings = {{
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HanMac/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -654,7 +667,7 @@ def generate_pbxproj() -> None:
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hanmac.document.ipad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

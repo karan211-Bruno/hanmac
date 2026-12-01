@@ -58,6 +58,19 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
                 self.isFullScreen = enabled
             }
 
+        case "shareText":
+            let text = (body["text"] as? String) ?? ""
+            DispatchQueue.main.async {
+                UIPasteboard.general.string = text
+                guard let presenter = self.topViewController() else { return }
+                let activity = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+                if let popover = activity.popoverPresentationController {
+                    popover.sourceView = presenter.view
+                    popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+                }
+                presenter.present(activity, animated: true)
+            }
+
         default:
             break
         }

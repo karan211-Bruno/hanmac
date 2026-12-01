@@ -1,10 +1,12 @@
 import {
   Briefcase,
   Copy,
+  ExternalLink,
   Languages,
   Loader2,
   PenLine,
   Plus,
+  RefreshCw,
   Replace,
   Scissors,
   Send,
@@ -16,7 +18,11 @@ import {
   X
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { AiPublicSettings } from '../../../shared/types'
+import type {
+  AiPublicSettings,
+  AiSettingsPatch,
+  DetectedAiOption
+} from '../../../shared/types'
 import { actionInstruction, truncateContext, type AiAction } from '../lib/ai'
 import { errorMessage } from '../lib/document'
 
@@ -28,6 +34,7 @@ interface Props {
   getDocumentText: () => string
   hasSelection: boolean
   onInsert: (text: string, replace: boolean) => void
+  onUpdateSettings: (patch: AiSettingsPatch) => Promise<void>
   onOpenSettings: () => void
   onClose: () => void
   onToast: (message: string, tone: 'info' | 'success' | 'error') => void
@@ -51,6 +58,7 @@ export function AIPanel({
   getDocumentText,
   hasSelection,
   onInsert,
+  onUpdateSettings,
   onOpenSettings,
   onClose,
   onToast
@@ -61,7 +69,27 @@ export function AIPanel({
   const [error, setError] = useState<string | null>(null)
   const [streaming, setStreaming] = useState(false)
   const [lastAction, setLastAction] = useState<AiAction | null>(null)
+  const [detected, setDetected] = useState<DetectedAiOption[]>([])
+  const [scanning, setScanning] = useState(false)
   const activeIdRef = useRef<string | null>(null)
+
+  const scanDeviceAi = async (): Promise<void> => {
+    setScanning(true)
+    try {
+      const list = await window.hanmac.detectAi()
+      setDetected(list)
+    } catch {
+      // ignore detection error
+    } finally {
+      setScanning(false)
+    }
+  }
+
+  useEffect(() => {
+    if (open) {
+      void scanDeviceAi()
+    }
+  }, [open])
 
   useEffect(() => {
     return window.hanmac.onAiChunk((chunk) => {
@@ -74,6 +102,19 @@ export function AIPanel({
       if (chunk.done) setStreaming(false)
     })
   }, [])
+
+  const buildCombinedPrompt = (action: AiAction, customPrompt?: string): string | null => {
+    const selection = getSelection()
+    const source = useSelection && selection.trim() ? selection : getDocumentText()
+    const instruction = customPrompt?.trim() || actionInstruction(action)
+    if (!source.trim() && !instruction) {
+      onToast('문서에 내용이 없습니다.', 'info')
+      return null
+    }
+    if (!source.trim()) return instruction
+    if (!instruction) return truncateContext(source)
+    return `${instruction}\n\n---\n${truncateContext(source)}`
+  }
 
   const run = async (action: AiAction, customPrompt?: string): Promise<void> => {
     if (!settings) {
@@ -145,16 +186,89 @@ export function AIPanel({
     }
   }
 
-  const modelName = settings
-    ? settings.provider === 'ollama'
-      ? settings.ollamaModel
-      : settings.openaiModel
-    : ''
-  const providerName = settings
-    ? settings.provider === 'ollama'
-      ? 'Ollama'
-      : 'OpenAI 호환'
-    : '설정 필요'
+  const sendToApp = async (option: DetectedAiOption): Promise<void> => {
+    if (!option.appTarget) return
+    const text = buildCombinedPrompt(lastAction ?? 'refine', prompt)
+    if (!text) return
+    try {
+      const res = await window.hanmac.sendToExternalAi(option.appTarget, text)
+      onToast(res.message, 'success')
+    } catch (err) {
+      onToast(errorMessage(err), 'error')
+    }
+  }
+
+  const directEngines = detected.filter((d) => d.kind !== 'app' && d.ready)
+  const appEngines = detected.filter((d) => d.kind === 'app')
+
+  const selectedEngineValue = (): string => {
+    if (!settings) return 'auto'
+    if (settings.provider === 'auto') {
+      return settings.activeDetectedId ? `detected:${settings.activeDetectedId}` : 'auto'
+    }
+    return `provider:${settings.provider}`
+  }
+
+  const handleEngineChange = async (val: string): Promise<void> => {
+    if (val === 'auto') {
+      await onUpdateSettings({ provider: 'auto', activeDetectedId: '' })
+      return
+    }
+    if (val.startsWith('detected:')) {
+      const id = val.slice('detected:'.length)
+      const opt = directEngines.find((d) => d.id === id)
+      await onUpdateSettings({
+        provider: 'auto',
+        activeDetectedId: id,
+        ...(opt?.provider === 'ollama' && opt.baseUrl
+          ? { ollamaBaseUrl: opt.baseUrl, ollamaModel: opt.model ?? settings?.ollamaModel }
+          : {}),
+        ...(opt?.provider === 'cli' && opt.cliCommand ? { cliCommand: opt.cliCommand } : {})
+      })
+      return
+    }
+    if (val.startsWith('provider:')) {
+      const prov = val.slice('provider:'.length) as AiPublicSettings['provider']
+      await onUpdateSettings({ provider: prov })
+    }
+  }
+
+  const activeAutoEngine =
+    (settings?.activeDetectedId
+      ? directEngines.find((d) => d.id === settings.activeDetectedId)
+      : undefined) ?? directEngines[0]
+
+  const providerName = !settings
+    ? '설정 필요'
+    : settings.provider === 'auto'
+      ? activeAutoEngine
+        ? activeAutoEngine.name
+        : settings.hasApiKey
+          ? '클라우드 API'
+          : '자동 감지'
+      : settings.provider === 'cli'
+        ? `CLI (${settings.cliCommand || '자동'})`
+        : settings.provider === 'gemini'
+          ? 'Google Gemini'
+          : settings.provider === 'claude'
+            ? 'Anthropic Claude'
+            : settings.provider === 'ollama'
+              ? 'Ollama'
+              : 'OpenAI 호환'
+
+  const modelName = !settings
+    ? ''
+    : settings.provider === 'auto'
+      ? activeAutoEngine?.model ?? activeAutoEngine?.cliCommand ?? (settings.hasApiKey ? settings.openaiModel : '기기 AI 앱 사용 가능')
+      : settings.provider === 'gemini'
+        ? settings.geminiModel || 'gemini-2.5-flash'
+        : settings.provider === 'claude'
+          ? settings.claudeModel || 'claude-sonnet-4-20250514'
+          : settings.provider === 'cli'
+            ? settings.cliCommand || 'auto'
+            : settings.provider === 'ollama'
+              ? settings.ollamaModel
+              : settings.openaiModel
 
   return (
     <aside className={`ai-panel ${open ? 'open' : 'closed'}`} aria-hidden={!open}>
@@ -164,6 +278,14 @@ export function AIPanel({
           <span>AI 도우미</span>
         </div>
         <div className="ai-head-actions">
+          <button
+            type="button"
+            onClick={() => void scanDeviceAi()}
+            title="내 컴퓨터·태블릿의 AI 다시 찾기"
+            disabled={scanning}
+          >
+            <RefreshCw size={14} className={scanning ? 'spin' : ''} />
+          </button>
           <button type="button" onClick={onOpenSettings} title="AI 설정">
             <Settings size={15} />
           </button>
@@ -179,8 +301,8 @@ export function AIPanel({
             <div className="ai-setup-icon">
               <Sparkles size={22} />
             </div>
-            <h3>AI 설정이 필요합니다</h3>
-            <p>Ollama 또는 OpenAI 호환 API를 연결하면 요약·교정·번역을 사용할 수 있습니다.</p>
+            <h3>AI를 탐색하고 있습니다</h3>
+            <p>기기 내 로컬 AI, CLI, 클라우드 API, 설치된 AI 앱을 모두 연동할 수 있습니다.</p>
             <button type="button" className="primary-button" onClick={onOpenSettings}>
               AI 설정 열기
             </button>
@@ -188,11 +310,45 @@ export function AIPanel({
         ) : (
           <>
             <div className="ai-provider">
-              <span className={`provider-dot ${settings.provider}`} />
+              <span className={`provider-dot ${settings.provider === 'ollama' ? 'ollama' : 'openai'}`} />
               <span className="provider-name">{providerName}</span>
               <span className="ai-model" title={modelName}>
-                {modelName || '모델 없음'}
+                {modelName || '자동'}
               </span>
+            </div>
+
+            {/* 기기에서 감지된 AI 즉시 선택 드롭다운 */}
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+              <select
+                value={selectedEngineValue()}
+                onChange={(e) => void handleEngineChange(e.target.value)}
+                title="사용할 AI 엔진 선택"
+                style={{
+                  flex: '1 1 auto',
+                  height: '29px',
+                  padding: '0 8px',
+                  borderRadius: '7px',
+                  border: '1px solid var(--border, #d8d2c6)',
+                  backgroundColor: 'var(--paper, #fffdf8)',
+                  color: 'var(--ink, #1f1d1a)',
+                  fontSize: '11.5px',
+                  fontWeight: 600
+                }}
+              >
+                <option value="auto">
+                  자동 감지 ({activeAutoEngine ? activeAutoEngine.name : '사용 가능한 AI 자동 선택'})
+                </option>
+                {directEngines.map((eng) => (
+                  <option key={eng.id} value={`detected:${eng.id}`}>
+                    [감지됨] {eng.name}
+                    {eng.model ? ` · ${eng.model}` : ''}
+                  </option>
+                ))}
+                <option value="provider:ollama">Ollama 로컬 서버</option>
+                <option value="provider:gemini">Google Gemini API</option>
+                <option value="provider:claude">Anthropic Claude API</option>
+                <option value="provider:openai">OpenAI 호환 API</option>
+              </select>
             </div>
 
             <div className="ai-actions">
@@ -273,7 +429,7 @@ export function AIPanel({
                   {streaming && !result && !error && (
                     <span className="ai-thinking">
                       <Loader2 size={13} className="spin" />
-                      모델이 응답을 준비하고 있습니다…
+                      AI가 응답을 준비하고 있습니다…
                     </span>
                   )}
                 </div>
@@ -315,10 +471,56 @@ export function AIPanel({
               </div>
             )}
 
+            {/* 컴퓨터·태블릿에 설치된 AI 앱으로 바로 보내기 */}
+            {appEngines.length > 0 && (
+              <div
+                style={{
+                  marginTop: '4px',
+                  paddingTop: '10px',
+                  borderTop: '1px solid var(--border, #e0d9cc)'
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: 'var(--muted, #6f685c)',
+                    marginBottom: '6px'
+                  }}
+                >
+                  설치된 AI 앱으로 보내기 (자동 복사)
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                  {appEngines.slice(0, 6).map((app) => (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => void sendToApp(app)}
+                      title={app.detail}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 8px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--border, #d8d2c6)',
+                        backgroundColor: 'var(--paper, #fffdf8)',
+                        color: 'var(--ink, #1f1d1a)',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <ExternalLink size={11} />
+                      {app.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="ai-hint">
-              결과는 참고용입니다. 중요한 내용은 직접 확인하세요.
-              <br />
-              선택 영역이 없으면 문서 전체를 사용합니다.
+              컴퓨터·태블릿에 설치된 AI(로컬 서버 · CLI · 내장 AI · AI 앱 · API)를 자동으로 찾아 연동합니다.
             </div>
           </>
         )}

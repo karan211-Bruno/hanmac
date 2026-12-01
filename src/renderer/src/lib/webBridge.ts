@@ -24,6 +24,7 @@ import type {
   AiPublicSettings,
   AiSettingsPatch,
   Align,
+  DetectedAiOption,
   ExportPayload,
   ExportResult,
   HanMacAPI,
@@ -54,6 +55,7 @@ declare global {
       exportPdf(title: string, html: string): void
       setKeepScreenOn?(enabled: boolean): void
       setFullScreen?(enabled: boolean): void
+      shareToAi?(promptText: string): void
     }
     __hanmacNativeOpenBase64?: (base64: string, name: string, path?: string) => void
     __hanmacNativeMenuAction?: (action: MenuAction) => void
@@ -69,11 +71,14 @@ interface StoredAiSettings extends AiPublicSettings {
 }
 
 const DEFAULT_SETTINGS: StoredAiSettings = {
-  provider: 'ollama',
+  provider: 'auto',
   ollamaBaseUrl: 'http://localhost:11434',
   ollamaModel: 'qwen2.5:7b',
   openaiBaseUrl: 'https://api.openai.com/v1',
   openaiModel: 'gpt-4o-mini',
+  geminiModel: 'gemini-2.5-flash',
+  claudeModel: 'claude-sonnet-4-20250514',
+  cliCommand: 'auto',
   hasApiKey: false,
   openaiApiKey: '',
   temperature: 0.3,
@@ -126,6 +131,13 @@ function saveSettingsToStorage(patch: AiSettingsPatch): AiPublicSettings {
     ollamaModel: patch.ollamaModel?.trim() || current.ollamaModel,
     openaiBaseUrl: patch.openaiBaseUrl?.trim() || current.openaiBaseUrl,
     openaiModel: patch.openaiModel?.trim() || current.openaiModel,
+    geminiModel: patch.geminiModel?.trim() || current.geminiModel || 'gemini-2.5-flash',
+    claudeModel: patch.claudeModel?.trim() || current.claudeModel || 'claude-sonnet-4-20250514',
+    cliCommand: patch.cliCommand?.trim() || current.cliCommand || 'auto',
+    activeDetectedId:
+      typeof patch.activeDetectedId === 'string'
+        ? patch.activeDetectedId.trim() || undefined
+        : current.activeDetectedId,
     openaiApiKey: apiKey,
     hasApiKey: apiKey.length > 0,
     temperature:
@@ -1888,8 +1900,180 @@ export function ensureHanMacBridge(): void {
       return loadRecent()
     },
 
+    async detectAi(): Promise<DetectedAiOption[]> {
+      const s = loadSettings()
+      const found: DetectedAiOption[] = []
+
+      // 1. 기기/브라우저 내장 AI (Chrome/WebView LanguageModel 또는 window.ai)
+      const g = globalThis as unknown as {
+        LanguageModel?: { availability?: () => Promise<string> }
+        ai?: { languageModel?: { capabilities?: () => Promise<{ available?: string }> } }
+      }
+      try {
+        if (g.LanguageModel?.availability) {
+          const status = await g.LanguageModel.availability()
+          if (status && status !== 'unavailable') {
+            found.push({
+              id: 'web:builtin',
+              kind: 'web-ai',
+              name: '기기 내장 AI (온디바이스)',
+              detail: '브라우저·태블릿 내장 언어 모델로 오프라인 실행',
+              ready: true,
+              provider: 'auto'
+            })
+          }
+        } else if (g.ai?.languageModel?.capabilities) {
+          const caps = await g.ai.languageModel.capabilities()
+          if (caps?.available && caps.available !== 'no') {
+            found.push({
+              id: 'web:builtin',
+              kind: 'web-ai',
+              name: '기기 내장 AI (온디바이스)',
+              detail: '기기 내장 언어 모델로 실행',
+              ready: true,
+              provider: 'auto'
+            })
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      // 2. 로컬/공유기(LAN) Ollama 서버 탐색
+      try {
+        const base = s.ollamaBaseUrl.replace(/\/+$/, '')
+        const res = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(700) })
+        if (res.ok) {
+          const data = (await res.json()) as { models?: Array<{ name?: string }> }
+          const models = (data.models ?? []).map((m) => m.name ?? '').filter(Boolean)
+          if (models.length > 0) {
+            found.push({
+              id: 'local:ollama',
+              kind: 'local-server',
+              name: 'Ollama (로컬/네트워크)',
+              detail: `${base} · ${models[0]}`,
+              ready: true,
+              provider: 'ollama',
+              baseUrl: base,
+              model: models[0],
+              models
+            })
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      // 3. 태블릿/모바일에 설치된 모든 AI 앱으로 공유/전달
+      found.push(
+        {
+          id: 'app:device-share',
+          kind: 'app',
+          name: '기기 설치 AI 앱으로 보내기',
+          detail: 'Gemini · ChatGPT · Claude · Copilot · Galaxy AI · Apple Intelligence 등',
+          ready: true,
+          appTarget: 'share'
+        },
+        {
+          id: 'app:chatgpt',
+          kind: 'app',
+          name: 'ChatGPT 열기',
+          detail: '프롬프트 자동 복사 후 열기',
+          ready: true,
+          appTarget: 'https://chatgpt.com'
+        },
+        {
+          id: 'app:gemini',
+          kind: 'app',
+          name: 'Gemini 열기',
+          detail: '프롬프트 자동 복사 후 열기',
+          ready: true,
+          appTarget: 'https://gemini.google.com'
+        },
+        {
+          id: 'app:claude',
+          kind: 'app',
+          name: 'Claude 열기',
+          detail: '프롬프트 자동 복사 후 열기',
+          ready: true,
+          appTarget: 'https://claude.ai'
+        },
+        {
+          id: 'app:perplexity',
+          kind: 'app',
+          name: 'Perplexity 열기',
+          detail: '프롬프트 자동 복사 후 열기',
+          ready: true,
+          appTarget: 'https://www.perplexity.ai'
+        }
+      )
+
+      return found
+    },
+
+    async sendToExternalAi(
+      appTarget: string,
+      promptText: string
+    ): Promise<{ launched: boolean; message: string }> {
+      try {
+        await navigator.clipboard.writeText(promptText)
+      } catch {
+        // ignore
+      }
+      if (appTarget === 'share') {
+        if (window.AndroidHanMac?.shareToAi) {
+          window.AndroidHanMac.shareToAi(promptText)
+          return {
+            launched: true,
+            message: '태블릿의 설치된 AI 앱 선택 창을 열었습니다. (클립보드에도 복사됨)'
+          }
+        }
+        const iosHandler = window.webkit?.messageHandlers?.hanmac
+        if (iosHandler) {
+          iosHandler.postMessage({ action: 'shareText', text: promptText })
+          return {
+            launched: true,
+            message: 'iPad 공유 시트를 열었습니다. 설치된 AI 앱을 선택하거나 붙여넣기 하세요.'
+          }
+        }
+        if (navigator.share) {
+          await navigator.share({ title: 'Tooword AI', text: promptText })
+          return { launched: true, message: '기기 공유 메뉴를 열었습니다.' }
+        }
+        return {
+          launched: false,
+          message: '요청 내용을 클립보드에 복사했습니다. 태블릿의 AI 앱에 붙여넣으세요.'
+        }
+      }
+      window.open(appTarget, '_blank', 'noopener,noreferrer')
+      return {
+        launched: true,
+        message: 'AI 페이지를 열고 요청 내용을 클립보드에 복사했습니다. 바로 붙여넣기 하세요.'
+      }
+    },
+
     async aiModels(provider: AiProvider): Promise<AiModelInfo[]> {
       const s = loadSettings()
+      if (provider === 'auto') {
+        const detected = await api.detectAi()
+        return detected
+          .filter((d) => d.kind !== 'app' && d.ready)
+          .map((d) => ({ id: d.model ? `${d.id}::${d.model}` : d.id, label: d.name }))
+      }
+      if (provider === 'gemini') {
+        return [
+          { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash' },
+          { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro' },
+          { id: 'gemini-2.0-flash', label: 'gemini-2.0-flash' }
+        ]
+      }
+      if (provider === 'claude') {
+        return [
+          { id: 'claude-sonnet-4-20250514', label: 'claude-sonnet-4-20250514' },
+          { id: 'claude-3-7-sonnet-latest', label: 'claude-3-7-sonnet-latest' },
+          { id: 'claude-3-5-haiku-latest', label: 'claude-3-5-haiku-latest' }
+        ]
+      }
       if (provider === 'ollama') {
         const base = s.ollamaBaseUrl.replace(/\/+$/, '')
         const res = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(8000) })
@@ -1925,11 +2109,144 @@ export function ensureHanMacBridge(): void {
         if (!messages.some((m) => m.role === 'system') && s.systemPrompt.trim()) {
           messages.unshift({ role: 'system', content: s.systemPrompt })
         }
-        const model =
-          request.model || (s.provider === 'ollama' ? s.ollamaModel : s.openaiModel)
         const temperature = request.temperature ?? s.temperature
 
-        if (s.provider === 'ollama') {
+        let effectiveProvider: AiProvider = s.provider
+        if (effectiveProvider === 'auto') {
+          const detected = await api.detectAi()
+          const webAi = detected.find((d) => d.kind === 'web-ai' && d.ready)
+          const localOllama = detected.find((d) => d.id === 'local:ollama' && d.ready)
+          if (webAi && (!s.activeDetectedId || s.activeDetectedId === 'web:builtin')) {
+            const g = globalThis as unknown as {
+              LanguageModel?: {
+                create: (opts?: { systemPrompt?: string }) => Promise<{
+                  prompt: (input: string) => Promise<string>
+                  destroy?: () => void
+                }>
+              }
+              ai?: {
+                languageModel?: {
+                  create: (opts?: { systemPrompt?: string }) => Promise<{
+                    prompt: (input: string) => Promise<string>
+                    destroy?: () => void
+                  }>
+                }
+              }
+            }
+            const factory = g.LanguageModel ?? g.ai?.languageModel
+            if (factory) {
+              const session = await factory.create({ systemPrompt: s.systemPrompt })
+              try {
+                const userPrompt = messages
+                  .filter((m) => m.role !== 'system')
+                  .map((m) => m.content)
+                  .join('\n\n')
+                const text = await session.prompt(userPrompt)
+                if (text) emit({ requestId: request.requestId, delta: text })
+                emit({ requestId: request.requestId, done: true })
+                return text
+              } finally {
+                session.destroy?.()
+              }
+            }
+          }
+          if (localOllama) {
+            effectiveProvider = 'ollama'
+          } else if (s.openaiApiKey) {
+            effectiveProvider = 'openai'
+          } else {
+            throw new Error(
+              '태블릿에서 직접 실행할 API 키나 로컬 서버가 설정되지 않았습니다. 아래 "기기 설치 AI 앱으로 보내기"를 누르면 태블릿에 설치된 Gemini·ChatGPT·Claude 앱으로 바로 보낼 수 있습니다.'
+            )
+          }
+        }
+
+        if (effectiveProvider === 'gemini') {
+          const model = request.model || s.geminiModel || 'gemini-2.5-flash'
+          if (!s.openaiApiKey) throw new Error('Gemini API 키를 입력해 주세요.')
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+            model
+          )}:generateContent?key=${encodeURIComponent(s.openaiApiKey)}`
+          const systemText = messages
+            .filter((m) => m.role === 'system')
+            .map((m) => m.content)
+            .join('\n')
+          const contents = messages
+            .filter((m) => m.role !== 'system')
+            .map((m) => ({
+              role: m.role === 'assistant' ? 'model' : 'user',
+              parts: [{ text: m.content }]
+            }))
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+              contents,
+              generationConfig: { temperature }
+            }),
+            signal: controller.signal
+          })
+          if (!res.ok) throw new Error(`Gemini 요청 실패 (${res.status})`)
+          const data = (await res.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+          }
+          const text =
+            data.candidates?.[0]?.content?.parts
+              ?.map((p) => p.text ?? '')
+              .join('')
+              .trim() ?? ''
+          if (text) emit({ requestId: request.requestId, delta: text })
+          emit({ requestId: request.requestId, done: true })
+          return text
+        }
+
+        if (effectiveProvider === 'claude') {
+          const model = request.model || s.claudeModel || 'claude-sonnet-4-20250514'
+          if (!s.openaiApiKey) throw new Error('Claude API 키를 입력해 주세요.')
+          const systemText = messages
+            .filter((m) => m.role === 'system')
+            .map((m) => m.content)
+            .join('\n')
+          const res = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': s.openaiApiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+              model,
+              max_tokens: 4096,
+              temperature,
+              ...(systemText ? { system: systemText } : {}),
+              messages: messages
+                .filter((m) => m.role !== 'system')
+                .map((m) => ({
+                  role: m.role === 'assistant' ? 'assistant' : 'user',
+                  content: m.content
+                }))
+            }),
+            signal: controller.signal
+          })
+          if (!res.ok) throw new Error(`Claude 요청 실패 (${res.status})`)
+          const data = (await res.json()) as {
+            content?: Array<{ type?: string; text?: string }>
+          }
+          const text =
+            data.content
+              ?.filter((c) => c.type === 'text')
+              .map((c) => c.text ?? '')
+              .join('')
+              .trim() ?? ''
+          if (text) emit({ requestId: request.requestId, delta: text })
+          emit({ requestId: request.requestId, done: true })
+          return text
+        }
+
+        if (effectiveProvider === 'ollama') {
+          const model = request.model || s.ollamaModel
           const base = s.ollamaBaseUrl.replace(/\/+$/, '')
           const res = await fetch(`${base}/api/chat`, {
             method: 'POST',
@@ -1945,6 +2262,7 @@ export function ensureHanMacBridge(): void {
           return text
         }
 
+        const model = request.model || s.openaiModel
         const base = s.openaiBaseUrl.replace(/\/+$/, '')
         const headers: Record<string, string> = { 'Content-Type': 'application/json' }
         if (s.openaiApiKey) headers.Authorization = `Bearer ${s.openaiApiKey}`
@@ -2050,7 +2368,7 @@ export function ensureHanMacBridge(): void {
     },
 
     async getVersion(): Promise<string> {
-      return '0.3.0'
+      return '0.3.1'
     }
   }
 

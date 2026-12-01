@@ -80,11 +80,14 @@ interface ToastState {
 }
 
 const FALLBACK_SETTINGS: AiPublicSettings = {
-  provider: 'ollama',
+  provider: 'auto',
   ollamaBaseUrl: 'http://localhost:11434',
   ollamaModel: 'qwen2.5:7b',
   openaiBaseUrl: 'https://api.openai.com/v1',
   openaiModel: 'gpt-4o-mini',
+  geminiModel: 'gemini-2.5-flash',
+  claudeModel: 'claude-sonnet-4-20250514',
+  cliCommand: 'auto',
   hasApiKey: false,
   temperature: 0.3,
   systemPrompt:
@@ -1275,6 +1278,7 @@ export default function App() {
             getDocumentText={() => editor?.getText({ blockSeparator: '\n' }) ?? ''}
             hasSelection={hasSelection}
             onInsert={insertAiText}
+            onUpdateSettings={saveSettings}
             onOpenSettings={() => setSettingsOpen(true)}
             onClose={() => setAiOpen(false)}
             onToast={showToast}

@@ -56,6 +56,7 @@ dmg:
 
 win:
   icon: build/icon.png
+  signAndEditExecutable: false
   artifactName: Tooword-${version}-win-${arch}.${ext}
   target:
     - target: nsis

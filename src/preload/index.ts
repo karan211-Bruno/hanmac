@@ -27,6 +27,9 @@ const api: HanMacAPI = {
   aiModels: (provider) => ipcRenderer.invoke('ai:models', provider),
   aiChat: (payload) => ipcRenderer.invoke('ai:chat', payload),
   aiCancel: (requestId: string) => ipcRenderer.invoke('ai:cancel', requestId),
+  detectAi: () => ipcRenderer.invoke('ai:detect'),
+  sendToExternalAi: (appTarget: string, promptText: string) =>
+    ipcRenderer.invoke('ai:send-external', appTarget, promptText),
   onAiChunk: (callback: (chunk: AiChunk) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, chunk: AiChunk): void => callback(chunk)
     ipcRenderer.on('ai:chunk', listener)

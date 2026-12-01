@@ -1,33 +1,34 @@
-# Tooword v0.3.0
+# Tooword v0.3.1
 
-**`.Too` · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc / URL) · 맥 페이지스 · Microsoft Publisher(.pub)** 문서를 모두 읽고 편집·저장할 수 있는 **macOS · iPadOS · Android 태블릿** 멀티플랫폼 워드프로세서입니다.
+**`.Too` · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc / URL) · 맥 페이지스 · Microsoft Publisher(.pub)** 문서를 모두 읽고 편집·저장할 수 있는 **macOS · Windows · iPadOS · Android 태블릿** 멀티플랫폼 워드프로세서입니다.
 
 <br />
 
-## 주요 기능 (v0.3.0)
+## 주요 기능 (v0.3.1)
 
 | 영역 | 지원 내용 |
 | --- | --- |
 | **문서 열기** | **Tooword (`.Too`)**, **HWP 5.0 / 3.0**(글자·문단 서식 및 표·병합 셀 복원), **HWPX**, **Microsoft Word (`.docx`, `.doc`, `.rtf`)**, **Microsoft Publisher (`.pub`)**, **Google Docs (`.gdoc` 파일 및 공유 URL)**, **OneDrive / SharePoint 공개 문서 URL**, HTML, TXT, Markdown |
 | **기본 저장 및 다른 포맷으로 저장** | 기본 저장 **`저장 (⌘S)` → `.Too`** 무손실 포맷 / **`다른 포맷으로 저장하기`** → **HWP (`.hwp`) · HWPX (`.hwpx`) · DOC (`.doc`) · DOCX (`.docx`) · 구글독스 (Google Docs) · 맥 페이지스 (Apple Pages) · Microsoft Publisher (`.pub`)** · PDF · HTML · Markdown · TXT |
-| **전체화면 책 보기 모드 (`⇧⌘R`)** | 모든 메뉴 숨김 + 테두리 없는 화면 100% 전체 채움(두 쪽 책 / 한 쪽 책 / 연속 스크롤) + **화면 꺼짐 방지** 자동 활성화 + 마우스 클릭·우클릭·길게 터치 시 되돌아가기 및 글자 크기·문단 모양 조절 플로팅 메뉴 표시 |
-| **편집 및 UI** | **Apple Pages(한국어)** 스타일 메뉴 체계(`Tooword / 파일 / 편집 / 삽입 / 포맷 / 보기 / 지능형 기능 / 윈도우 / 도움말`), 단락 스타일·서체·크기·색·하이라이트, 표(행/열 추가·삭제·셀 병합/해제), 링크, 페이지 나누기, 구분선 |
-| **일본어 요미카타 (후리가나)** | 일본어 한자를 드래그해 **우클릭 → `요미카타(문자읽기) 위에 표시`** 선택 시 형태소 분석을 통해 한자 위에 히라가나 읽기를 작게 자동 표시 (`직접 입력/수정` 및 `지우기` 지원, `.Too` · HWPX · DOCX `<w:ruby>` · PDF · HTML 저장 호환) |
-| **확대 / 축소** | **맥북 트랙패드 두 손가락 핀치(벌리기/오므리기)** 및 **iPad / Android 태블릿 두 손가락 터치 핀치**로 문서 용지 30% ~ 300% 연속 확대·축소 |
-| **지능형 기능 (AI)** | 로컬 **Ollama** 및 **OpenAI 호환 API** 연동 — 요약·다듬기·번역·이어쓰기·사용자 지시 |
-| **지원 플랫폼** | **macOS** (Apple Silicon `arm64` & Intel `x64`), **iPadOS** (`.ipa`, `.xcarchive`, Simulator), **Android 태블릿** (`.apk`, 삼성 DeX 및 멀티윈도우 화면 분할 지원) |
+| **전체화면 책 보기 모드 (`⇧⌘R`)** | 디바이스 화면 비율(가로·세로 회전)에 맞춘 테두리 없는 100% 전체화면 책 보기 + **화면 꺼짐 방지** 자동 활성화 + 마우스 클릭·우클릭·길게 터치 시 되돌아가기 및 글자·문단 모양 조절 플로팅 메뉴 표시 |
+| **유니버설 AI (기기 내 모든 AI 자동 연동)** | 컴퓨터·태블릿에 있는 어떤 AI든 자동 감지·연동 — 로컬 AI(**Ollama · LM Studio · MLX Core · llama.cpp · Jan**), 설치된 CLI(**Claude CLI · Gemini CLI · Codex CLI**), 기기 내장 Web AI, 클라우드 API(**OpenAI · Google Gemini · Anthropic Claude · DeepSeek · Groq · Perplexity · OpenRouter**), 그리고 설치된 AI 앱(**ChatGPT · Claude · Gemini · Copilot · Perplexity · 태블릿 공유 시트**)으로 원클릭 전달 |
+| **편집 및 UI** | **Apple Pages(한국어)** 스타일 메뉴 체계, 일본어 **요미카타(후리가나)** 우클릭 자동 달기, 트랙패드/터치 두 손가락 핀치 30%~300% 확대·축소 |
+| **지원 플랫폼** | **macOS** (`arm64` & `x64`), **Windows** (`x64` & `arm64` 설치형/포터블/ZIP), **iPadOS** (`.ipa`, `.xcarchive`, Simulator), **Android 태블릿** (`.apk`) |
 
 <br />
 
-## 설치 파일 안내 (v0.3.0)
+## 설치 파일 안내 (v0.3.1)
 
 - **macOS**
-  - `Tooword-0.3.0-arm64-mac.dmg` / `Tooword-0.3.0-arm64-mac.zip` (Apple Silicon M1/M2/M3/M4)
-  - `Tooword-0.3.0-x64-mac.dmg` / `Tooword-0.3.0-mac.zip` (Intel Mac)
+  - `Tooword-0.3.1-arm64-mac.dmg` / `Tooword-0.3.1-arm64-mac.zip` (Apple Silicon M1/M2/M3/M4)
+  - `Tooword-0.3.1-x64-mac.dmg` / `Tooword-0.3.1-mac.zip` (Intel Mac)
+- **Windows**
+  - `Tooword-Setup-0.3.1-x64.exe` / `Tooword-Setup-0.3.1-arm64.exe` (Windows 설치 파일)
+  - `Tooword-Portable-0.3.1-x64.exe` / `Tooword-0.3.1-win-x64.zip` / `Tooword-0.3.1-win-arm64.zip`
 - **Android 태블릿**
-  - `Tooword-0.3.0-Android-Tablet.apk` (Android 8.0+ 태블릿 및 모바일 유니버설 서명 APK)
+  - `Tooword-0.3.1-Android-Tablet.apk` (Android 8.0+ 태블릿 및 모바일 유니버설 서명 APK)
 - **iPadOS**
-  - `Tooword-0.3.0-iPad.ipa` / `Tooword-0.3.0-iPad.xcarchive.zip` / `Tooword-0.3.0-iPad-Simulator.app.zip`
+  - `Tooword-0.3.1-iPad.ipa` / `Tooword-0.3.1-iPad.xcarchive.zip` / `Tooword-0.3.1-iPad-Simulator.app.zip`
 
 <br />
 

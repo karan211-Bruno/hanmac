@@ -17,7 +17,7 @@ import { basename, dirname, extname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { parseHwp, HwpError } from './formats/hwp'
 import { buildHwpx, parseHwpx, HwpxError } from './formats/hwpx'
-import { chat, listModels } from './ai'
+import { chat, detectAvailableAi, listModels, sendToExternalAi } from './ai'
 import {
   addRecent,
   clearRecent,
@@ -596,6 +596,14 @@ function registerIpc(): void {
 
   ipcMain.handle('ai:cancel', (_event, requestId: string) => {
     aiControllers.get(requestId)?.abort()
+  })
+
+  ipcMain.handle('ai:detect', async () => {
+    return detectAvailableAi(getFullSettings())
+  })
+
+  ipcMain.handle('ai:send-external', async (_event, appTarget: string, promptText: string) => {
+    return sendToExternalAi(appTarget, promptText)
   })
 
   ipcMain.handle('dialog:confirm-discard', async (): Promise<boolean> => {

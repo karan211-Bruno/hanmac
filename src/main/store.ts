@@ -9,6 +9,10 @@ interface StoredSettings {
   ollamaModel: string
   openaiBaseUrl: string
   openaiModel: string
+  geminiModel: string
+  claudeModel: string
+  cliCommand: string
+  activeDetectedId?: string
   openaiApiKeyEnc?: string
   openaiApiKeyPlain?: string
   temperature: number
@@ -25,11 +29,14 @@ const DEFAULT_SYSTEM_PROMPT =
   '당신은 한국어 문서 편집을 돕는 전문 어시스턴트입니다. 사용자의 요청에 따라 요약, 교정, 번역, 이어쓰기를 수행합니다. 결과는 Markdown 기호 없이 일반 텍스트로만 출력하고, 설명이나 인사말을 덧붙이지 마세요.'
 
 const DEFAULTS: StoredSettings = {
-  provider: 'ollama',
+  provider: 'auto',
   ollamaBaseUrl: 'http://localhost:11434',
   ollamaModel: 'qwen2.5:7b',
   openaiBaseUrl: 'https://api.openai.com/v1',
   openaiModel: 'gpt-4o-mini',
+  geminiModel: 'gemini-2.5-flash',
+  claudeModel: 'claude-sonnet-4-20250514',
+  cliCommand: 'auto',
   temperature: 0.3,
   systemPrompt: DEFAULT_SYSTEM_PROMPT,
   recent: [],
@@ -87,6 +94,10 @@ export function getFullSettings(): FullAiSettings {
     ollamaModel: stored.ollamaModel,
     openaiBaseUrl: stored.openaiBaseUrl,
     openaiModel: stored.openaiModel,
+    geminiModel: stored.geminiModel,
+    claudeModel: stored.claudeModel,
+    cliCommand: stored.cliCommand,
+    activeDetectedId: stored.activeDetectedId,
     temperature: stored.temperature,
     systemPrompt: stored.systemPrompt,
     hasApiKey: decryptApiKey(stored).length > 0,
@@ -102,13 +113,26 @@ export function getPublicSettings(): AiPublicSettings {
 export function updateSettings(patch: AiSettingsPatch): AiPublicSettings {
   const stored = readStored()
 
-  if (patch.provider === 'ollama' || patch.provider === 'openai') {
+  if (
+    patch.provider === 'auto' ||
+    patch.provider === 'ollama' ||
+    patch.provider === 'openai' ||
+    patch.provider === 'gemini' ||
+    patch.provider === 'claude' ||
+    patch.provider === 'cli'
+  ) {
     stored.provider = patch.provider
   }
   if (typeof patch.ollamaBaseUrl === 'string') stored.ollamaBaseUrl = patch.ollamaBaseUrl.trim()
   if (typeof patch.ollamaModel === 'string') stored.ollamaModel = patch.ollamaModel.trim()
   if (typeof patch.openaiBaseUrl === 'string') stored.openaiBaseUrl = patch.openaiBaseUrl.trim()
   if (typeof patch.openaiModel === 'string') stored.openaiModel = patch.openaiModel.trim()
+  if (typeof patch.geminiModel === 'string') stored.geminiModel = patch.geminiModel.trim()
+  if (typeof patch.claudeModel === 'string') stored.claudeModel = patch.claudeModel.trim()
+  if (typeof patch.cliCommand === 'string') stored.cliCommand = patch.cliCommand.trim()
+  if (typeof patch.activeDetectedId === 'string') {
+    stored.activeDetectedId = patch.activeDetectedId.trim() || undefined
+  }
   if (typeof patch.systemPrompt === 'string') stored.systemPrompt = patch.systemPrompt
   if (typeof patch.temperature === 'number' && Number.isFinite(patch.temperature)) {
     stored.temperature = Math.max(0, Math.min(2, patch.temperature))

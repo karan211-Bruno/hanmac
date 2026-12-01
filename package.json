@@ -1,6 +1,6 @@
 {
   "name": "tooword",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Tooword — HWP · HWPX · DOC · DOCX · 구글독스 · MS Publisher 워드프로세서",
   "main": "./out/main/index.js",
   "desktopName": "tooword",

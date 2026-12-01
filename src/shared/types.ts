@@ -138,7 +138,23 @@ export interface ExportResult {
   path: string
 }
 
-export type AiProvider = 'ollama' | 'openai'
+export type AiProvider = 'auto' | 'ollama' | 'openai' | 'gemini' | 'claude' | 'cli'
+
+export type DetectedAiKind = 'local-server' | 'cli' | 'web-ai' | 'app'
+
+export interface DetectedAiOption {
+  id: string
+  kind: DetectedAiKind
+  name: string
+  detail: string
+  ready: boolean
+  provider?: AiProvider
+  baseUrl?: string
+  model?: string
+  models?: string[]
+  cliCommand?: string
+  appTarget?: string
+}
 
 export interface AiMessage {
   role: 'system' | 'user' | 'assistant'
@@ -151,6 +167,10 @@ export interface AiPublicSettings {
   ollamaModel: string
   openaiBaseUrl: string
   openaiModel: string
+  geminiModel?: string
+  claudeModel?: string
+  cliCommand?: string
+  activeDetectedId?: string
   hasApiKey: boolean
   temperature: number
   systemPrompt: string
@@ -291,6 +311,11 @@ export interface HanMacAPI {
   aiModels(provider: AiProvider): Promise<AiModelInfo[]>
   aiChat(payload: AiChatRequest): Promise<string>
   aiCancel(requestId: string): Promise<void>
+  detectAi(): Promise<DetectedAiOption[]>
+  sendToExternalAi(
+    appTarget: string,
+    promptText: string
+  ): Promise<{ launched: boolean; message: string }>
   onAiChunk(callback: (chunk: AiChunk) => void): () => void
   onMenuAction(callback: (action: MenuAction) => void): () => void
   setTitle(title: string, dirty: boolean): void
