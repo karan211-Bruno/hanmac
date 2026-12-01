@@ -8,6 +8,8 @@ import {
   FileType2,
   FolderOpen,
   Globe,
+  Paintbrush,
+  PanelLeft,
   Printer,
   Save,
   Settings,
@@ -15,13 +17,16 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ExportKind, FileKind, MenuActionType } from '../../../shared/types'
+import type { InspectorTab } from './PagesInspector'
 
 interface Props {
   name: string
   kind: FileKind
   dirty: boolean
   path: string | null
-  aiOpen: boolean
+  inspectorOpen: boolean
+  inspectorTab: InspectorTab
+  thumbnailsOpen: boolean
   readingMode: boolean
   zoom: number
   onZoomChange: (zoom: number) => void
@@ -34,7 +39,8 @@ interface Props {
   onSaveAsDocx: () => void
   onExport: (kind: ExportKind) => void
   onToggleReading: () => void
-  onToggleAi: () => void
+  onToggleThumbnails: () => void
+  onToggleInspectorTab: (tab: InspectorTab) => void
   onSettings: () => void
 }
 
@@ -60,7 +66,9 @@ export function Titlebar({
   kind,
   dirty,
   path,
-  aiOpen,
+  inspectorOpen,
+  inspectorTab,
+  thumbnailsOpen,
   readingMode,
   zoom,
   onZoomChange,
@@ -73,7 +81,8 @@ export function Titlebar({
   onSaveAsDocx,
   onExport,
   onToggleReading,
-  onToggleAi,
+  onToggleThumbnails,
+  onToggleInspectorTab,
   onSettings
 }: Props) {
   const [exportOpen, setExportOpen] = useState(false)
@@ -385,12 +394,24 @@ export function Titlebar({
                 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘R</span>
               </button>
               <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('toggle-paged-view')}>
+                페이지 단위 보기 / 연속 보기 전환
+              </button>
+              <button type="button" onClick={() => runAction('toggle-thumbnails')}>
+                페이지 축소판 보기 / 가리기{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌥⌘P</span>
+              </button>
+              <button type="button" onClick={() => runAction('toggle-ruler')}>
+                눈금자 보기 / 가리기{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘R</span>
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('toggle-inspector')}>
+                오른쪽 인스펙터 열기 / 닫기{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌥⌘I</span>
+              </button>
               <button type="button" onClick={() => runAction('toggle-toolbar')}>
                 도구 막대 보기 / 가리기
-              </button>
-              <button type="button" onClick={() => runAction('toggle-ai')}>
-                포맷 · AI 인스펙터 보기 / 가리기{' '}
-                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘A</span>
               </button>
               <button type="button" onClick={() => runAction('toggle-statusbar')}>
                 단어 수 보기 / 가리기{' '}
@@ -421,6 +442,16 @@ export function Titlebar({
       </div>
 
       <div className="titlebar-actions">
+        <button
+          type="button"
+          className={thumbnailsOpen ? 'active' : ''}
+          title="페이지 축소판 사이드바 열기/닫기 (⌥⌘P)"
+          aria-label="페이지 축소판"
+          onClick={onToggleThumbnails}
+        >
+          <PanelLeft size={15} />
+        </button>
+
         <button
           type="button"
           className={readingMode ? 'active' : ''}
@@ -606,17 +637,51 @@ export function Titlebar({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          className={aiOpen ? 'active' : ''}
-          title="포맷 · AI 인스펙터 (⇧⌘A)"
-          aria-label="포맷 · AI 인스펙터 (⇧⌘A)"
-          onClick={onToggleAi}
+        {/* Apple Pages 스타일 오른쪽 인스펙터 토글 버튼 (포맷 | 문서 | AI) */}
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '2px',
+            marginLeft: '4px',
+            paddingLeft: '6px',
+            borderLeft: '1px solid #dfd8ca'
+          }}
         >
-          <Sparkles size={16} />
-        </button>
+          <button
+            type="button"
+            className={inspectorOpen && inspectorTab === 'format' ? 'active' : ''}
+            title="포맷 인스펙터 열기/닫기 (서체 · 자간 · 문단 상세)"
+            onClick={() => onToggleInspectorTab('format')}
+            style={{ width: 'auto', padding: '0 8px', gap: '4px', fontSize: '11.5px', fontWeight: 600 }}
+          >
+            <Paintbrush size={13} />
+            <span>포맷</span>
+          </button>
+          <button
+            type="button"
+            className={inspectorOpen && inspectorTab === 'document' ? 'active' : ''}
+            title="문서 인스펙터 열기/닫기 (용지 · 여백 · 페이지 설정)"
+            onClick={() => onToggleInspectorTab('document')}
+            style={{ width: 'auto', padding: '0 8px', gap: '4px', fontSize: '11.5px', fontWeight: 600 }}
+          >
+            <FileText size={13} />
+            <span>문서</span>
+          </button>
+          <button
+            type="button"
+            className={inspectorOpen && inspectorTab === 'ai' ? 'active' : ''}
+            title="AI 인스펙터 열기/닫기 (⇧⌘A)"
+            onClick={() => onToggleInspectorTab('ai')}
+            style={{ width: 'auto', padding: '0 8px', gap: '4px', fontSize: '11.5px', fontWeight: 600 }}
+          >
+            <Sparkles size={13} />
+            <span>AI</span>
+          </button>
+        </div>
+
         <button type="button" title="설정… (⌘,)" aria-label="설정… (⌘,)" onClick={onSettings}>
-          <Settings size={16} />
+          <Settings size={15} />
         </button>
       </div>
     </header>

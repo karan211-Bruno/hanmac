@@ -36,6 +36,7 @@ import type {
   MenuAction,
   OpenMeta,
   OpenResult,
+  PrintPayload,
   SaveHwpxPayload,
   SaveResult,
   SaveTooPayload
@@ -1887,6 +1888,29 @@ export function ensureHanMacBridge(): void {
       return { path: filename }
     },
 
+    async printDocument(payload: PrintPayload): Promise<boolean> {
+      const safeTitle = (payload.title || 'Tooword').replace(/[\\/:*?"<>|]/g, ' ').trim()
+      if (window.AndroidHanMac?.exportPdf) {
+        window.AndroidHanMac.exportPdf(safeTitle, payload.html ?? '')
+        return true
+      }
+      const nativeHandler = window.webkit?.messageHandlers?.hanmac
+      if (nativeHandler) {
+        nativeHandler.postMessage({
+          action: 'exportPdf',
+          title: safeTitle,
+          html: payload.html ?? ''
+        })
+        return true
+      }
+      window.print()
+      return true
+    },
+
+    async listSystemFonts(): Promise<string[]> {
+      return []
+    },
+
     async getSettings(): Promise<AiPublicSettings> {
       const { openaiApiKey: _hidden, ...pub } = loadSettings()
       return pub
@@ -2368,7 +2392,7 @@ export function ensureHanMacBridge(): void {
     },
 
     async getVersion(): Promise<string> {
-      return '0.3.1'
+      return '0.4.0'
     }
   }
 

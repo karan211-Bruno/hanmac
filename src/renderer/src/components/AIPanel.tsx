@@ -28,6 +28,7 @@ import { errorMessage } from '../lib/document'
 
 interface Props {
   open: boolean
+  embedded?: boolean
   settings: AiPublicSettings | null
   request: { action: AiAction; nonce: number } | null
   getSelection: () => string
@@ -52,6 +53,7 @@ const ACTIONS: Array<{ id: AiAction; label: string; icon: ReactNode }> = [
 
 export function AIPanel({
   open,
+  embedded = false,
   settings,
   request,
   getSelection,
@@ -271,11 +273,14 @@ export function AIPanel({
               : settings.openaiModel
 
   return (
-    <aside className={`ai-panel ${open ? 'open' : 'closed'}`} aria-hidden={!open}>
+    <aside
+      className={`ai-panel ${open ? 'open' : 'closed'} ${embedded ? 'embedded' : ''}`}
+      aria-hidden={!open}
+    >
       <div className="ai-head">
         <div className="ai-title">
-          <Sparkles size={16} />
-          <span>AI 도우미</span>
+          <Sparkles size={15} />
+          <span>유니버설 AI 도우미</span>
         </div>
         <div className="ai-head-actions">
           <button
@@ -289,9 +294,11 @@ export function AIPanel({
           <button type="button" onClick={onOpenSettings} title="AI 설정">
             <Settings size={15} />
           </button>
-          <button type="button" onClick={onClose} title="AI 패널 닫기">
-            <X size={15} />
-          </button>
+          {!embedded && (
+            <button type="button" onClick={onClose} title="AI 패널 닫기">
+              <X size={15} />
+            </button>
+          )}
         </div>
       </div>
 

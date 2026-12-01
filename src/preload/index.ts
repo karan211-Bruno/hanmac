@@ -4,6 +4,7 @@ import type {
   ExportPayload,
   HanMacAPI,
   MenuAction,
+  PrintPayload,
   SaveHwpxPayload,
   SaveTooPayload
 } from '../shared/types'
@@ -21,6 +22,8 @@ const api: HanMacAPI = {
   saveHwpx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-hwpx', payload),
   saveDocx: (payload: SaveHwpxPayload) => ipcRenderer.invoke('file:save-docx', payload),
   exportFile: (payload: ExportPayload) => ipcRenderer.invoke('file:export', payload),
+  printDocument: (payload: PrintPayload) => ipcRenderer.invoke('file:print', payload),
+  listSystemFonts: () => ipcRenderer.invoke('system:list-fonts'),
   getSettings: () => ipcRenderer.invoke('app:get-settings'),
   setSettings: (patch) => ipcRenderer.invoke('app:set-settings', patch),
   getRecent: () => ipcRenderer.invoke('app:get-recent'),

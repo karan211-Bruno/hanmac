@@ -23,6 +23,12 @@ import {
   segmentsToRubyHtml
 } from '../../shared/furigana'
 import { blocksToMarkdown, blocksToText, escapeHtml, textToHtml } from '../../shared/hwpxHtml'
+import {
+  DEFAULT_PAGE_SETUP,
+  getPaperDimensionsPx,
+  mmToPx,
+  type PageSetupConfig
+} from '../../shared/pageSetup'
 import type {
   AiModelInfo,
   AiProvider,
@@ -35,11 +41,13 @@ import type {
   OpenMeta,
   OpenResult
 } from '../../shared/types'
-import { AIPanel } from './components/AIPanel'
 import { CloudDocDialog } from './components/CloudDocDialog'
 import { EditorContextMenu } from './components/EditorContextMenu'
 import { FuriganaDialog } from './components/FuriganaDialog'
 import { LinkDialog } from './components/LinkDialog'
+import { PageRuler } from './components/PageRuler'
+import { PagesInspector, type InspectorTab } from './components/PagesInspector'
+import { PageThumbnails } from './components/PageThumbnails'
 import { ReadingModeView } from './components/ReadingModeView'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StatusBar } from './components/StatusBar'
@@ -50,6 +58,7 @@ import { Furigana } from './editor/Furigana'
 import { Indent } from './editor/Indent'
 import { PageBreak } from './editor/PageBreak'
 import { Toolbar } from './editor/Toolbar'
+import { LetterSpacing, ParagraphStyle } from './editor/Typography'
 import type { AiAction } from './lib/ai'
 import {
   errorMessage,
@@ -57,6 +66,7 @@ import {
   standaloneHtml,
   titleFromName
 } from './lib/document'
+import { CURATED_FONTS, mergeSystemFonts, type FontOption } from './lib/fonts'
 import { htmlToBlocks } from './lib/htmlToBlocks'
 
 interface DocState {
@@ -118,7 +128,19 @@ export default function App() {
   const [readingMode, setReadingMode] = useState(false)
   const [toolbarOpen, setToolbarOpen] = useState(true)
   const [statusBarOpen, setStatusBarOpen] = useState(true)
-  const [aiOpen, setAiOpen] = useState(true)
+  const [inspectorOpen, setInspectorOpen] = useState(true)
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('format')
+  const [activePageIndex, setActivePageIndex] = useState(0)
+  const [fonts, setFonts] = useState<FontOption[]>(CURATED_FONTS)
+  const [pageSetup, setPageSetup] = useState<PageSetupConfig>(() => {
+    try {
+      const raw = localStorage.getItem('tooword.pageSetup.v1')
+      if (!raw) return { ...DEFAULT_PAGE_SETUP }
+      return { ...DEFAULT_PAGE_SETUP, ...(JSON.parse(raw) as Partial<PageSetupConfig>) }
+    } catch {
+      return { ...DEFAULT_PAGE_SETUP }
+    }
+  })
   const [aiRequest, setAiRequest] = useState<{ action: AiAction; nonce: number } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [cloudOpen, setCloudOpen] = useState(false)
@@ -158,13 +180,35 @@ export default function App() {
   const dragDepth = useRef(0)
   const aiNonce = useRef(0)
 
+  const pageDimensions = getPaperDimensionsPx(pageSetup)
+  const marginTopPx = mmToPx(pageSetup.marginTop)
+  const marginBottomPx = mmToPx(pageSetup.marginBottom)
+  const marginLeftPx = mmToPx(pageSetup.marginLeft)
+  const marginRightPx = mmToPx(pageSetup.marginRight)
+  const innerPageHeightPx = Math.max(
+    320,
+    pageDimensions.heightPx - marginTopPx - marginBottomPx
+  )
+
+  const updatePageSetup = (patch: Partial<PageSetupConfig>): void => {
+    setPageSetup((prev) => {
+      const next = { ...prev, ...patch }
+      try {
+        localStorage.setItem('tooword.pageSetup.v1', JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+  }
+
   function updateEditorStats(current: Editor): void {
     const text = current.getText()
     const chars = text.length
     const words = text.trim() ? text.trim().split(/\s+/).length : 0
     const element = current.view.dom as HTMLElement
     const height = element.scrollHeight || 0
-    const pages = Math.max(1, Math.ceil(height / 1000))
+    const pages = Math.max(1, Math.ceil(height / innerPageHeightPx))
     setStats({ chars, words, pages })
   }
 
@@ -179,6 +223,8 @@ export default function App() {
       TextStyle,
       Color,
       FontFamily,
+      LetterSpacing,
+      ParagraphStyle,
       Link.configure({
         openOnClick: false,
         autolink: true,
@@ -248,6 +294,14 @@ export default function App() {
       .getVersion()
       .then((value) => {
         if (active) setVersion(value)
+      })
+      .catch(() => undefined)
+    window.hanmac
+      .listSystemFonts()
+      .then((list) => {
+        if (active && Array.isArray(list) && list.length > 0) {
+          setFonts(mergeSystemFonts(list))
+        }
       })
       .catch(() => undefined)
     return () => {
@@ -839,9 +893,33 @@ export default function App() {
     }
   }
 
+  const printCurrentDocument = async (): Promise<void> => {
+    if (!editor) return
+    try {
+      await window.hanmac.printDocument({
+        title: titleFromName(docState.name),
+        html: editor.getHTML(),
+        pageSetup
+      })
+    } catch (error) {
+      showToast(errorMessage(error), 'error')
+    }
+  }
+
+  const toggleInspectorTab = (tab: InspectorTab): void => {
+    setInspectorOpen((currentlyOpen) => {
+      if (currentlyOpen && inspectorTab === tab) {
+        return false
+      }
+      setInspectorTab(tab)
+      return true
+    })
+  }
+
   const triggerAi = (action: AiAction): void => {
     aiNonce.current += 1
-    setAiOpen(true)
+    setInspectorTab('ai')
+    setInspectorOpen(true)
     setAiRequest({ action, nonce: aiNonce.current })
   }
 
@@ -930,7 +1008,7 @@ export default function App() {
         void exportDocument('pub')
         break
       case 'print':
-        void exportDocument('pdf')
+        void printCurrentDocument()
         break
       case 'export-html':
         void exportDocument('html')
@@ -1091,6 +1169,26 @@ export default function App() {
         setWelcome(false)
         setReadingMode((value) => !value)
         break
+      case 'toggle-ruler':
+        updatePageSetup({ showRuler: !pageSetup.showRuler })
+        break
+      case 'toggle-thumbnails':
+        updatePageSetup({ showThumbnails: !pageSetup.showThumbnails })
+        break
+      case 'toggle-paged-view':
+        updatePageSetup({
+          viewMode: pageSetup.viewMode === 'paged' ? 'continuous' : 'paged'
+        })
+        break
+      case 'toggle-inspector':
+        setInspectorOpen((value) => !value)
+        break
+      case 'inspector-format':
+        toggleInspectorTab('format')
+        break
+      case 'inspector-document':
+        toggleInspectorTab('document')
+        break
       case 'toggle-toolbar':
         setToolbarOpen((value) => !value)
         break
@@ -1098,7 +1196,7 @@ export default function App() {
         setStatusBarOpen((value) => !value)
         break
       case 'toggle-ai':
-        setAiOpen((value) => !value)
+        toggleInspectorTab('ai')
         break
       case 'ai-settings':
         setSettingsOpen(true)
@@ -1192,7 +1290,9 @@ export default function App() {
           kind={docState.kind}
           dirty={dirty}
           path={docState.path}
-          aiOpen={aiOpen}
+          inspectorOpen={inspectorOpen}
+          inspectorTab={inspectorTab}
+          thumbnailsOpen={pageSetup.showThumbnails}
           readingMode={readingMode}
           zoom={zoom}
           onZoomChange={(next) => setZoom(clampZoom(next))}
@@ -1208,7 +1308,10 @@ export default function App() {
             setWelcome(false)
             setReadingMode((value) => !value)
           }}
-          onToggleAi={() => setAiOpen((value) => !value)}
+          onToggleThumbnails={() =>
+            updatePageSetup({ showThumbnails: !pageSetup.showThumbnails })
+          }
+          onToggleInspectorTab={toggleInspectorTab}
           onSettings={() => setSettingsOpen(true)}
         />
       )}
@@ -1216,14 +1319,33 @@ export default function App() {
       {editor && toolbarOpen && !isBookReading && (
         <Toolbar
           editor={editor}
-          aiOpen={aiOpen}
-          onToggleAi={() => setAiOpen((value) => !value)}
+          fonts={fonts}
+          aiOpen={inspectorOpen && inspectorTab === 'ai'}
+          onToggleAi={() => toggleInspectorTab('ai')}
           onOpenLink={openLinkDialog}
           onAutoFurigana={() => void applyAutoFurigana()}
         />
       )}
 
       <div className="workspace">
+        {!isBookReading && !welcome && (
+          <PageThumbnails
+            open={pageSetup.showThumbnails}
+            pageCount={stats.pages}
+            activePage={activePageIndex}
+            setup={pageSetup}
+            previewText={editor?.getText({ blockSeparator: '\n' }) ?? ''}
+            onSelectPage={(idx) => {
+              setActivePageIndex(idx)
+              if (canvasRef.current) {
+                const top = Math.round(idx * pageDimensions.heightPx * zoom)
+                canvasRef.current.scrollTo({ top, behavior: 'smooth' })
+              }
+            }}
+            onClose={() => updatePageSetup({ showThumbnails: false })}
+          />
+        )}
+
         {isBookReading ? (
           <ReadingModeView
             title={docState.name}
@@ -1233,7 +1355,22 @@ export default function App() {
             onContextMenu={onEditorContextMenu}
           />
         ) : (
-          <main className="canvas" ref={canvasRef}>
+          <main
+            className="canvas"
+            ref={canvasRef}
+            style={{ paddingTop: !welcome && pageSetup.showRuler ? 0 : undefined }}
+            onScroll={(e) => {
+              const scrollTop = e.currentTarget.scrollTop
+              const pageHeightScaled = Math.max(200, pageDimensions.heightPx * zoom)
+              const idx = Math.max(
+                0,
+                Math.min(stats.pages - 1, Math.floor((scrollTop + pageHeightScaled * 0.35) / pageHeightScaled))
+              )
+              if (idx !== activePageIndex) setActivePageIndex(idx)
+            }}
+          >
+            {!welcome && pageSetup.showRuler && <PageRuler setup={pageSetup} zoom={zoom} />}
+
             {welcome && (
               <Welcome
                 recent={recent}
@@ -1246,7 +1383,7 @@ export default function App() {
             )}
 
             {!welcome && hwpNotice && (
-              <div className="notice">
+              <div className="notice" style={{ marginTop: pageSetup.showRuler ? '18px' : undefined }}>
                 <Info size={15} />
                 <span>{hwpNotice}</span>
                 <button type="button" onClick={() => setHwpNotice(null)} title="안내 닫기">
@@ -1256,20 +1393,101 @@ export default function App() {
             )}
 
             <div
-              className="page"
-              style={{ zoom, display: welcome ? 'none' : undefined }}
+              className={`page ${pageSetup.viewMode === 'paged' ? 'page-mode-paged' : 'page-mode-continuous'}`}
+              style={{
+                zoom,
+                display: welcome ? 'none' : undefined,
+                width: `${pageDimensions.widthPx}px`,
+                minHeight:
+                  pageSetup.viewMode === 'paged'
+                    ? `${Math.max(1, stats.pages) * pageDimensions.heightPx}px`
+                    : `${pageDimensions.heightPx}px`,
+                padding: `${marginTopPx}px ${marginRightPx}px ${marginBottomPx}px ${marginLeftPx}px`,
+                marginTop: pageSetup.showRuler ? '22px' : undefined,
+                position: 'relative'
+              }}
               onContextMenu={onEditorContextMenu}
             >
+              {/* 머리말 (Header) */}
+              {pageSetup.headerText.trim() && (
+                <div
+                  className="page-running-header"
+                  style={{
+                    left: `${marginLeftPx}px`,
+                    right: `${marginRightPx}px`,
+                    top: `${Math.max(12, Math.round(marginTopPx * 0.42))}px`
+                  }}
+                >
+                  {pageSetup.headerText}
+                </div>
+              )}
+
               <EditorContent editor={editor} />
+
+              {/* 페이지 단위 보기일 때 각 용지 경계에 Pages 스타일 페이지 구분선 + 쪽 번호 표시 */}
+              {pageSetup.viewMode === 'paged' &&
+                Array.from({ length: Math.max(1, stats.pages) }).map((_, idx) => {
+                  const pageBottomY = (idx + 1) * pageDimensions.heightPx
+                  const isLast = idx === stats.pages - 1
+                  return (
+                    <div key={idx} style={{ pointerEvents: 'none' }}>
+                      {(pageSetup.showPageNumbers || pageSetup.footerText.trim()) && (
+                        <div
+                          className="page-running-footer"
+                          style={{
+                            top: `${pageBottomY - Math.max(24, Math.round(marginBottomPx * 0.65))}px`,
+                            left: `${marginLeftPx}px`,
+                            right: `${marginRightPx}px`
+                          }}
+                        >
+                          <span>{pageSetup.footerText}</span>
+                          {pageSetup.showPageNumbers && (
+                            <span className="page-number-pill">
+                              {idx + 1} / {stats.pages}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {!isLast && (
+                        <div
+                          className="page-boundary-divider"
+                          style={{ top: `${pageBottomY}px` }}
+                        >
+                          <span className="page-boundary-badge">
+                            {idx + 1}쪽 끝 · {idx + 2}쪽 시작
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
             </div>
           </main>
         )}
 
         {!isBookReading && (
-          <AIPanel
-            open={aiOpen}
-            settings={settings}
-            request={aiRequest}
+          <PagesInspector
+            open={inspectorOpen}
+            activeTab={inspectorTab}
+            onTabChange={(tab) => {
+              setInspectorTab(tab)
+              setInspectorOpen(true)
+            }}
+            onClose={() => setInspectorOpen(false)}
+            editor={editor}
+            fonts={fonts}
+            pageSetup={pageSetup}
+            onPageSetupChange={updatePageSetup}
+            onPrint={() => void printCurrentDocument()}
+            onEnterReading={() => {
+              setWelcome(false)
+              setReadingMode(true)
+            }}
+            onAutoFurigana={() => void applyAutoFurigana()}
+            onEditFurigana={() => void openFuriganaDialog()}
+            onClearFurigana={clearFurigana}
+            aiSettings={settings}
+            aiRequest={aiRequest}
             getSelection={() => {
               if (!editor) return ''
               const { from, to } = editor.state.selection
@@ -1277,10 +1495,9 @@ export default function App() {
             }}
             getDocumentText={() => editor?.getText({ blockSeparator: '\n' }) ?? ''}
             hasSelection={hasSelection}
-            onInsert={insertAiText}
-            onUpdateSettings={saveSettings}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onClose={() => setAiOpen(false)}
+            onInsertAi={insertAiText}
+            onUpdateAiSettings={saveSettings}
+            onOpenAiSettings={() => setSettingsOpen(true)}
             onToast={showToast}
           />
         )}

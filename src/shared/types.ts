@@ -1,5 +1,9 @@
 // 메인 프로세스, 프리로드, 렌더러가 공유하는 타입.
 
+import type { PageSetupConfig } from './pageSetup'
+
+export type { PageSetupConfig }
+
 export type FileKind =
   | 'too'
   | 'hwp'
@@ -138,6 +142,12 @@ export interface ExportResult {
   path: string
 }
 
+export interface PrintPayload {
+  title: string
+  html: string
+  pageSetup?: PageSetupConfig
+}
+
 export type AiProvider = 'auto' | 'ollama' | 'openai' | 'gemini' | 'claude' | 'cli'
 
 export type DetectedAiKind = 'local-server' | 'cli' | 'web-ai' | 'app'
@@ -267,6 +277,12 @@ export type MenuActionType =
   | 'zoom-out'
   | 'zoom-reset'
   | 'toggle-reading'
+  | 'toggle-ruler'
+  | 'toggle-thumbnails'
+  | 'toggle-paged-view'
+  | 'toggle-inspector'
+  | 'inspector-format'
+  | 'inspector-document'
   | 'toggle-toolbar'
   | 'toggle-statusbar'
   | 'toggle-ai'
@@ -305,6 +321,8 @@ export interface HanMacAPI {
   saveHwpx(payload: SaveHwpxPayload): Promise<SaveResult | null>
   saveDocx(payload: SaveHwpxPayload): Promise<SaveResult | null>
   exportFile(payload: ExportPayload): Promise<ExportResult | null>
+  printDocument(payload: PrintPayload): Promise<boolean>
+  listSystemFonts(): Promise<string[]>
   getSettings(): Promise<AiPublicSettings>
   setSettings(patch: AiSettingsPatch): Promise<AiPublicSettings>
   getRecent(): Promise<string[]>

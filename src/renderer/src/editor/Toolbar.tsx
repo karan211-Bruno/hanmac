@@ -31,26 +31,18 @@ import {
   Undo2
 } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { CURATED_FONTS, type FontOption } from '../lib/fonts'
 
 interface Props {
   editor: Editor
+  fonts?: FontOption[]
   aiOpen: boolean
   onToggleAi: () => void
   onOpenLink: () => void
   onAutoFurigana: () => void
 }
 
-const FONT_FAMILIES = [
-  '함초롬돋움',
-  '함초롬바탕',
-  'Apple SD Gothic Neo',
-  'AppleMyungjo',
-  'Georgia',
-  'Menlo',
-  'Arial'
-]
-
-const FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 28, 32, 40]
+const FONT_SIZES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 64]
 
 function parseSize(value: string | undefined): number | null {
   if (!value) return null
@@ -65,7 +57,7 @@ function blockValue(editor: Editor): string {
   return 'p'
 }
 
-export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink, onAutoFurigana }: Props) {
+export function Toolbar({ editor, fonts = CURATED_FONTS, aiOpen, onToggleAi, onOpenLink, onAutoFurigana }: Props) {
   const [, force] = useReducer((value: number) => value + 1, 0)
   const [tableMenuOpen, setTableMenuOpen] = useState(false)
   const tableMenuRef = useRef<HTMLDivElement>(null)
@@ -144,7 +136,8 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink, onAutoFurigana
         <select
           className="tool-select font-select"
           value={fontFamily}
-          title="서체"
+          title={`서체 (${fonts.length}종)`}
+          style={{ width: '148px', fontFamily: fontFamily || undefined }}
           onChange={(event) => {
             const value = event.target.value
             if (value) editor.chain().focus().setFontFamily(value).run()
@@ -152,12 +145,36 @@ export function Toolbar({ editor, aiOpen, onToggleAi, onOpenLink, onAutoFurigana
           }}
           onMouseDown={(event) => event.stopPropagation()}
         >
-          <option value="">서체</option>
-          {FONT_FAMILIES.map((family) => (
-            <option key={family} value={family}>
-              {family}
-            </option>
-          ))}
+          <option value="">서체 ({fonts.length}종)</option>
+          <optgroup label="한국어 추천 서체">
+            {fonts
+              .filter((f) => f.group === 'korean')
+              .map((f) => (
+                <option key={f.family} value={f.family} style={{ fontFamily: f.family }}>
+                  {f.label}
+                </option>
+              ))}
+          </optgroup>
+          <optgroup label="일본어 · 영문 추천 서체">
+            {fonts
+              .filter((f) => f.group === 'cjk-latin')
+              .map((f) => (
+                <option key={f.family} value={f.family} style={{ fontFamily: f.family }}>
+                  {f.label}
+                </option>
+              ))}
+          </optgroup>
+          {fonts.some((f) => f.group === 'system') && (
+            <optgroup label="시스템 설치 서체">
+              {fonts
+                .filter((f) => f.group === 'system')
+                .map((f) => (
+                  <option key={f.family} value={f.family} style={{ fontFamily: f.family }}>
+                    {f.label}
+                  </option>
+                ))}
+            </optgroup>
+          )}
         </select>
 
         <select

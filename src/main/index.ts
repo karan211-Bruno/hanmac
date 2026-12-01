@@ -48,6 +48,7 @@ import {
   type FuriganaToken
 } from '../shared/furigana'
 import { blocksToHtml, blocksToText, escapeHtml, textToHtml } from '../shared/hwpxHtml'
+import { DEFAULT_PAGE_SETUP, PAPER_MM } from '../shared/pageSetup'
 import type {
   AiChatRequest,
   AiChunk,
@@ -58,6 +59,8 @@ import type {
   MenuAction,
   OpenMeta,
   OpenResult,
+  PageSetupConfig,
+  PrintPayload,
   SaveHwpxPayload,
   SaveResult,
   SaveTooPayload
@@ -560,6 +563,14 @@ function registerIpc(): void {
       return { path: target }
     }
   )
+
+  ipcMain.handle('file:print', async (_event, payload: PrintPayload): Promise<boolean> => {
+    return printWithNativeDialog(payload.title, payload.html, payload.pageSetup)
+  })
+
+  ipcMain.handle('system:list-fonts', async (): Promise<string[]> => {
+    return listInstalledSystemFonts()
+  })
 
   ipcMain.handle('app:get-settings', () => getPublicSettings())
   ipcMain.handle('app:set-settings', (_event, patch) => updateSettings(patch))
@@ -1314,9 +1325,119 @@ function fileFromArgv(argv: string[]): string | null {
   return null
 }
 
-// MARK: - PDF
+// MARK: - 시스템 폰트 목록 및 네이티브 인쇄 / PDF
 
-async function exportPdf(target: string, title: string, bodyHtml: string): Promise<void> {
+let cachedSystemFonts: string[] | null = null
+
+async function listInstalledSystemFonts(): Promise<string[]> {
+  if (cachedSystemFonts && cachedSystemFonts.length > 0) return cachedSystemFonts
+  try {
+    if (process.platform === 'darwin') {
+      const { stdout } = await execFileAsync('/usr/bin/atsutil', ['fonts', '-list'], {
+        maxBuffer: 8 * 1024 * 1024,
+        timeout: 4000
+      })
+      const lines = stdout.split(/\r?\n/)
+      let inFamilies = false
+      const set = new Set<string>()
+      for (const line of lines) {
+        if (/^System Families:/i.test(line)) {
+          inFamilies = true
+          continue
+        }
+        if (!inFamilies) continue
+        const name = line.trim()
+        if (name && !name.startsWith('.')) set.add(name)
+      }
+      cachedSystemFonts = Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'))
+      return cachedSystemFonts
+    }
+    if (process.platform === 'win32') {
+      const { stdout } = await execFileAsync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-Command',
+          'Add-Type -AssemblyName System.Drawing; (New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }'
+        ],
+        { maxBuffer: 8 * 1024 * 1024, timeout: 6000 }
+      )
+      const set = new Set(
+        stdout
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0 && !s.startsWith('@'))
+      )
+      cachedSystemFonts = Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'))
+      return cachedSystemFonts
+    }
+    const { stdout } = await execFileAsync('fc-list', [':', 'family'], {
+      maxBuffer: 8 * 1024 * 1024,
+      timeout: 4000
+    })
+    const set = new Set<string>()
+    for (const line of stdout.split(/\r?\n/)) {
+      for (const part of line.split(',')) {
+        const name = part.trim()
+        if (name) set.add(name)
+      }
+    }
+    cachedSystemFonts = Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'))
+    return cachedSystemFonts
+  } catch {
+    return []
+  }
+}
+
+async function printWithNativeDialog(
+  title: string,
+  bodyHtml: string,
+  pageSetup?: PageSetupConfig
+): Promise<boolean> {
+  const setup = pageSetup ?? DEFAULT_PAGE_SETUP
+  const tempDir = await mkdtemp(join(tmpdir(), 'tooword-print-'))
+  const htmlFile = join(tempDir, 'document.html')
+  const win = new BrowserWindow({
+    show: false,
+    width: 820,
+    height: 1123,
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true
+    }
+  })
+  try {
+    const document = pdfDocument(title, bodyHtml, setup)
+    await writeFile(htmlFile, document, 'utf-8')
+    await win.loadFile(htmlFile)
+    await new Promise((resolve) => setTimeout(resolve, 260))
+    return await new Promise<boolean>((resolve) => {
+      win.webContents.print(
+        {
+          silent: false,
+          printBackground: true,
+          landscape: setup.orientation === 'landscape'
+        },
+        (success) => {
+          resolve(success)
+        }
+      )
+    })
+  } finally {
+    win.destroy()
+    await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+  }
+}
+
+async function exportPdf(
+  target: string,
+  title: string,
+  bodyHtml: string,
+  pageSetup?: PageSetupConfig
+): Promise<void> {
+  const setup = pageSetup ?? DEFAULT_PAGE_SETUP
+  const tempDir = await mkdtemp(join(tmpdir(), 'tooword-pdf-'))
+  const htmlFile = join(tempDir, 'document.html')
   const win = new BrowserWindow({
     show: false,
     width: 794,
@@ -1327,28 +1448,49 @@ async function exportPdf(target: string, title: string, bodyHtml: string): Promi
     }
   })
   try {
-    const document = pdfDocument(title, bodyHtml)
-    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(document)}`)
+    const document = pdfDocument(title, bodyHtml, setup)
+    await writeFile(htmlFile, document, 'utf-8')
+    await win.loadFile(htmlFile)
     await new Promise((resolve) => setTimeout(resolve, 250))
     const pdf = await win.webContents.printToPDF({
       printBackground: true,
-      pageSize: 'A4',
+      landscape: setup.orientation === 'landscape',
       preferCSSPageSize: true
     })
     await writeFile(target, pdf)
   } finally {
     win.destroy()
+    await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
   }
 }
 
-function pdfDocument(title: string, body: string): string {
+function pdfDocument(title: string, body: string, pageSetup?: PageSetupConfig): string {
+  const setup = pageSetup ?? DEFAULT_PAGE_SETUP
+  const paper = PAPER_MM[setup.paperSize] ?? PAPER_MM.A4
+  const widthMm = setup.orientation === 'landscape' ? paper.heightMm : paper.widthMm
+  const heightMm = setup.orientation === 'landscape' ? paper.widthMm : paper.heightMm
+  const headerHtml = setup.headerText.trim()
+    ? `<div class="print-header">${escapeHtml(setup.headerText.trim())}</div>`
+    : ''
+  const footerHtml = setup.footerText.trim()
+    ? `<div class="print-footer">${escapeHtml(setup.footerText.trim())}</div>`
+    : ''
+
   return `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(title)}</title>
 <style>
-  @page { size: A4; margin: 20mm 20mm 22mm; }
+  @page {
+    size: ${widthMm}mm ${heightMm}mm;
+    margin: ${setup.marginTop}mm ${setup.marginRight}mm ${setup.marginBottom}mm ${setup.marginLeft}mm;
+    ${
+      setup.showPageNumbers
+        ? '@bottom-center { content: counter(page); font-size: 9pt; color: #666; }'
+        : ''
+    }
+  }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -1359,6 +1501,8 @@ function pdfDocument(title: string, body: string): string {
     word-break: keep-all;
     overflow-wrap: break-word;
   }
+  .print-header { font-size: 9pt; color: #6b6458; border-bottom: 1px solid #e0dad0; padding-bottom: 4px; margin-bottom: 14px; }
+  .print-footer { font-size: 9pt; color: #6b6458; border-top: 1px solid #e0dad0; padding-top: 4px; margin-top: 18px; text-align: center; }
   h1 { font-size: 20pt; line-height: 1.35; margin: 1.1em 0 .5em; }
   h2 { font-size: 16pt; line-height: 1.4; margin: 1.1em 0 .5em; }
   h3 { font-size: 13pt; line-height: 1.45; margin: 1em 0 .4em; }
@@ -1380,7 +1524,7 @@ function pdfDocument(title: string, body: string): string {
   .tableWrapper { overflow: visible; }
 </style>
 </head>
-<body>${body}</body>
+<body>${headerHtml}${body}${footerHtml}</body>
 </html>`
 }
 
@@ -1671,19 +1815,48 @@ function buildMenu(): void {
       label: '보기',
       submenu: [
         {
-          label: '읽기 모드 (책처럼 보기)',
+          label: '읽기 모드 (전체화면 책 보기)',
           accelerator: 'CmdOrCtrl+Shift+R',
           click: () => send({ type: 'toggle-reading' })
         },
         { type: 'separator' },
         {
-          label: '도구 막대 보기 / 가리기',
-          click: () => send({ type: 'toggle-toolbar' })
+          label: '페이지 단위 보기 / 연속 보기 전환',
+          click: () => send({ type: 'toggle-paged-view' })
         },
         {
-          label: '포맷 · AI 인스펙터 보기 / 가리기',
+          label: '페이지 축소판 보기 / 가리기',
+          accelerator: 'Alt+CmdOrCtrl+P',
+          click: () => send({ type: 'toggle-thumbnails' })
+        },
+        {
+          label: '눈금자 보기 / 가리기',
+          accelerator: 'CmdOrCtrl+R',
+          click: () => send({ type: 'toggle-ruler' })
+        },
+        { type: 'separator' },
+        {
+          label: '오른쪽 인스펙터 열기 / 닫기',
+          accelerator: 'Alt+CmdOrCtrl+I',
+          click: () => send({ type: 'toggle-inspector' })
+        },
+        {
+          label: '포맷 인스펙터',
+          click: () => send({ type: 'inspector-format' })
+        },
+        {
+          label: '문서 인스펙터',
+          click: () => send({ type: 'inspector-document' })
+        },
+        {
+          label: 'AI 인스펙터',
           accelerator: 'CmdOrCtrl+Shift+A',
           click: () => send({ type: 'toggle-ai' })
+        },
+        { type: 'separator' },
+        {
+          label: '도구 막대 보기 / 가리기',
+          click: () => send({ type: 'toggle-toolbar' })
         },
         {
           label: '단어 수 보기 / 가리기',

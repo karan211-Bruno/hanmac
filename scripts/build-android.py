@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Tooword v0.3.0 — Android Tablet & Mobile APK Builder
+Tooword v0.4.0 — Android Tablet & Mobile APK Builder
 Generates the native Android project in android/ and builds a signed, zipaligned
-universal APK (release/Tooword-0.3.0-Android-Tablet.apk) using Android SDK build-tools.
+universal APK (release/Tooword-0.4.0-Android-Tablet.apk) using Android SDK build-tools.
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ BUILD_TOOLS = SDK_ROOT / "build-tools" / "35.0.0"
 PLATFORM_JAR = SDK_ROOT / "platforms" / "android-34" / "android.jar"
 JBR_HOME = Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home")
 
-VERSION_NAME = "0.3.1"
-VERSION_CODE = "4"
+VERSION_NAME = "0.4.0"
+VERSION_CODE = "5"
 APK_NAME = f"Tooword-{VERSION_NAME}-Android-Tablet.apk"
 
 
