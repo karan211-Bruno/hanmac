@@ -42959,24 +42959,34 @@ var init_LinkDialog = __esmMin((() => {
 	import_jsx_runtime$12 = require_jsx_runtime();
 }));
 // src/renderer/src/components/PageRuler.tsx
-/** Apple Pages 스타일 상단 센티미터(cm) 눈금자 — 본문 용지 너비·여백과 정확히 정렬 */
+/**
+* Apple Pages 스타일 상단 센티미터(cm) 눈금자
+* - 확대/축소(zoom) 시 가로는 용지 너비·여백에 맞춰 정확히 스케일링되지만
+*   세로 높이(24px)와 글자 크기·눈금 높이는 항상 일정하게 유지됨.
+*/
 function PageRuler({ setup, zoom }) {
 	const { widthPx, widthMm } = getPaperDimensionsPx(setup);
-	const leftPx = mmToPx(setup.marginLeft);
-	const rightPx = mmToPx(setup.marginRight);
+	const scaledWidth = widthPx * zoom;
+	const scaledLeft = mmToPx(setup.marginLeft) * zoom;
+	const scaledRight = mmToPx(setup.marginRight) * zoom;
 	const totalCm = Math.floor(widthMm / 10);
-	const cmPx = mmToPx(10);
+	const scaledCmPx = mmToPx(10) * zoom;
+	const stepMm = scaledCmPx >= 56 ? 2.5 : 5;
+	const labelEveryCm = scaledCmPx < 16 ? 5 : scaledCmPx < 24 ? 2 : 1;
 	const ticks = [];
-	const totalHalfCm = Math.floor(widthMm / 5);
-	for (let i = 0; i <= totalHalfCm; i += 1) {
-		const mm = i * 5;
-		const x = mmToPx(mm);
-		if (x > widthPx) break;
-		const isCm = mm % 10 === 0;
+	const count = Math.floor(widthMm / stepMm);
+	for (let i = 0; i <= count; i += 1) {
+		const mm = i * stepMm;
+		const x = mmToPx(mm) * zoom;
+		if (x > scaledWidth + .5) break;
+		const mod10 = Math.abs(mm % 10);
+		const mod5 = Math.abs(mm % 5);
+		const isCm = mod10 < .01 || Math.abs(mod10 - 10) < .01;
+		const isHalf = !isCm && (mod5 < .01 || Math.abs(mod5 - 5) < .01);
 		ticks.push({
 			x,
-			cm: isCm ? mm / 10 : void 0,
-			major: isCm
+			cm: isCm ? Math.round(mm / 10) : void 0,
+			kind: isCm ? "cm" : isHalf ? "half" : "quarter"
 		});
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", {
@@ -42988,23 +42998,23 @@ function PageRuler({ setup, zoom }) {
 			zIndex: 15,
 			margin: "0 -32px",
 			padding: "0 32px",
-			display: "flex",
-			justifyContent: "center",
+			minWidth: `calc(${scaledWidth}px + 64px)`,
 			backgroundColor: "#f3efe6",
 			borderBottom: "1px solid #dfd8ca",
-			userSelect: "none"
+			userSelect: "none",
+			boxSizing: "border-box"
 		},
 		children: /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", {
 			style: {
-				zoom,
 				position: "relative",
-				width: `${widthPx}px`,
+				width: `${scaledWidth}px`,
 				height: "24px",
+				margin: "0 auto",
 				backgroundColor: "#fcfaf4",
 				borderLeft: "1px solid #d5cebf",
 				borderRight: "1px solid #d5cebf",
 				overflow: "hidden",
-				flexShrink: 0
+				boxSizing: "border-box"
 			},
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("div", { style: {
@@ -43012,7 +43022,7 @@ function PageRuler({ setup, zoom }) {
 					top: 0,
 					bottom: 0,
 					left: 0,
-					width: `${leftPx}px`,
+					width: `${scaledLeft}px`,
 					backgroundColor: "rgba(130, 118, 98, 0.13)",
 					borderRight: "1.5px solid #a8432f"
 				} }),
@@ -43021,18 +43031,18 @@ function PageRuler({ setup, zoom }) {
 					top: 0,
 					bottom: 0,
 					right: 0,
-					width: `${rightPx}px`,
+					width: `${scaledRight}px`,
 					backgroundColor: "rgba(130, 118, 98, 0.13)",
 					borderLeft: "1.5px solid #a8432f"
 				} }),
-				ticks.map((t, idx) => /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", { children: [t.major && t.cm !== void 0 && t.cm > 0 && t.cm < totalCm && cmPx >= 24 && /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
+				ticks.map((t, idx) => /* @__PURE__ */ (0, import_jsx_runtime$11.jsxs)("div", { children: [t.kind === "cm" && t.cm !== void 0 && t.cm > 0 && t.cm < totalCm && t.cm % labelEveryCm === 0 && /* @__PURE__ */ (0, import_jsx_runtime$11.jsx)("span", {
 					style: {
 						position: "absolute",
 						top: "2px",
-						left: `${t.x - 9}px`,
-						width: "18px",
+						left: `${t.x - 10}px`,
+						width: "20px",
 						textAlign: "center",
-						fontSize: "9px",
+						fontSize: "9.5px",
 						lineHeight: "11px",
 						color: "#6b6356",
 						fontVariantNumeric: "tabular-nums"
@@ -43042,9 +43052,9 @@ function PageRuler({ setup, zoom }) {
 					position: "absolute",
 					left: `${t.x}px`,
 					bottom: 0,
-					height: t.major ? "7px" : "4px",
+					height: t.kind === "cm" ? "7px" : t.kind === "half" ? "4.5px" : "3px",
 					width: "1px",
-					backgroundColor: t.major ? "#8b8273" : "#b7afa1"
+					backgroundColor: t.kind === "cm" ? "#8b8273" : t.kind === "half" ? "#b7afa1" : "#cbc3b6"
 				} })] }, idx))
 			]
 		})
@@ -61492,7 +61502,7 @@ function ensureHanMacBridge() {
 		},
 		async showItemInFolder() {},
 		async getVersion() {
-			return "0.4.1";
+			return "0.4.2";
 		}
 	};
 	Object.defineProperty(window, "hanmac", {
@@ -61582,4 +61592,4 @@ var init_styles = __esmMin((() => {}));
 	(0, import_client.createRoot)(container).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
 })))();
 
-//# sourceMappingURL=index-BnPS0Ius.js.map</script></body></html>
+//# sourceMappingURL=index-BwTigZnf.js.map</script></body></html>
