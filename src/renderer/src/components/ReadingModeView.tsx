@@ -8,6 +8,7 @@ import {
   Columns2,
   FileText,
   Indent,
+  MonitorSmartphone,
   Moon,
   RotateCcw,
   ScrollText,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-export type ReadingLayout = 'spread' | 'single' | 'scroll'
+export type ReadingLayout = 'auto' | 'spread' | 'single' | 'scroll'
 export type ReadingTheme = 'paper' | 'white' | 'sepia' | 'night'
 export type ReadingFont = 'serif' | 'sans' | 'original'
 export type ReadingAlign = 'justify' | 'left' | 'original'
@@ -35,10 +36,10 @@ export interface ReadingPrefs {
   margin: ReadingMargin
 }
 
-const STORAGE_KEY = 'hanmac.readingPrefs.v1'
+const STORAGE_KEY = 'hanmac.readingPrefs.v2'
 
 const DEFAULT_PREFS: ReadingPrefs = {
-  layout: 'spread',
+  layout: 'auto',
   theme: 'paper',
   font: 'serif',
   fontSize: 18,
@@ -51,12 +52,21 @@ const DEFAULT_PREFS: ReadingPrefs = {
 
 function loadPrefs(): ReadingPrefs {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('hanmac.readingPrefs.v1')
     if (!raw) return { ...DEFAULT_PREFS }
     const parsed = JSON.parse(raw) as Partial<ReadingPrefs>
+    const layout: ReadingLayout =
+      parsed.layout === 'auto' ||
+      parsed.layout === 'spread' ||
+      parsed.layout === 'single' ||
+      parsed.layout === 'scroll'
+        ? parsed.layout
+        : DEFAULT_PREFS.layout
     return {
       ...DEFAULT_PREFS,
       ...parsed,
+      layout,
       fontSize:
         typeof parsed.fontSize === 'number'
           ? Math.max(12, Math.min(36, parsed.fontSize))
@@ -75,6 +85,15 @@ function loadPrefs(): ReadingPrefs {
   }
 }
 
+function readViewport(): { width: number; height: number } {
+  if (typeof window === 'undefined') return { width: 1280, height: 800 }
+  const vv = window.visualViewport
+  return {
+    width: Math.round(vv?.width ?? window.innerWidth),
+    height: Math.round(vv?.height ?? window.innerHeight)
+  }
+}
+
 interface Props {
   title: string
   html: string
@@ -83,29 +102,55 @@ interface Props {
   onContextMenu?: (event: React.MouseEvent<HTMLDivElement>) => void
 }
 
-/** 현재 화면 크기와 읽기 설정에 맞게 HTML 본문을 페이지 단위로 분할한다. */
+/** 디바이스의 실제 화면 비율(가로·세로 크기 및 확대 비율)에 맞춰 페이지 단위를 계산한다. */
+function computePageMetrics(
+  viewport: { width: number; height: number },
+  effectiveLayout: 'spread' | 'single' | 'scroll',
+  margin: ReadingMargin,
+  zoom: number
+): { padX: number; padY: number; columnWidth: number; contentHeight: number } {
+  const safeZoom = Math.max(0.3, zoom || 1)
+  const w = viewport.width / safeZoom
+  const h = viewport.height / safeZoom
+
+  const pageWidth = effectiveLayout === 'spread' ? w / 2 : w
+  const xRatio = margin === 'narrow' ? 0.13 : margin === 'wide' ? 0.045 : 0.08
+  const padX = Math.round(Math.max(20, Math.min(140, pageWidth * xRatio)))
+  const padY = Math.round(Math.max(22, Math.min(54, h * 0.045)))
+
+  const columnWidth = Math.max(220, pageWidth - padX * 2)
+  // 상단 머리글 + 하단 쪽번호 + 상하 여백을 제외한 순수 본문 높이
+  const headerFooterHeight = 84
+  const contentHeight = Math.max(220, h - padY * 2 - headerFooterHeight)
+
+  return { padX, padY, columnWidth, contentHeight }
+}
+
+/** HTML 본문을 현재 디바이스 화면 비율에 맞게 페이지 배열로 분할한다. */
 function paginateHtml(
   html: string,
   prefs: ReadingPrefs,
-  viewport: { width: number; height: number }
+  effectiveLayout: 'spread' | 'single' | 'scroll',
+  viewport: { width: number; height: number },
+  zoom: number
 ): string[][] {
   if (typeof DOMParser === 'undefined') return [[html || '<p></p>']]
   const doc = new DOMParser().parseFromString(`<div id="read-root">${html}</div>`, 'text/html')
   const root = doc.getElementById('read-root')
   if (!root) return [[html || '<p></p>']]
 
-  const horizontalPad =
-    prefs.margin === 'narrow' ? 112 : prefs.margin === 'wide' ? 42 : 72
-  const columnWidth =
-    prefs.layout === 'spread'
-      ? Math.max(260, viewport.width / 2 - horizontalPad * 2)
-      : Math.max(320, Math.min(920, viewport.width - horizontalPad * 2))
+  const { columnWidth, contentHeight } = computePageMetrics(
+    viewport,
+    effectiveLayout,
+    prefs.margin,
+    zoom
+  )
 
-  // 한글/일본어 기준 1글자 폭 ≈ fontSize * 0.98
-  const charsPerLine = Math.max(14, Math.floor(columnWidth / (prefs.fontSize * 0.96)))
-  // 상·하단 머리글/쪽번호 및 여백(약 150px)을 제외한 본문 높이
-  const usableHeight = Math.max(320, viewport.height - 160)
-  const linesPerPage = Math.max(8, Math.floor(usableHeight / (prefs.fontSize * prefs.lineHeight)))
+  const charsPerLine = Math.max(12, Math.floor(columnWidth / (prefs.fontSize * 0.96)))
+  const linesPerPage = Math.max(
+    6,
+    Math.floor(contentHeight / (prefs.fontSize * prefs.lineHeight))
+  )
 
   const pages: string[][] = []
   let currentPage: string[] = []
@@ -142,7 +187,7 @@ function paginateHtml(
       const rowCount = htmlEl.querySelectorAll('tr').length || 1
       estLines = rowCount * 2.2 + 1.5
     } else if (/^h[1-4]$/.test(tag)) {
-      estLines = Math.ceil(Math.max(1, textLen) / (charsPerLine * 0.7)) + 1.8
+      estLines = Math.ceil(Math.max(1, textLen) / (charsPerLine * 0.72)) + 1.8
     } else {
       estLines =
         Math.max(1, Math.ceil(textLen / charsPerLine)) + prefs.paraSpacing * 0.65
@@ -223,10 +268,7 @@ export function ReadingModeView({
   const [paraDetailOpen, setParaDetailOpen] = useState(true)
   const [showHint, setShowHint] = useState(true)
   const [hoverSide, setHoverSide] = useState<'left' | 'right' | null>(null)
-  const [viewport, setViewport] = useState(() => ({
-    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
-    height: typeof window !== 'undefined' ? window.innerHeight : 820
-  }))
+  const [viewport, setViewport] = useState(readViewport)
 
   const longPressTimerRef = useRef<number | null>(null)
   const longPressTriggeredRef = useRef(false)
@@ -238,12 +280,19 @@ export function ReadingModeView({
     return () => window.clearTimeout(timer)
   }, [])
 
+  // 창 크기 변경, 태블릿/폰 가로·세로 회전(orientationchange), visualViewport 변화에 즉시 대응
   useEffect(() => {
-    const onResize = (): void => {
-      setViewport({ width: window.innerWidth, height: window.innerHeight })
+    const syncViewport = (): void => {
+      setViewport(readViewport())
     }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    window.addEventListener('resize', syncViewport)
+    window.addEventListener('orientationchange', syncViewport)
+    window.visualViewport?.addEventListener('resize', syncViewport)
+    return () => {
+      window.removeEventListener('resize', syncViewport)
+      window.removeEventListener('orientationchange', syncViewport)
+      window.visualViewport?.removeEventListener('resize', syncViewport)
+    }
   }, [])
 
   useEffect(() => {
@@ -254,16 +303,29 @@ export function ReadingModeView({
     }
   }, [prefs])
 
-  const pages = useMemo(() => paginateHtml(html, prefs, viewport), [html, prefs, viewport])
+  // 디바이스 화면 비율(가로/세로) 계산: 가로로 넓은 화면은 두 쪽 책, 세로/좁은 화면은 한 쪽 책 자동 전환
+  const aspectRatio = viewport.width / Math.max(1, viewport.height)
+  const isLandscapeWide = aspectRatio >= 1.15 && viewport.width >= 760
+  const effectiveLayout: 'spread' | 'single' | 'scroll' =
+    prefs.layout === 'auto'
+      ? isLandscapeWide
+        ? 'spread'
+        : 'single'
+      : prefs.layout
+
+  const pages = useMemo(
+    () => paginateHtml(html, prefs, effectiveLayout, viewport, zoom),
+    [html, prefs, effectiveLayout, viewport, zoom]
+  )
   const totalPages = pages.length
-  const step = prefs.layout === 'spread' ? 2 : 1
+  const step = effectiveLayout === 'spread' ? 2 : 1
 
   useEffect(() => {
     setPageIndex((prev) => {
       const clamped = Math.max(0, Math.min(prev, Math.max(0, totalPages - 1)))
-      return prefs.layout === 'spread' ? clamped - (clamped % 2) : clamped
+      return effectiveLayout === 'spread' ? clamped - (clamped % 2) : clamped
     })
-  }, [totalPages, prefs.layout])
+  }, [totalPages, effectiveLayout])
 
   const canPrev = pageIndex > 0
   const canNext = pageIndex + step < totalPages
@@ -276,19 +338,18 @@ export function ReadingModeView({
     setPageIndex((prev) => Math.min(Math.max(0, totalPages - 1), prev + step))
   }
 
-  // 키보드 좌/우 화살표, PageUp/PageDown으로 책장 넘기기, Esc로 편집 모드 복귀
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
       if (target && /^(input|select|textarea)$/i.test(target.tagName)) return
       if (
-        prefs.layout !== 'scroll' &&
+        effectiveLayout !== 'scroll' &&
         (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ')
       ) {
         event.preventDefault()
         setPageIndex((prev) => (prev + step < totalPages ? prev + step : prev))
       } else if (
-        prefs.layout !== 'scroll' &&
+        effectiveLayout !== 'scroll' &&
         (event.key === 'ArrowLeft' || event.key === 'PageUp')
       ) {
         event.preventDefault()
@@ -300,7 +361,7 @@ export function ReadingModeView({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [prefs.layout, step, totalPages, onExitReading])
+  }, [effectiveLayout, step, totalPages, onExitReading])
 
   const clearLongPressTimer = (): void => {
     if (longPressTimerRef.current !== null) {
@@ -353,7 +414,7 @@ export function ReadingModeView({
     const rect = event.currentTarget.getBoundingClientRect()
     const relX = (event.clientX - rect.left) / Math.max(1, rect.width)
 
-    if (prefs.layout !== 'scroll') {
+    if (effectiveLayout !== 'scroll') {
       if (relX <= 0.14 && canPrev) {
         goPrev()
         return
@@ -386,12 +447,11 @@ export function ReadingModeView({
         ? '"함초롬돋움", "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif'
         : undefined
 
-  const paddingHorizontal =
-    prefs.margin === 'narrow'
-      ? 'clamp(56px, 8vw, 130px)'
-      : prefs.margin === 'wide'
-        ? 'clamp(22px, 3vw, 48px)'
-        : 'clamp(36px, 5.5vw, 84px)'
+  const { padX, padY } = computePageMetrics(viewport, effectiveLayout, prefs.margin, zoom)
+  const pagePadTop = `calc(${padY}px + env(safe-area-inset-top, 0px))`
+  const pagePadBottom = `calc(${Math.max(18, Math.round(padY * 0.78))}px + env(safe-area-inset-bottom, 0px))`
+  const pagePadLeft = `calc(${padX}px + env(safe-area-inset-left, 0px))`
+  const pagePadRight = `calc(${padX}px + env(safe-area-inset-right, 0px))`
 
   const dynamicCss = `
     .reading-book-content {
@@ -451,7 +511,7 @@ export function ReadingModeView({
 
   const leftPageBlocks = pages[pageIndex] ?? ['<p></p>']
   const rightPageBlocks =
-    prefs.layout === 'spread' && pageIndex + 1 < totalPages ? pages[pageIndex + 1] : null
+    effectiveLayout === 'spread' && pageIndex + 1 < totalPages ? pages[pageIndex + 1] : null
 
   return (
     <div
@@ -461,7 +521,8 @@ export function ReadingModeView({
         inset: 0,
         zIndex: 200,
         width: '100vw',
-        height: '100vh',
+        height: '100dvh',
+        minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: theme.pageBg,
@@ -484,11 +545,11 @@ export function ReadingModeView({
         <div
           style={{
             position: 'fixed',
-            top: '14px',
+            top: 'calc(12px + env(safe-area-inset-top, 0px))',
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 260,
-            width: 'min(1180px, 95vw)',
+            width: 'min(1200px, 95vw)',
             backgroundColor: theme.barBg,
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
@@ -543,7 +604,7 @@ export function ReadingModeView({
               }}
             />
 
-            {/* 보기 방식 */}
+            {/* 보기 방식: 화면 비율 맞춤(자동) / 두 쪽 책 / 한 쪽 책 / 연속 스크롤 */}
             <div
               style={{
                 display: 'inline-flex',
@@ -555,6 +616,25 @@ export function ReadingModeView({
             >
               <button
                 type="button"
+                onClick={() => updatePref('layout', 'auto')}
+                title="디바이스 화면 비율에 맞춰 자동 전환 (가로: 두 쪽 / 세로: 한 쪽)"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '5px 10px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '11.5px',
+                  fontWeight: prefs.layout === 'auto' ? 700 : 500,
+                  backgroundColor: prefs.layout === 'auto' ? '#a8432f' : 'transparent',
+                  color: prefs.layout === 'auto' ? '#fff' : theme.ink
+                }}
+              >
+                <MonitorSmartphone size={13} /> 화면 맞춤
+              </button>
+              <button
+                type="button"
                 onClick={() => updatePref('layout', 'spread')}
                 style={{
                   display: 'inline-flex',
@@ -562,6 +642,7 @@ export function ReadingModeView({
                   gap: '4px',
                   padding: '5px 10px',
                   border: 'none',
+                  borderLeft: `1px solid ${theme.border}`,
                   cursor: 'pointer',
                   fontSize: '11.5px',
                   fontWeight: prefs.layout === 'spread' ? 700 : 500,
@@ -747,9 +828,9 @@ export function ReadingModeView({
                 color: theme.muted,
                 padding: '0 6px'
               }}
-              title="책 읽기 중에는 화면이 자동으로 꺼지지 않습니다"
+              title="현재 화면 해상도에 맞춰 자동 배치되며 화면이 자동으로 꺼지지 않습니다"
             >
-              화면 꺼짐 방지 켜짐
+              {viewport.width}×{viewport.height} · 화면 꺼짐 방지
             </span>
 
             <button
@@ -939,13 +1020,13 @@ export function ReadingModeView({
         </div>
       )}
 
-      {/* 테두리 없는 화면 전체 채움(Edge-to-Edge) 책 뷰어 영역 */}
+      {/* 디바이스 화면 비율에 100% 맞춰지는 테두리 없는 전체화면 책 뷰어 */}
       <div
         style={{
           flex: '1 1 auto',
           width: '100%',
           height: '100%',
-          overflow: 'auto',
+          overflow: effectiveLayout === 'scroll' ? 'auto' : 'hidden',
           position: 'relative',
           backgroundColor: theme.pageBg,
           cursor:
@@ -960,7 +1041,7 @@ export function ReadingModeView({
         }}
         onMouseMove={(e) => {
           moveLongPress(e.clientX, e.clientY)
-          if (prefs.layout !== 'scroll') {
+          if (effectiveLayout !== 'scroll') {
             const rect = e.currentTarget.getBoundingClientRect()
             const relX = (e.clientX - rect.left) / Math.max(1, rect.width)
             if (relX <= 0.12 && canPrev) setHoverSide('left')
@@ -995,11 +1076,11 @@ export function ReadingModeView({
             !longPressTriggeredRef.current &&
             touchSwipeStartRef.current &&
             e.changedTouches.length === 1 &&
-            prefs.layout !== 'scroll'
+            effectiveLayout !== 'scroll'
           ) {
             const dx = e.changedTouches[0].clientX - touchSwipeStartRef.current.x
             const dy = Math.abs(e.changedTouches[0].clientY - touchSwipeStartRef.current.y)
-            if (Math.abs(dx) > 56 && Math.abs(dx) > dy * 1.4) {
+            if (Math.abs(dx) > 52 && Math.abs(dx) > dy * 1.35) {
               if (dx < 0 && canNext) goNext()
               else if (dx > 0 && canPrev) goPrev()
             }
@@ -1008,15 +1089,15 @@ export function ReadingModeView({
         }}
         onClick={handleSurfaceClick}
       >
-        {prefs.layout === 'spread' ? (
-          /* 화면 전체 100% 두 쪽 펼침 (테두리 없음, 중앙 접힘 음영만 은은하게 표현) */
+        {effectiveLayout === 'spread' ? (
+          /* 가로 화면 비율에 맞춰 100vw × 100dvh를 가득 채우는 두 쪽 펼침 */
           <div
             style={{
               zoom,
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
               width: '100%',
-              minHeight: '100%',
+              height: '100%',
               backgroundColor: theme.pageBg,
               position: 'relative'
             }}
@@ -1029,7 +1110,7 @@ export function ReadingModeView({
                 bottom: 0,
                 left: '50%',
                 transform: 'translateX(-50%)',
-                width: '28px',
+                width: '26px',
                 background: `linear-gradient(90deg, transparent 0%, ${theme.gutter} 50%, transparent 100%)`,
                 pointerEvents: 'none',
                 zIndex: 5
@@ -1042,8 +1123,12 @@ export function ReadingModeView({
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                minHeight: '100vh',
-                padding: `38px ${paddingHorizontal} 30px`,
+                height: '100%',
+                overflow: 'auto',
+                paddingTop: pagePadTop,
+                paddingBottom: pagePadBottom,
+                paddingLeft: pagePadLeft,
+                paddingRight: `${padX}px`,
                 borderRight: `1px solid ${theme.border}`
               }}
             >
@@ -1052,7 +1137,7 @@ export function ReadingModeView({
                   style={{
                     fontSize: '11px',
                     color: theme.muted,
-                    marginBottom: '22px',
+                    marginBottom: '20px',
                     display: 'flex',
                     justifyContent: 'space-between',
                     opacity: 0.78
@@ -1068,7 +1153,7 @@ export function ReadingModeView({
               </div>
               <footer
                 style={{
-                  marginTop: '24px',
+                  marginTop: '18px',
                   fontSize: '11.5px',
                   color: theme.muted,
                   textAlign: 'left',
@@ -1085,8 +1170,12 @@ export function ReadingModeView({
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                minHeight: '100vh',
-                padding: `38px ${paddingHorizontal} 30px`
+                height: '100%',
+                overflow: 'auto',
+                paddingTop: pagePadTop,
+                paddingBottom: pagePadBottom,
+                paddingLeft: `${padX}px`,
+                paddingRight: pagePadRight
               }}
             >
               <div>
@@ -1094,7 +1183,7 @@ export function ReadingModeView({
                   style={{
                     fontSize: '11px',
                     color: theme.muted,
-                    marginBottom: '22px',
+                    marginBottom: '20px',
                     display: 'flex',
                     justifyContent: 'space-between',
                     opacity: 0.78
@@ -1111,7 +1200,7 @@ export function ReadingModeView({
                 ) : (
                   <div
                     style={{
-                      height: '55vh',
+                      height: '50vh',
                       display: 'grid',
                       placeItems: 'center',
                       color: theme.muted,
@@ -1126,7 +1215,7 @@ export function ReadingModeView({
               </div>
               <footer
                 style={{
-                  marginTop: '24px',
+                  marginTop: '18px',
                   fontSize: '11.5px',
                   color: theme.muted,
                   textAlign: 'right',
@@ -1137,19 +1226,21 @@ export function ReadingModeView({
               </footer>
             </article>
           </div>
-        ) : prefs.layout === 'single' ? (
-          /* 화면 전체 한 쪽 보기 (테두리 없음) */
+        ) : effectiveLayout === 'single' ? (
+          /* 세로/태블릿/폰 등 모든 화면 비율에 100vw × 100dvh 꽉 채우는 한 쪽 책 보기 */
           <article
             style={{
               zoom,
               width: '100%',
-              maxWidth: prefs.margin === 'wide' ? '100%' : '980px',
-              minHeight: '100vh',
-              margin: '0 auto',
+              height: '100%',
+              overflow: 'auto',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              padding: `40px ${paddingHorizontal} 32px`,
+              paddingTop: pagePadTop,
+              paddingBottom: pagePadBottom,
+              paddingLeft: pagePadLeft,
+              paddingRight: pagePadRight,
               backgroundColor: theme.pageBg
             }}
           >
@@ -1158,7 +1249,7 @@ export function ReadingModeView({
                 style={{
                   fontSize: '11px',
                   color: theme.muted,
-                  marginBottom: '24px',
+                  marginBottom: '22px',
                   display: 'flex',
                   justifyContent: 'space-between',
                   opacity: 0.78
@@ -1176,7 +1267,7 @@ export function ReadingModeView({
             </div>
             <footer
               style={{
-                marginTop: '28px',
+                marginTop: '20px',
                 fontSize: '12px',
                 color: theme.muted,
                 textAlign: 'center',
@@ -1187,15 +1278,16 @@ export function ReadingModeView({
             </footer>
           </article>
         ) : (
-          /* 화면 전체 연속 스크롤 보기 (테두리 없음) */
+          /* 화면 전체 비율 그대로 채우는 연속 스크롤 보기 */
           <article
             style={{
               zoom,
               width: '100%',
-              maxWidth: prefs.margin === 'wide' ? '100%' : '980px',
-              minHeight: '100vh',
-              margin: '0 auto',
-              padding: `44px ${paddingHorizontal} 88px`,
+              minHeight: '100%',
+              paddingTop: pagePadTop,
+              paddingBottom: `calc(80px + env(safe-area-inset-bottom, 0px))`,
+              paddingLeft: pagePadLeft,
+              paddingRight: pagePadRight,
               backgroundColor: theme.pageBg
             }}
           >
@@ -1203,7 +1295,7 @@ export function ReadingModeView({
               style={{
                 fontSize: '11.5px',
                 color: theme.muted,
-                marginBottom: '26px',
+                marginBottom: '24px',
                 display: 'flex',
                 justifyContent: 'space-between',
                 opacity: 0.78
@@ -1220,7 +1312,7 @@ export function ReadingModeView({
         )}
 
         {/* 좌우 가장자리 호버 또는 메뉴 표시 시 책장 넘김 버튼 */}
-        {prefs.layout !== 'scroll' && (hoverSide === 'left' || menuVisible) && canPrev && (
+        {effectiveLayout !== 'scroll' && (hoverSide === 'left' || menuVisible) && canPrev && (
           <button
             type="button"
             onClick={(e) => {
@@ -1230,7 +1322,7 @@ export function ReadingModeView({
             title="이전 쪽 (←)"
             style={{
               position: 'fixed',
-              left: '14px',
+              left: 'calc(12px + env(safe-area-inset-left, 0px))',
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 255,
@@ -1250,7 +1342,7 @@ export function ReadingModeView({
           </button>
         )}
 
-        {prefs.layout !== 'scroll' && (hoverSide === 'right' || menuVisible) && canNext && (
+        {effectiveLayout !== 'scroll' && (hoverSide === 'right' || menuVisible) && canNext && (
           <button
             type="button"
             onClick={(e) => {
@@ -1260,7 +1352,7 @@ export function ReadingModeView({
             title="다음 쪽 (→)"
             style={{
               position: 'fixed',
-              right: '14px',
+              right: 'calc(12px + env(safe-area-inset-right, 0px))',
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 255,
@@ -1282,12 +1374,12 @@ export function ReadingModeView({
       </div>
 
       {/* 메뉴가 열렸을 때만 하단에 나타나는 플로팅 쪽 이동 바 */}
-      {menuVisible && prefs.layout !== 'scroll' && (
+      {menuVisible && effectiveLayout !== 'scroll' && (
         <div
           onClick={(e) => e.stopPropagation()}
           style={{
             position: 'fixed',
-            bottom: '18px',
+            bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 260,
@@ -1330,10 +1422,10 @@ export function ReadingModeView({
             step={step}
             value={pageIndex}
             onChange={(e) => setPageIndex(Number(e.target.value))}
-            style={{ width: '200px', accentColor: '#a8432f' }}
+            style={{ width: 'min(200px, 34vw)', accentColor: '#a8432f' }}
           />
-          <span style={{ minWidth: '92px', textAlign: 'center', fontWeight: 700 }}>
-            {prefs.layout === 'spread' && rightPageBlocks
+          <span style={{ minWidth: '88px', textAlign: 'center', fontWeight: 700 }}>
+            {effectiveLayout === 'spread' && rightPageBlocks
               ? `${pageIndex + 1}–${pageIndex + 2} / ${totalPages}쪽`
               : `${pageIndex + 1} / ${totalPages}쪽`}
           </span>
@@ -1363,7 +1455,7 @@ export function ReadingModeView({
         <div
           style={{
             position: 'fixed',
-            bottom: '22px',
+            bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 250,
@@ -1376,12 +1468,13 @@ export function ReadingModeView({
             color: '#f7f2e8',
             fontSize: '12px',
             boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
-            pointerEvents: 'none'
+            pointerEvents: 'none',
+            maxWidth: '92vw'
           }}
         >
-          <BookOpen size={14} style={{ color: '#e58e73' }} />
+          <BookOpen size={14} style={{ color: '#e58e73', flex: '0 0 auto' }} />
           <span>
-            전체화면 책 보기 · 화면 꺼짐 방지 켜짐 (클릭·우클릭·길게 터치: 메뉴 표시)
+            전체화면 책 보기 ({effectiveLayout === 'spread' ? '두 쪽' : '한 쪽'}) · 화면 꺼짐 방지 켜짐 (클릭·우클릭·길게 터치: 메뉴)
           </span>
         </div>
       )}

@@ -58,6 +58,8 @@ struct ContentView: View {
     var body: some View {
         HanMacWebView(bridge: bridge)
             .background(Color(red: 0.925, green: 0.914, blue: 0.882))
+            .ignoresSafeArea(edges: bridge.isFullScreen ? .all : [])
+            .statusBarHidden(bridge.isFullScreen)
             .onOpenURL { url in
                 bridge.openExternalFile(url: url)
             }
@@ -66,6 +68,7 @@ struct ContentView: View {
 
 final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     weak var webView: WKWebView?
+    @Published var isFullScreen: Bool = false
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "hanmac",
@@ -96,6 +99,12 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
             let enabled = (body["enabled"] as? Bool) ?? false
             DispatchQueue.main.async {
                 UIApplication.shared.isIdleTimerDisabled = enabled
+            }
+
+        case "setFullScreen":
+            let enabled = (body["enabled"] as? Bool) ?? false
+            DispatchQueue.main.async {
+                self.isFullScreen = enabled
             }
 
         default:
@@ -252,9 +261,9 @@ struct HanMacWebView: UIViewRepresentable {
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.2.0</string>
+	<string>0.3.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -331,7 +340,7 @@ def copy_web_bundle() -> None:
 
     inline_html = (
         '<!doctype html><html lang="ko"><head><meta charset="UTF-8" />'
-        '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />'
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />'
         "<title>Tooword</title><style>"
         + css_text
         + "</style></head><body><div id=\"root\"></div><script type=\"module\">"
@@ -615,7 +624,7 @@ def generate_pbxproj() -> None:
 			buildSettings = {{
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HanMac/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -623,7 +632,7 @@ def generate_pbxproj() -> None:
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hanmac.document.ipad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -637,7 +646,7 @@ def generate_pbxproj() -> None:
 			buildSettings = {{
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HanMac/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -645,7 +654,7 @@ def generate_pbxproj() -> None:
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hanmac.document.ipad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

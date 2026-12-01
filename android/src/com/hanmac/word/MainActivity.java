@@ -14,8 +14,11 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -315,6 +318,41 @@ public class MainActivity extends Activity {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setFullScreen(final boolean enabled) {
+            runOnUiThread(() -> {
+                Window window = getWindow();
+                if (window == null) return;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    WindowInsetsController controller = window.getInsetsController();
+                    if (controller != null) {
+                        if (enabled) {
+                            controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                            controller.setSystemBarsBehavior(
+                                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                            );
+                        } else {
+                            controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                        }
+                    }
+                } else {
+                    View decor = window.getDecorView();
+                    if (enabled) {
+                        decor.setSystemUiVisibility(
+                                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        );
+                    } else {
+                        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+                    }
                 }
             });
         }

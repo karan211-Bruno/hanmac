@@ -9,6 +9,8 @@ struct ContentView: View {
     var body: some View {
         HanMacWebView(bridge: bridge)
             .background(Color(red: 0.925, green: 0.914, blue: 0.882))
+            .ignoresSafeArea(edges: bridge.isFullScreen ? .all : [])
+            .statusBarHidden(bridge.isFullScreen)
             .onOpenURL { url in
                 bridge.openExternalFile(url: url)
             }
@@ -17,6 +19,7 @@ struct ContentView: View {
 
 final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     weak var webView: WKWebView?
+    @Published var isFullScreen: Bool = false
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "hanmac",
@@ -47,6 +50,12 @@ final class HanMacWebBridge: NSObject, ObservableObject, WKScriptMessageHandler,
             let enabled = (body["enabled"] as? Bool) ?? false
             DispatchQueue.main.async {
                 UIApplication.shared.isIdleTimerDisabled = enabled
+            }
+
+        case "setFullScreen":
+            let enabled = (body["enabled"] as? Bool) ?? false
+            DispatchQueue.main.async {
+                self.isFullScreen = enabled
             }
 
         default:

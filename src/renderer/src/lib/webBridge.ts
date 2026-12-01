@@ -53,6 +53,7 @@ declare global {
       saveFile(filename: string, mimeType: string, base64: string): void
       exportPdf(title: string, html: string): void
       setKeepScreenOn?(enabled: boolean): void
+      setFullScreen?(enabled: boolean): void
     }
     __hanmacNativeOpenBase64?: (base64: string, name: string, path?: string) => void
     __hanmacNativeMenuAction?: (action: MenuAction) => void
@@ -1989,8 +1990,22 @@ export function ensureHanMacBridge(): void {
     },
 
     async setFullScreen(fullscreen: boolean): Promise<boolean> {
+      const enabled = Boolean(fullscreen)
       try {
-        if (fullscreen) {
+        window.AndroidHanMac?.setFullScreen?.(enabled)
+      } catch {
+        // ignore
+      }
+      try {
+        window.webkit?.messageHandlers?.hanmac?.postMessage({
+          action: 'setFullScreen',
+          enabled
+        })
+      } catch {
+        // ignore
+      }
+      try {
+        if (enabled) {
           if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
             await document.documentElement.requestFullscreen()
           }
@@ -2000,7 +2015,7 @@ export function ensureHanMacBridge(): void {
       } catch {
         // Fullscreen API unavailable or blocked in WebView
       }
-      return Boolean(document.fullscreenElement)
+      return enabled || Boolean(document.fullscreenElement)
     },
 
     async setKeepScreenOn(enabled: boolean): Promise<boolean> {
@@ -2035,7 +2050,7 @@ export function ensureHanMacBridge(): void {
     },
 
     async getVersion(): Promise<string> {
-      return '0.2.0'
+      return '0.3.0'
     }
   }
 
