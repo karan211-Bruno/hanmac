@@ -1,6 +1,7 @@
 export type PaperSizeKey = 'A4' | 'Letter' | 'B5' | 'A5' | 'Legal'
 export type PaperOrientation = 'portrait' | 'landscape'
 export type EditViewMode = 'paged' | 'continuous'
+export type ColumnRuleStyle = 'none' | 'solid' | 'dashed' | 'dotted'
 
 export interface PageSetupConfig {
   paperSize: PaperSizeKey
@@ -16,6 +17,11 @@ export interface PageSetupConfig {
   viewMode: EditViewMode
   showRuler: boolean
   showThumbnails: boolean
+  /** 문서 전체 다단 설정 (Apple Pages 레이아웃 > 단) */
+  columns: 1 | 2 | 3 | 4
+  columnGapMm: number
+  columnRule: ColumnRuleStyle
+  columnRuleColor: string
 }
 
 export const DEFAULT_PAGE_SETUP: PageSetupConfig = {
@@ -30,7 +36,11 @@ export const DEFAULT_PAGE_SETUP: PageSetupConfig = {
   showPageNumbers: true,
   viewMode: 'paged',
   showRuler: true,
-  showThumbnails: false
+  showThumbnails: false,
+  columns: 1,
+  columnGapMm: 8,
+  columnRule: 'none',
+  columnRuleColor: '#d5cebf'
 }
 
 export const PAPER_MM: Record<PaperSizeKey, { label: string; widthMm: number; heightMm: number }> = {

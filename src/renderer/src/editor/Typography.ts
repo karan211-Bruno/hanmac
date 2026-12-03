@@ -1,5 +1,7 @@
 import { Extension } from '@tiptap/core'
 
+export type ParaBorderPosition = 'none' | 'top' | 'bottom' | 'left' | 'all'
+
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     letterSpacing: {
@@ -13,6 +15,12 @@ declare module '@tiptap/core' {
       setFirstLineIndent: (pt: number | null) => ReturnType
       setLeftIndent: (pt: number | null) => ReturnType
       setRightIndent: (pt: number | null) => ReturnType
+      setParagraphBg: (color: string | null) => ReturnType
+      setParagraphBorder: (
+        pos: ParaBorderPosition,
+        color?: string | null,
+        width?: number | null
+      ) => ReturnType
       resetParagraphStyle: () => ReturnType
     }
   }
@@ -54,7 +62,7 @@ export const LetterSpacing = Extension.create({
   }
 })
 
-/** 문단 상세 서식 확장 — 행간, 문단 앞/뒤 간격, 첫 줄 들여쓰기, 좌/우 여백 */
+/** 문단 상세 서식 확장 — 행간, 문단 앞/뒤 간격, 들여쓰기, 문단 배경 및 테두리(규칙) */
 export const ParagraphStyle = Extension.create({
   name: 'paragraphStyle',
 
@@ -72,7 +80,8 @@ export const ParagraphStyle = Extension.create({
           lineHeight: {
             default: null,
             parseHTML: (el) => el.style.lineHeight || null,
-            renderHTML: (attrs) => (attrs.lineHeight ? { style: `line-height: ${attrs.lineHeight}` } : {})
+            renderHTML: (attrs) =>
+              attrs.lineHeight ? { style: `line-height: ${attrs.lineHeight}` } : {}
           },
           spaceBefore: {
             default: null,
@@ -138,6 +147,53 @@ export const ParagraphStyle = Extension.create({
               typeof attrs.rightIndent === 'number' && attrs.rightIndent > 0
                 ? { style: `padding-right: ${attrs.rightIndent}pt` }
                 : {}
+          },
+          paraBg: {
+            default: null,
+            parseHTML: (el) => el.getAttribute('data-para-bg') || el.style.backgroundColor || null,
+            renderHTML: (attrs) => {
+              if (!attrs.paraBg) return {}
+              return {
+                'data-para-bg': attrs.paraBg,
+                style: `background-color: ${attrs.paraBg}; padding: 5px 8px; border-radius: 4px`
+              }
+            }
+          },
+          paraBorderPos: {
+            default: 'none',
+            parseHTML: (el) => (el.getAttribute('data-para-border') as ParaBorderPosition) || 'none',
+            renderHTML: (attrs) => {
+              const pos = attrs.paraBorderPos as ParaBorderPosition
+              if (!pos || pos === 'none') return {}
+              const color = (attrs.paraBorderColor as string) || '#a8432f'
+              const w = typeof attrs.paraBorderWidth === 'number' ? attrs.paraBorderWidth : 1.5
+              const rule = `${w}px solid ${color}`
+              let borderCss = ''
+              if (pos === 'top') borderCss = `border-top: ${rule}; padding-top: 6px`
+              else if (pos === 'bottom') borderCss = `border-bottom: ${rule}; padding-bottom: 6px`
+              else if (pos === 'left') borderCss = `border-left: ${Math.max(2, w)}px solid ${color}; padding-left: 10px`
+              else if (pos === 'all') borderCss = `border: ${rule}; padding: 7px 10px; border-radius: 4px`
+              return {
+                'data-para-border': pos,
+                'data-para-border-color': color,
+                'data-para-border-width': String(w),
+                style: borderCss
+              }
+            }
+          },
+          paraBorderColor: {
+            default: '#a8432f',
+            parseHTML: (el) => el.getAttribute('data-para-border-color') || '#a8432f',
+            renderHTML: () => ({})
+          },
+          paraBorderWidth: {
+            default: 1.5,
+            parseHTML: (el) => {
+              const raw = el.getAttribute('data-para-border-width')
+              const n = raw ? Number.parseFloat(raw) : 1.5
+              return Number.isFinite(n) ? n : 1.5
+            },
+            renderHTML: () => ({})
           }
         }
       }
@@ -169,6 +225,13 @@ export const ParagraphStyle = Extension.create({
       setFirstLineIndent: (pt) => updateAttr({ firstLineIndent: pt }),
       setLeftIndent: (pt) => updateAttr({ leftIndent: pt }),
       setRightIndent: (pt) => updateAttr({ rightIndent: pt }),
+      setParagraphBg: (color) => updateAttr({ paraBg: color }),
+      setParagraphBorder: (pos, color, width) => {
+        const patch: Record<string, unknown> = { paraBorderPos: pos }
+        if (color !== undefined && color !== null) patch.paraBorderColor = color
+        if (width !== undefined && width !== null) patch.paraBorderWidth = width
+        return updateAttr(patch)
+      },
       resetParagraphStyle: () =>
         updateAttr({
           lineHeight: null,
@@ -176,7 +239,9 @@ export const ParagraphStyle = Extension.create({
           spaceAfter: null,
           firstLineIndent: null,
           leftIndent: null,
-          rightIndent: null
+          rightIndent: null,
+          paraBg: null,
+          paraBorderPos: 'none'
         })
     }
   }

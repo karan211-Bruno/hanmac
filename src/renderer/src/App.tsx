@@ -5,9 +5,6 @@ import FontFamily from '@tiptap/extension-font-family'
 import Highlight from '@tiptap/extension-highlight'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
-import Table from '@tiptap/extension-table'
-import TableCell from '@tiptap/extension-table-cell'
-import TableHeader from '@tiptap/extension-table-header'
 import TableRow from '@tiptap/extension-table-row'
 import TextAlign from '@tiptap/extension-text-align'
 import TextStyle from '@tiptap/extension-text-style'
@@ -46,18 +43,20 @@ import { EditorContextMenu } from './components/EditorContextMenu'
 import { FuriganaDialog } from './components/FuriganaDialog'
 import { LinkDialog } from './components/LinkDialog'
 import { PageRuler } from './components/PageRuler'
-import { PagesInspector, type InspectorTab } from './components/PagesInspector'
+import { PagesInspector, type FormatSubTab, type InspectorTab } from './components/PagesInspector'
 import { PageThumbnails } from './components/PageThumbnails'
 import { ReadingModeView } from './components/ReadingModeView'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StatusBar } from './components/StatusBar'
 import { Titlebar } from './components/Titlebar'
 import { Welcome } from './components/Welcome'
+import { ColumnBreak, ColumnSection } from './editor/ColumnsSection'
 import { FontSize } from './editor/FontSize'
 import { Furigana } from './editor/Furigana'
 import { Indent } from './editor/Indent'
 import { PageBreak } from './editor/PageBreak'
 import { PAGE_GAP_PX, Pagination } from './editor/Pagination'
+import { TableCellPro, TableHeaderPro, TablePro } from './editor/TablePro'
 import { Toolbar } from './editor/Toolbar'
 import { LetterSpacing, ParagraphStyle } from './editor/Typography'
 import type { AiAction } from './lib/ai'
@@ -131,6 +130,7 @@ export default function App() {
   const [statusBarOpen, setStatusBarOpen] = useState(true)
   const [inspectorOpen, setInspectorOpen] = useState(true)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('format')
+  const [formatSubTab, setFormatSubTab] = useState<FormatSubTab>('style')
   const [activePageIndex, setActivePageIndex] = useState(0)
   const [fonts, setFonts] = useState<FontOption[]>(CURATED_FONTS)
   const [pageSetup, setPageSetup] = useState<PageSetupConfig>(() => {
@@ -244,10 +244,12 @@ export default function App() {
           '여기에 입력하거나 .Too · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc) · MS Publisher(.pub) 파일을 끌어다 놓으세요.'
       }),
       CharacterCount,
-      Table.configure({ resizable: true, allowTableNodeSelection: true }),
+      TablePro.configure({ resizable: true, allowTableNodeSelection: true }),
       TableRow,
-      TableHeader,
-      TableCell,
+      TableHeaderPro,
+      TableCellPro,
+      ColumnSection,
+      ColumnBreak,
       FontSize,
       Furigana,
       Indent,
@@ -467,6 +469,7 @@ export default function App() {
       result.kind === 'html' || result.kind === 'gdoc' || result.kind === 'doc' || result.kind === 'rtf'
         ? DOMPurify.sanitize(normalizedHtml, {
             USE_PROFILES: { html: true },
+            ALLOW_DATA_ATTR: true,
             ADD_ATTR: ['data-ruby', 'data-reading', 'data-page-break']
           })
         : normalizedHtml
@@ -1120,10 +1123,31 @@ export default function App() {
           .focus()
           .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
           .run()
+        setInspectorTab('format')
+        setFormatSubTab('table')
+        setInspectorOpen(true)
         break
       case 'insert-page-break':
         setWelcome(false)
         editor?.chain().focus().setPageBreak().run()
+        break
+      case 'insert-column-break':
+        setWelcome(false)
+        editor?.chain().focus().insertColumnBreak().run()
+        break
+      case 'insert-columns-2':
+        setWelcome(false)
+        editor?.chain().focus().insertColumnSection({ cols: 2 }).run()
+        setInspectorTab('format')
+        setFormatSubTab('layout')
+        setInspectorOpen(true)
+        break
+      case 'insert-columns-3':
+        setWelcome(false)
+        editor?.chain().focus().insertColumnSection({ cols: 3 }).run()
+        setInspectorTab('format')
+        setFormatSubTab('layout')
+        setInspectorOpen(true)
         break
       case 'insert-rule':
         setWelcome(false)
@@ -1208,6 +1232,21 @@ export default function App() {
         break
       case 'inspector-format':
         toggleInspectorTab('format')
+        break
+      case 'inspector-layout':
+        setInspectorTab('format')
+        setFormatSubTab('layout')
+        setInspectorOpen(true)
+        break
+      case 'inspector-table':
+        setInspectorTab('format')
+        setFormatSubTab('table')
+        setInspectorOpen(true)
+        break
+      case 'inspector-cell':
+        setInspectorTab('format')
+        setFormatSubTab('cell')
+        setInspectorOpen(true)
         break
       case 'inspector-document':
         toggleInspectorTab('document')
@@ -1418,7 +1457,7 @@ export default function App() {
             )}
 
             <div
-              className={`page ${pageSetup.viewMode === 'paged' ? 'page-mode-paged' : 'page-mode-continuous'}`}
+              className={`page ${pageSetup.viewMode === 'paged' ? 'page-mode-paged' : 'page-mode-continuous'} ${pageSetup.columns > 1 ? 'page-multi-col' : ''}`}
               style={
                 {
                   zoom,
@@ -1431,7 +1470,13 @@ export default function App() {
                   '--page-ml': `${marginLeftPx}px`,
                   '--page-mr': `${marginRightPx}px`,
                   '--page-mt': `${marginTopPx}px`,
-                  '--page-mb': `${marginBottomPx}px`
+                  '--page-mb': `${marginBottomPx}px`,
+                  '--doc-cols': String(pageSetup.columns || 1),
+                  '--doc-col-gap': `${pageSetup.columnGapMm ?? 8}mm`,
+                  '--doc-col-rule':
+                    pageSetup.columnRule && pageSetup.columnRule !== 'none'
+                      ? `1px ${pageSetup.columnRule} ${pageSetup.columnRuleColor || '#d5cebf'}`
+                      : 'none'
                 } as CSSProperties
               }
               onContextMenu={onEditorContextMenu}
@@ -1479,10 +1524,12 @@ export default function App() {
           <PagesInspector
             open={inspectorOpen}
             activeTab={inspectorTab}
+            formatSubTab={formatSubTab}
             onTabChange={(tab) => {
               setInspectorTab(tab)
               setInspectorOpen(true)
             }}
+            onFormatSubTabChange={(sub) => setFormatSubTab(sub)}
             onClose={() => setInspectorOpen(false)}
             editor={editor}
             fonts={fonts}
@@ -1563,6 +1610,7 @@ export default function App() {
         y={contextMenu.y}
         selectedText={contextMenu.selectedText}
         hasFurigana={Boolean(editor?.isActive('furigana'))}
+        inTable={Boolean(editor?.isActive('table'))}
         onClose={() => setContextMenu((prev) => ({ ...prev, open: false }))}
         onCut={() => void cutSelection()}
         onCopy={() => void copySelection()}
@@ -1577,6 +1625,7 @@ export default function App() {
         onClearFormat={() => editor?.chain().focus().unsetAllMarks().clearNodes().run()}
         onAiTranslate={() => triggerAi('translate-en')}
         onAiRefine={() => triggerAi('refine')}
+        onTableAction={(type) => handleMenuAction({ type: type as MenuAction['type'] })}
       />
 
       <CloudDocDialog

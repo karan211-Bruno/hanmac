@@ -1560,6 +1560,14 @@ function pdfDocument(title: string, body: string, pageSetup?: PageSetupConfig): 
   const footerHtml = setup.footerText.trim()
     ? `<div class="print-footer">${escapeHtml(setup.footerText.trim())}</div>`
     : ''
+  const docColumnsCss =
+    setup.columns > 1
+      ? `column-count: ${setup.columns}; column-gap: ${setup.columnGapMm}mm; ${
+          setup.columnRule !== 'none'
+            ? `column-rule: 1px ${setup.columnRule} ${setup.columnRuleColor || '#d5cebf'};`
+            : ''
+        }`
+      : ''
 
   return `<!doctype html>
 <html lang="ko">
@@ -1586,6 +1594,7 @@ function pdfDocument(title: string, body: string, pageSetup?: PageSetupConfig): 
     word-break: keep-all;
     overflow-wrap: break-word;
   }
+  .print-body { ${docColumnsCss} }
   .print-header { font-size: 9pt; color: #6b6458; border-bottom: 1px solid #e0dad0; padding-bottom: 4px; margin-bottom: 14px; }
   .print-footer { font-size: 9pt; color: #6b6458; border-top: 1px solid #e0dad0; padding-top: 4px; margin-top: 18px; text-align: center; }
   h1 { font-size: 20pt; line-height: 1.35; margin: 1.1em 0 .5em; }
@@ -1595,9 +1604,26 @@ function pdfDocument(title: string, body: string, pageSetup?: PageSetupConfig): 
   p { margin: 0 0 .55em; }
   ul, ol { padding-left: 1.4em; margin: .4em 0 .7em; }
   li p { margin: 0; }
-  table { border-collapse: collapse; width: 100%; margin: .9em 0; table-layout: fixed; }
-  td, th { border: 1px solid #8d877c; padding: 6px 8px; vertical-align: top; }
-  th { background: #f2eee4; }
+  .tooword-columns-section { margin: .8em 0; }
+  .tooword-column-break { break-before: column; -webkit-column-break-before: always; height: 0; overflow: hidden; visibility: hidden; }
+  table { border-collapse: collapse; width: 100%; margin: .9em auto; table-layout: fixed; }
+  td, th { border: 1px solid #8d877c; padding: var(--cell-pad, 8px); vertical-align: top; }
+  th { background: #f2eee4; font-weight: 700; }
+  table[data-table-theme="classic"] td, table[data-table-theme="classic"] th { border-color: #444; }
+  table[data-table-theme="classic"] th { background: #ebebeb; color: #111; }
+  table[data-table-theme="sepia"] td, table[data-table-theme="sepia"] th { border-color: #d9b9ac; }
+  table[data-table-theme="sepia"] th { background: #f4e4dc; color: #8d3422; }
+  table[data-table-theme="navy"] td, table[data-table-theme="navy"] th { border-color: #b8c8dc; }
+  table[data-table-theme="navy"] th { background: #1e3a5f; color: #fff; }
+  table[data-table-theme="forest"] td, table[data-table-theme="forest"] th { border-color: #b5cfc7; }
+  table[data-table-theme="forest"] th { background: #235347; color: #fff; }
+  table[data-table-theme="minimal"] td, table[data-table-theme="minimal"] th { border-left: none; border-right: none; border-color: #dfd8ca; }
+  table[data-table-theme="minimal"] th { background: transparent; border-bottom: 2px solid #8c8372; }
+  table[data-zebra="true"] tr:nth-child(even) td { background: rgba(130, 118, 98, 0.07); }
+  table[data-border-preset="horizontal"] td, table[data-border-preset="horizontal"] th { border-left: none; border-right: none; }
+  table[data-border-preset="outer"] td, table[data-border-preset="outer"] th { border: none; }
+  table[data-border-preset="outer"] { border: 1px solid #8d877c; }
+  table[data-border-preset="none"] td, table[data-border-preset="none"] th { border: none; }
   blockquote { border-left: 3px solid #a8432f; margin: 1em 0; padding: .1em 0 .1em 1em; color: #4b463e; }
   img { max-width: 100%; height: auto; }
   mark { background: #fff1a8; }
@@ -1609,7 +1635,7 @@ function pdfDocument(title: string, body: string, pageSetup?: PageSetupConfig): 
   .tableWrapper { overflow: visible; }
 </style>
 </head>
-<body>${headerHtml}${body}${footerHtml}</body>
+<body>${headerHtml}<div class="print-body">${body}</div>${footerHtml}</body>
 </html>`
 }
 
@@ -1770,14 +1796,31 @@ function buildMenu(): void {
           click: () => send({ type: 'insert-page-break' })
         },
         {
+          label: '단 나누기 (다음 단으로)',
+          click: () => send({ type: 'insert-column-break' })
+        },
+        {
           label: '구분선 (수평선)',
           click: () => send({ type: 'insert-rule' })
+        },
+        { type: 'separator' },
+        {
+          label: '2단 구역 삽입',
+          click: () => send({ type: 'insert-columns-2' })
+        },
+        {
+          label: '3단 구역 삽입',
+          click: () => send({ type: 'insert-columns-3' })
         },
         { type: 'separator' },
         {
           label: '표',
           accelerator: 'Alt+CmdOrCtrl+T',
           click: () => send({ type: 'insert-table' })
+        },
+        {
+          label: '표 · 셀 인스펙터 열기',
+          click: () => send({ type: 'inspector-table' })
         },
         {
           label: '링크…',

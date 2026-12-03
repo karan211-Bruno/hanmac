@@ -4,13 +4,23 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
+  ArrowDownToLine,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  ArrowUpToLine,
   Bold,
   BookOpen,
+  Columns2,
   Columns3,
   FileText,
+  Grid2x2,
   Highlighter,
   Italic,
   Languages,
+  LayoutGrid,
   List,
   ListOrdered,
   Merge,
@@ -22,6 +32,7 @@ import {
   RotateCcw,
   Rows3,
   Search,
+  SeparatorHorizontal,
   Sparkles,
   Split,
   Strikethrough,
@@ -33,20 +44,33 @@ import {
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import {
   PAPER_MM,
+  type ColumnRuleStyle,
   type PageSetupConfig,
   type PaperSizeKey
 } from '../../../shared/pageSetup'
 import type { AiPublicSettings, AiSettingsPatch } from '../../../shared/types'
+import type {
+  CellBorderStyle,
+  CellVAlign,
+  TableAlignPreset,
+  TableBorderPreset,
+  TableThemeKey,
+  TableWidthPreset
+} from '../editor/TablePro'
+import type { ParaBorderPosition } from '../editor/Typography'
 import type { AiAction } from '../lib/ai'
 import type { FontOption } from '../lib/fonts'
 import { AIPanel } from './AIPanel'
 
 export type InspectorTab = 'format' | 'document' | 'ai'
+export type FormatSubTab = 'style' | 'layout' | 'table' | 'cell'
 
 interface Props {
   open: boolean
   activeTab: InspectorTab
+  formatSubTab: FormatSubTab
   onTabChange: (tab: InspectorTab) => void
+  onFormatSubTabChange: (sub: FormatSubTab) => void
   onClose: () => void
   editor: Editor | null
   fonts: FontOption[]
@@ -71,6 +95,26 @@ interface Props {
 
 const TEXT_SWATCHES = ['#1f1d1a', '#5c5548', '#a8432f', '#1a66d2', '#2f6b57', '#7a4c7e', '#b45309']
 const HIGHLIGHT_SWATCHES = ['#fff1a8', '#ffd6cc', '#d7f3e3', '#dbeafe', '#f3e8ff']
+const CELL_FILL_SWATCHES = [
+  '#ffffff',
+  '#f7f3ea',
+  '#f2e6df',
+  '#e7eff9',
+  '#e5f3ec',
+  '#fef3c7',
+  '#f3e8ff',
+  '#2c3e50'
+]
+const BORDER_SWATCHES = ['#c9c0b1', '#4b4439', '#a8432f', '#2563eb', '#2f6b57', '#1f1d1a']
+
+const TABLE_THEMES: Array<{ key: TableThemeKey; label: string; headBg: string; headInk: string; border: string }> = [
+  { key: 'default', label: '기본', headBg: '#f2eee5', headInk: '#2c2822', border: '#d4ccbc' },
+  { key: 'classic', label: '클래식', headBg: '#ececec', headInk: '#111111', border: '#555555' },
+  { key: 'sepia', label: '세피아', headBg: '#f4e4dc', headInk: '#8d3422', border: '#d9b9ac' },
+  { key: 'navy', label: '네이비', headBg: '#1e3a5f', headInk: '#ffffff', border: '#b8c8dc' },
+  { key: 'forest', label: '포레스트', headBg: '#235347', headInk: '#ffffff', border: '#b5cfc7' },
+  { key: 'minimal', label: '미니멀', headBg: '#faf8f4', headInk: '#2f2b25', border: '#dfd8ca' }
+]
 
 function parsePx(val: unknown, fallback: number): number {
   if (typeof val === 'number' && Number.isFinite(val)) return val
@@ -99,10 +143,35 @@ function blockValue(editor: Editor): string {
   return 'p'
 }
 
+function getActiveTableAttrs(editor: Editor | null): Record<string, unknown> {
+  if (!editor) return {}
+  const { $from } = editor.state.selection
+  for (let d = $from.depth; d > 0; d -= 1) {
+    if ($from.node(d).type.name === 'table') {
+      return $from.node(d).attrs as Record<string, unknown>
+    }
+  }
+  return {}
+}
+
+function getActiveCellAttrs(editor: Editor | null): Record<string, unknown> {
+  if (!editor) return {}
+  const { $from } = editor.state.selection
+  for (let d = $from.depth; d > 0; d -= 1) {
+    const name = $from.node(d).type.name
+    if (name === 'tableCell' || name === 'tableHeader') {
+      return $from.node(d).attrs as Record<string, unknown>
+    }
+  }
+  return {}
+}
+
 export function PagesInspector({
   open,
   activeTab,
+  formatSubTab,
   onTabChange,
+  onFormatSubTabChange,
   onClose,
   editor,
   fonts,
@@ -125,6 +194,11 @@ export function PagesInspector({
 }: Props) {
   const [, force] = useReducer((v: number) => v + 1, 0)
   const [fontQuery, setFontQuery] = useState('')
+  const [newRows, setNewRows] = useState(4)
+  const [newCols, setNewCols] = useState(3)
+  const [newHeaderRow, setNewHeaderRow] = useState(true)
+  const [newTableTheme, setNewTableTheme] = useState<TableThemeKey>('default')
+  const [colWidthInput, setColWidthInput] = useState(140)
 
   useEffect(() => {
     if (!editor) return
@@ -151,8 +225,6 @@ export function PagesInspector({
   const currentFontSize = Math.round(parsePx(textStyle.fontSize, 15))
   const currentLetterPct = parseLetterSpacingPercent(textStyle.letterSpacing)
   const currentColor = (textStyle.color as string | undefined) ?? '#1f1d1a'
-  const currentHighlight =
-    (editor?.getAttributes('highlight').color as string | undefined) ?? '#fff1a8'
 
   const currentLineHeight = parsePx(blockAttrs.lineHeight, 1.9)
   const currentSpaceBefore = parsePx(blockAttrs.spaceBefore, 0)
@@ -160,7 +232,34 @@ export function PagesInspector({
   const currentFirstLine = parsePx(blockAttrs.firstLineIndent, 0)
   const currentLeftIndent = parsePx(blockAttrs.leftIndent, 0)
   const currentRightIndent = parsePx(blockAttrs.rightIndent, 0)
+  const currentParaBg = (blockAttrs.paraBg as string | null) ?? null
+  const currentParaBorderPos = (blockAttrs.paraBorderPos as ParaBorderPosition | undefined) ?? 'none'
+  const currentParaBorderColor = (blockAttrs.paraBorderColor as string | undefined) ?? '#a8432f'
+  const currentParaBorderWidth = parsePx(blockAttrs.paraBorderWidth, 1.5)
+
   const inTable = Boolean(editor?.isActive('table'))
+  const inColumnSection = Boolean(editor?.isActive('columnSection'))
+  const columnSectionAttrs = editor?.getAttributes('columnSection') ?? {}
+
+  const tableAttrs = getActiveTableAttrs(editor)
+  const activeTableTheme = (tableAttrs.tableTheme as TableThemeKey | undefined) ?? 'default'
+  const activeTableZebra = Boolean(tableAttrs.zebra)
+  const activeBorderPreset = (tableAttrs.borderPreset as TableBorderPreset | undefined) ?? 'all'
+  const activeTableWidth = (tableAttrs.tableWidth as TableWidthPreset | undefined) ?? '100%'
+  const activeTableAlign = (tableAttrs.tableAlign as TableAlignPreset | undefined) ?? 'center'
+  const activeTableCellPad = parsePx(tableAttrs.cellPadding, 8)
+
+  const cellAttrs = getActiveCellAttrs(editor)
+  const activeCellBg = (cellAttrs.backgroundColor as string | null) ?? null
+  const activeCellVAlign = (cellAttrs.verticalAlign as CellVAlign | null) ?? 'top'
+  const activeCellBorderStyle = (cellAttrs.borderStyle as CellBorderStyle | null) ?? 'solid'
+  const activeCellBorderWidth = parsePx(cellAttrs.borderWidth, 1)
+  const activeCellBorderColor = (cellAttrs.borderColor as string | null) ?? '#c9c0b1'
+  const activeCellPad =
+    typeof cellAttrs.cellPadding === 'number' ? cellAttrs.cellPadding : activeTableCellPad
+  const activeColWidthArr = Array.isArray(cellAttrs.colwidth) ? cellAttrs.colwidth : null
+  const activeColWidth =
+    activeColWidthArr && typeof activeColWidthArr[0] === 'number' ? activeColWidthArr[0] : null
 
   const setParagraphStylePreset = (val: string): void => {
     if (!editor) return
@@ -185,6 +284,30 @@ export function PagesInspector({
     } else {
       editor.chain().focus().setLetterSpacing(`${(clamped / 100).toFixed(2)}em`).run()
     }
+  }
+
+  const insertCustomTable = (): void => {
+    if (!editor) return
+    editor
+      .chain()
+      .focus()
+      .insertTable({
+        rows: Math.max(1, Math.min(20, newRows)),
+        cols: Math.max(1, Math.min(12, newCols)),
+        withHeaderRow: newHeaderRow
+      })
+      .setTableStyleAttr({
+        tableTheme: newTableTheme,
+        borderPreset: newTableTheme === 'minimal' ? 'horizontal' : 'all',
+        zebra: newTableTheme === 'navy' || newTableTheme === 'forest'
+      })
+      .run()
+    onToast(`${newRows}×${newCols} 표를 삽입했습니다.`, 'success')
+  }
+
+  const setCellAttr = (attr: string, value: unknown): void => {
+    if (!editor) return
+    editor.chain().focus().setCellAttribute(attr, value).run()
   }
 
   return (
@@ -230,8 +353,42 @@ export function PagesInspector({
         </button>
       </div>
 
-      {/* 탭 1: 포맷 인스펙터 (Apple Pages 텍스트·서체·자간·문단 상세) */}
+      {/* Apple Pages 포맷 인스펙터 서브 탭 (스타일 | 레이아웃 | 표 | 셀) */}
       {activeTab === 'format' && editor && (
+        <div className="inspector-subtabs" role="tablist">
+          <button
+            type="button"
+            className={formatSubTab === 'style' ? 'active' : ''}
+            onClick={() => onFormatSubTabChange('style')}
+          >
+            스타일
+          </button>
+          <button
+            type="button"
+            className={formatSubTab === 'layout' ? 'active' : ''}
+            onClick={() => onFormatSubTabChange('layout')}
+          >
+            레이아웃
+          </button>
+          <button
+            type="button"
+            className={`${formatSubTab === 'table' ? 'active' : ''} ${inTable ? 'has-context' : ''}`}
+            onClick={() => onFormatSubTabChange('table')}
+          >
+            표{inTable ? ' ●' : ''}
+          </button>
+          <button
+            type="button"
+            className={`${formatSubTab === 'cell' ? 'active' : ''} ${inTable ? 'has-context' : ''}`}
+            onClick={() => onFormatSubTabChange('cell')}
+          >
+            셀
+          </button>
+        </div>
+      )}
+
+      {/* ────────────────── 포맷 > 스타일 ────────────────── */}
+      {activeTab === 'format' && formatSubTab === 'style' && editor && (
         <div className="inspector-body">
           {/* 단락 스타일 */}
           <section className="insp-section">
@@ -513,7 +670,7 @@ export function PagesInspector({
             </div>
           </section>
 
-          {/* 문단 간격 (행간 · 문단 앞 · 문단 뒤) */}
+          {/* 간격 (행간 · 문단 앞 · 문단 뒤) */}
           <section className="insp-section">
             <div className="insp-row-head">
               <span className="insp-label">간격 (행간 · 문단)</span>
@@ -521,7 +678,7 @@ export function PagesInspector({
                 type="button"
                 className="insp-link-btn"
                 onClick={() => editor.chain().focus().resetParagraphStyle().run()}
-                title="문단 간격·들여쓰기 초기화"
+                title="문단 간격·들여쓰기·테두리 초기화"
               >
                 <RotateCcw size={10} /> 초기화
               </button>
@@ -613,9 +770,299 @@ export function PagesInspector({
             </div>
           </section>
 
-          {/* 들여쓰기 (첫 줄 · 왼쪽 · 오른쪽) */}
+          {/* 목록 · 인용 · 요미카타 */}
           <section className="insp-section">
-            <div className="insp-label">들여쓰기</div>
+            <div className="insp-label">목록 · 인용 · 요미카타</div>
+            <div className="insp-chip-row">
+              <button
+                type="button"
+                className={editor.isActive('bulletList') ? 'active' : ''}
+                onClick={() => editor.chain().focus().toggleBulletList().run()}
+              >
+                <List size={12} /> 글머리
+              </button>
+              <button
+                type="button"
+                className={editor.isActive('orderedList') ? 'active' : ''}
+                onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              >
+                <ListOrdered size={12} /> 번호
+              </button>
+              <button
+                type="button"
+                className={editor.isActive('blockquote') ? 'active' : ''}
+                onClick={() => editor.chain().focus().toggleBlockquote().run()}
+              >
+                <Quote size={12} /> 인용
+              </button>
+            </div>
+            <div className="insp-chip-row" style={{ marginTop: '6px' }}>
+              <button type="button" onClick={onAutoFurigana}>
+                <Languages size={12} /> 요미카타 자동
+              </button>
+              <button type="button" onClick={onEditFurigana}>
+                직접 입력
+              </button>
+              <button type="button" onClick={onClearFurigana}>
+                지우기
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ────────────────── 포맷 > 레이아웃 (Apple Pages 단 나누기 · 들여쓰기 · 테두리 및 규칙) ────────────────── */}
+      {activeTab === 'format' && formatSubTab === 'layout' && editor && (
+        <div className="inspector-body">
+          {/* 1. 문서 전체 다단 설정 */}
+          <section className="insp-section">
+            <div className="insp-row-head">
+              <span className="insp-label">단 (문서 전체)</span>
+              <span className="insp-badge-soft">{pageSetup.columns}단</span>
+            </div>
+            <div className="insp-seg full">
+              {([1, 2, 3, 4] as const).map((cols) => (
+                <button
+                  key={cols}
+                  type="button"
+                  className={pageSetup.columns === cols ? 'active' : ''}
+                  onClick={() => onPageSetupChange({ columns: cols })}
+                >
+                  {cols}단
+                </button>
+              ))}
+            </div>
+
+            {pageSetup.columns > 1 && (
+              <>
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">단 사이 간격</span>
+                  <div className="insp-stepper small">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onPageSetupChange({ columnGapMm: Math.max(2, pageSetup.columnGapMm - 2) })
+                      }
+                    >
+                      <Minus size={10} />
+                    </button>
+                    <span className="insp-stepper-val">{pageSetup.columnGapMm}mm</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onPageSetupChange({ columnGapMm: Math.min(30, pageSetup.columnGapMm + 2) })
+                      }
+                    >
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">단 구분선</span>
+                  <select
+                    className="insp-select"
+                    style={{ width: '112px', height: '26px', fontSize: '11px' }}
+                    value={pageSetup.columnRule}
+                    onChange={(e) =>
+                      onPageSetupChange({ columnRule: e.target.value as ColumnRuleStyle })
+                    }
+                  >
+                    <option value="none">없음</option>
+                    <option value="solid">실선</option>
+                    <option value="dashed">파선</option>
+                    <option value="dotted">점선</option>
+                  </select>
+                </div>
+
+                {pageSetup.columnRule !== 'none' && (
+                  <div className="insp-control-row">
+                    <span className="insp-sub-label">구분선 색상</span>
+                    <div className="insp-swatches">
+                      {BORDER_SWATCHES.map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          className={`insp-swatch ${pageSetup.columnRuleColor === hex ? 'active' : ''}`}
+                          style={{ backgroundColor: hex }}
+                          onClick={() => onPageSetupChange({ columnRuleColor: hex })}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+
+          {/* 2. 선택 구역만 다단 나누기 (Apple Pages 레이아웃 나누기 + 단) */}
+          <section className="insp-section">
+            <div className="insp-row-head">
+              <span className="insp-label">부분 다단 구역 · 단 나누기</span>
+            </div>
+            <div className="insp-chip-row">
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().insertColumnSection({ cols: 2 }).run()}
+              >
+                <Columns2 size={12} /> 2단 구역
+              </button>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().insertColumnSection({ cols: 3 }).run()}
+              >
+                <Columns3 size={12} /> 3단 구역
+              </button>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().insertColumnSection({ cols: 4 }).run()}
+              >
+                <LayoutGrid size={12} /> 4단 구역
+              </button>
+            </div>
+
+            {inColumnSection && (
+              <div className="insp-table-tools">
+                <div className="insp-row-head" style={{ marginBottom: '6px' }}>
+                  <span className="insp-sub-label" style={{ margin: 0, fontWeight: 600 }}>
+                    선택된 다단 구역 설정
+                  </span>
+                  <button
+                    type="button"
+                    className="insp-link-btn"
+                    onClick={() => editor.chain().focus().unwrapColumnSection().run()}
+                  >
+                    1단으로 해제
+                  </button>
+                </div>
+                <div className="insp-seg full">
+                  {[2, 3, 4].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={Number(columnSectionAttrs.cols || 2) === c ? 'active' : ''}
+                      onClick={() => editor.chain().focus().updateColumnSection({ cols: c }).run()}
+                    >
+                      {c}단
+                    </button>
+                  ))}
+                </div>
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">구역 단 간격</span>
+                  <div className="insp-stepper small">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        editor
+                          .chain()
+                          .focus()
+                          .updateColumnSection({
+                            gapMm: Math.max(2, Number(columnSectionAttrs.gapMm || 8) - 2)
+                          })
+                          .run()
+                      }
+                    >
+                      <Minus size={10} />
+                    </button>
+                    <span className="insp-stepper-val">{Number(columnSectionAttrs.gapMm || 8)}mm</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        editor
+                          .chain()
+                          .focus()
+                          .updateColumnSection({
+                            gapMm: Math.min(28, Number(columnSectionAttrs.gapMm || 8) + 2)
+                          })
+                          .run()
+                      }
+                    >
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">구역 구분선</span>
+                  <select
+                    className="insp-select"
+                    style={{ width: '108px', height: '26px', fontSize: '11px' }}
+                    value={(columnSectionAttrs.rule as ColumnRuleStyle) || 'solid'}
+                    onChange={(e) =>
+                      editor
+                        .chain()
+                        .focus()
+                        .updateColumnSection({ rule: e.target.value as ColumnRuleStyle })
+                        .run()
+                    }
+                  >
+                    <option value="none">없음</option>
+                    <option value="solid">실선</option>
+                    <option value="dashed">파선</option>
+                    <option value="dotted">점선</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div className="insp-chip-row" style={{ marginTop: '8px' }}>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().insertColumnBreak().run()}
+                title="다단에서 다음 단으로 텍스트를 강제 이동"
+              >
+                <SeparatorHorizontal size={12} /> 단 나누기 삽입
+              </button>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().setPageBreak().run()}
+                title="페이지 나누기 (⌘↩)"
+              >
+                페이지 나누기
+              </button>
+            </div>
+          </section>
+
+          {/* 3. 들여쓰기 (첫 줄 · 내어쓰기 · 좌우 여백) */}
+          <section className="insp-section">
+            <div className="insp-row-head">
+              <span className="insp-label">들여쓰기</span>
+              <div style={{ display: 'flex', gap: '4px' }}>
+                <button
+                  type="button"
+                  className="insp-link-btn"
+                  onClick={() =>
+                    editor.chain().focus().setFirstLineIndent(16).setLeftIndent(0).run()
+                  }
+                >
+                  첫줄
+                </button>
+                <button
+                  type="button"
+                  className="insp-link-btn"
+                  onClick={() =>
+                    editor.chain().focus().setFirstLineIndent(-18).setLeftIndent(24).run()
+                  }
+                >
+                  내어쓰기
+                </button>
+                <button
+                  type="button"
+                  className="insp-link-btn"
+                  onClick={() =>
+                    editor
+                      .chain()
+                      .focus()
+                      .setFirstLineIndent(0)
+                      .setLeftIndent(0)
+                      .setRightIndent(0)
+                      .run()
+                  }
+                >
+                  초기화
+                </button>
+              </div>
+            </div>
+
             <div className="insp-control-row">
               <span className="insp-sub-label">첫 줄 들여쓰기</span>
               <div className="insp-stepper small">
@@ -703,82 +1150,635 @@ export function PagesInspector({
             </div>
           </section>
 
-          {/* 일본어 요미카타 · 목록 · 표 */}
+          {/* 4. 단락 테두리 및 규칙 · 단락 배경 (Apple Pages 레이아웃 > 테두리 및 규칙) */}
           <section className="insp-section">
-            <div className="insp-label">목록 · 요미카타 · 표</div>
-            <div className="insp-chip-row">
-              <button
-                type="button"
-                className={editor.isActive('bulletList') ? 'active' : ''}
-                onClick={() => editor.chain().focus().toggleBulletList().run()}
-              >
-                <List size={12} /> 글머리
-              </button>
-              <button
-                type="button"
-                className={editor.isActive('orderedList') ? 'active' : ''}
-                onClick={() => editor.chain().focus().toggleOrderedList().run()}
-              >
-                <ListOrdered size={12} /> 번호
-              </button>
-              <button
-                type="button"
-                className={editor.isActive('blockquote') ? 'active' : ''}
-                onClick={() => editor.chain().focus().toggleBlockquote().run()}
-              >
-                <Quote size={12} /> 인용
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-                }
-              >
-                <Table size={12} /> 표 삽입
-              </button>
+            <div className="insp-label">단락 테두리 및 배경</div>
+            <div className="insp-seg full">
+              {(
+                [
+                  ['none', '없음'],
+                  ['top', '위'],
+                  ['bottom', '아래'],
+                  ['left', '왼쪽'],
+                  ['all', '상자']
+                ] as Array<[ParaBorderPosition, string]>
+              ).map(([pos, label]) => (
+                <button
+                  key={pos}
+                  type="button"
+                  className={currentParaBorderPos === pos ? 'active' : ''}
+                  onClick={() =>
+                    editor
+                      .chain()
+                      .focus()
+                      .setParagraphBorder(pos, currentParaBorderColor, currentParaBorderWidth)
+                      .run()
+                  }
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
-            <div className="insp-chip-row" style={{ marginTop: '6px' }}>
-              <button type="button" onClick={onAutoFurigana}>
-                <Languages size={12} /> 요미카타 자동
-              </button>
-              <button type="button" onClick={onEditFurigana}>
-                직접 입력
-              </button>
-              <button type="button" onClick={onClearFurigana}>
-                지우기
-              </button>
-            </div>
-
-            {inTable && (
-              <div className="insp-table-tools">
-                <div className="insp-sub-label" style={{ marginBottom: '5px' }}>
-                  표 편집 (선택된 표)
+            {currentParaBorderPos !== 'none' && (
+              <>
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">테두리 색상</span>
+                  <div className="insp-swatches">
+                    {BORDER_SWATCHES.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        className={`insp-swatch ${currentParaBorderColor === hex ? 'active' : ''}`}
+                        style={{ backgroundColor: hex }}
+                        onClick={() =>
+                          editor
+                            .chain()
+                            .focus()
+                            .setParagraphBorder(currentParaBorderPos, hex, currentParaBorderWidth)
+                            .run()
+                        }
+                      />
+                    ))}
+                  </div>
                 </div>
-                <div className="insp-chip-row">
-                  <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
-                    <Rows3 size={11} /> 행 추가
-                  </button>
-                  <button type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>
-                    <Columns3 size={11} /> 열 추가
-                  </button>
-                  <button type="button" onClick={() => editor.chain().focus().mergeCells().run()}>
-                    <Merge size={11} /> 병합
-                  </button>
-                  <button type="button" onClick={() => editor.chain().focus().splitCell().run()}>
-                    <Split size={11} /> 분할
-                  </button>
-                  <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}>
-                    <Trash2 size={11} /> 표 삭제
-                  </button>
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">선 굵기</span>
+                  <div className="insp-chip-row" style={{ marginTop: 0 }}>
+                    {[1, 1.5, 2, 3].map((w) => (
+                      <button
+                        key={w}
+                        type="button"
+                        className={Math.abs(currentParaBorderWidth - w) < 0.2 ? 'active' : ''}
+                        onClick={() =>
+                          editor
+                            .chain()
+                            .focus()
+                            .setParagraphBorder(currentParaBorderPos, currentParaBorderColor, w)
+                            .run()
+                        }
+                      >
+                        {w}pt
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </>
             )}
+
+            <div className="insp-control-row" style={{ marginTop: '8px' }}>
+              <span className="insp-sub-label">문단 배경 음영</span>
+              <div className="insp-swatches">
+                {['#f7f3ea', '#f5eae4', '#ebf2fc', '#e9f6ef', '#fef6d8'].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    className={`insp-swatch ${currentParaBg === hex ? 'active' : ''}`}
+                    style={{ backgroundColor: hex }}
+                    onClick={() => editor.chain().focus().setParagraphBg(hex).run()}
+                  />
+                ))}
+                <button
+                  type="button"
+                  className="insp-link-btn"
+                  onClick={() => editor.chain().focus().setParagraphBg(null).run()}
+                >
+                  없음
+                </button>
+              </div>
+            </div>
           </section>
         </div>
       )}
 
-      {/* 탭 2: 문서 인스펙터 (Apple Pages 용지 · 방향 · 여백 · 머리말/꼬리말 · 프린트) */}
+      {/* ────────────────── 포맷 > 표 (Apple Pages 표 스타일 · 구조 · 행/열 · 너비/정렬) ────────────────── */}
+      {activeTab === 'format' && formatSubTab === 'table' && editor && (
+        <div className="inspector-body">
+          {/* 새 표 삽입 (행×열 지정 + 스타일 선택) */}
+          {!inTable && (
+            <section className="insp-section">
+              <div className="insp-label">새 표 만들기 (행 × 열)</div>
+              <div className="insp-two-col">
+                <div>
+                  <span className="insp-sub-label">행 (Rows)</span>
+                  <div className="insp-stepper small">
+                    <button type="button" onClick={() => setNewRows((r) => Math.max(1, r - 1))}>
+                      <Minus size={10} />
+                    </button>
+                    <span className="insp-stepper-val">{newRows}행</span>
+                    <button type="button" onClick={() => setNewRows((r) => Math.min(20, r + 1))}>
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <span className="insp-sub-label">열 (Cols)</span>
+                  <div className="insp-stepper small">
+                    <button type="button" onClick={() => setNewCols((c) => Math.max(1, c - 1))}>
+                      <Minus size={10} />
+                    </button>
+                    <span className="insp-stepper-val">{newCols}열</span>
+                    <button type="button" onClick={() => setNewCols((c) => Math.min(12, c + 1))}>
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <label className="insp-check">
+                <input
+                  type="checkbox"
+                  checked={newHeaderRow}
+                  onChange={(e) => setNewHeaderRow(e.target.checked)}
+                />
+                <span>머리글 행 포함</span>
+              </label>
+
+              <div className="insp-sub-label" style={{ marginTop: '10px' }}>
+                Apple Pages 표 스타일 프리셋
+              </div>
+              <div className="insp-table-theme-grid">
+                {TABLE_THEMES.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    className={`insp-table-theme-card ${newTableTheme === t.key ? 'active' : ''}`}
+                    onClick={() => setNewTableTheme(t.key)}
+                  >
+                    <span
+                      className="insp-table-theme-preview"
+                      style={{ borderColor: t.border }}
+                    >
+                      <span style={{ background: t.headBg, color: t.headInk }}>Aa</span>
+                      <span style={{ background: '#ffffff' }} />
+                    </span>
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="primary-button"
+                style={{ width: '100%', height: '32px', fontSize: '12px', marginTop: '10px' }}
+                onClick={insertCustomTable}
+              >
+                <Table size={13} /> {newRows}×{newCols} 표 삽입
+              </button>
+              <p className="insp-hint-note">
+                표 안을 클릭하면 스타일·격자선·행/열·열 너비·셀 병합 및 색상을 세밀하게 편집할 수 있습니다.
+              </p>
+            </section>
+          )}
+
+          {/* 표 선택 시 Apple Pages 표 인스펙터 */}
+          {inTable && (
+            <>
+              <section className="insp-section">
+                <div className="insp-label">표 스타일 (Apple Pages 프리셋)</div>
+                <div className="insp-table-theme-grid">
+                  {TABLE_THEMES.map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      className={`insp-table-theme-card ${activeTableTheme === t.key ? 'active' : ''}`}
+                      onClick={() =>
+                        editor
+                          .chain()
+                          .focus()
+                          .setTableStyleAttr({
+                            tableTheme: t.key,
+                            borderPreset: t.key === 'minimal' ? 'horizontal' : activeBorderPreset
+                          })
+                          .run()
+                      }
+                    >
+                      <span className="insp-table-theme-preview" style={{ borderColor: t.border }}>
+                        <span style={{ background: t.headBg, color: t.headInk }}>Aa</span>
+                        <span style={{ background: '#ffffff' }} />
+                      </span>
+                      <span>{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-label">머리글 및 행 색상</div>
+                <div className="insp-chip-row">
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().toggleHeaderRow().run()}
+                  >
+                    <Rows3 size={12} /> 머리글 행 전환
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().toggleHeaderColumn().run()}
+                  >
+                    <Columns3 size={12} /> 머리글 열 전환
+                  </button>
+                </div>
+                <label className="insp-check">
+                  <input
+                    type="checkbox"
+                    checked={activeTableZebra}
+                    onChange={(e) =>
+                      editor.chain().focus().setTableStyleAttr({ zebra: e.target.checked }).run()
+                    }
+                  />
+                  <span>교차 행 색상 (얼룩말 줄무늬)</span>
+                </label>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-label">행 및 열 삽입 · 삭제</div>
+                <div className="insp-chip-row">
+                  <button type="button" onClick={() => editor.chain().focus().addRowBefore().run()}>
+                    <ArrowUpToLine size={11} /> 위에 행 +
+                  </button>
+                  <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
+                    <ArrowDownToLine size={11} /> 아래 행 +
+                  </button>
+                  <button type="button" onClick={() => editor.chain().focus().deleteRow().run()}>
+                    행 삭제
+                  </button>
+                </div>
+                <div className="insp-chip-row" style={{ marginTop: '5px' }}>
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().addColumnBefore().run()}
+                  >
+                    <ArrowLeftToLine size={11} /> 왼쪽 열 +
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().addColumnAfter().run()}
+                  >
+                    <ArrowRightToLine size={11} /> 오른쪽 열 +
+                  </button>
+                  <button type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>
+                    열 삭제
+                  </button>
+                </div>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-label">격자선 · 표 너비 · 정렬</div>
+                <div className="insp-sub-label">격자선 표시</div>
+                <div className="insp-seg full">
+                  {(
+                    [
+                      ['all', '전체'],
+                      ['horizontal', '가로만'],
+                      ['outer', '외곽만'],
+                      ['none', '없음']
+                    ] as Array<[TableBorderPreset, string]>
+                  ).map(([preset, label]) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={activeBorderPreset === preset ? 'active' : ''}
+                      onClick={() =>
+                        editor.chain().focus().setTableStyleAttr({ borderPreset: preset }).run()
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="insp-sub-label" style={{ marginTop: '8px' }}>
+                  표 너비
+                </div>
+                <div className="insp-seg full">
+                  {(['100%', '85%', '70%', 'auto'] as TableWidthPreset[]).map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      className={activeTableWidth === w ? 'active' : ''}
+                      onClick={() => editor.chain().focus().setTableStyleAttr({ tableWidth: w }).run()}
+                    >
+                      {w === 'auto' ? '자동' : w}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="insp-sub-label" style={{ marginTop: '8px' }}>
+                  표 가로 정렬
+                </div>
+                <div className="insp-seg full">
+                  {(
+                    [
+                      ['left', '왼쪽'],
+                      ['center', '가운데'],
+                      ['right', '오른쪽']
+                    ] as Array<[TableAlignPreset, string]>
+                  ).map(([align, label]) => (
+                    <button
+                      key={align}
+                      type="button"
+                      className={activeTableAlign === align ? 'active' : ''}
+                      onClick={() =>
+                        editor.chain().focus().setTableStyleAttr({ tableAlign: align }).run()
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-row-head">
+                  <span className="insp-label">열 너비 · 셀 여백</span>
+                  <button
+                    type="button"
+                    className="insp-link-btn"
+                    onClick={() => editor.chain().focus().distributeTableColumns().run()}
+                  >
+                    <Grid2x2 size={10} /> 열 균등 배분
+                  </button>
+                </div>
+
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">현재 열 너비</span>
+                  <div className="insp-stepper small">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = Math.max(50, (activeColWidth ?? colWidthInput) - 15)
+                        setColWidthInput(next)
+                        editor.chain().focus().setActiveColumnWidth(next).run()
+                      }}
+                    >
+                      <Minus size={10} />
+                    </button>
+                    <span className="insp-stepper-val">
+                      {activeColWidth ? `${activeColWidth}px` : '자동'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = Math.min(520, (activeColWidth ?? colWidthInput) + 15)
+                        setColWidthInput(next)
+                        editor.chain().focus().setActiveColumnWidth(next).run()
+                      }}
+                    >
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">표 전체 셀 여백</span>
+                  <div className="insp-chip-row" style={{ marginTop: 0 }}>
+                    {[
+                      [4, '좁게'],
+                      [8, '보통'],
+                      [13, '넓게']
+                    ].map(([pad, label]) => (
+                      <button
+                        key={String(pad)}
+                        type="button"
+                        className={activeTableCellPad === pad ? 'active' : ''}
+                        onClick={() =>
+                          editor
+                            .chain()
+                            .focus()
+                            .setTableStyleAttr({ cellPadding: Number(pad) })
+                            .run()
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="secondary-button"
+                  style={{
+                    width: '100%',
+                    height: '29px',
+                    fontSize: '11.5px',
+                    marginTop: '10px',
+                    color: '#a8432f',
+                    borderColor: '#e2c5be'
+                  }}
+                  onClick={() => editor.chain().focus().deleteTable().run()}
+                >
+                  <Trash2 size={12} /> 이 표 삭제
+                </button>
+              </section>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ────────────────── 포맷 > 셀 (Apple Pages 셀 병합·채우기·테두리·세로 정렬·여백) ────────────────── */}
+      {activeTab === 'format' && formatSubTab === 'cell' && editor && (
+        <div className="inspector-body">
+          {!inTable ? (
+            <section className="insp-section">
+              <div className="insp-label">셀 서식</div>
+              <p className="insp-hint-note">
+                표 안의 셀을 클릭하거나 여러 셀을 드래그해 선택하면 셀 병합·분할, 배경 채우기, 세로 정렬, 셀 테두리, 셀 여백을 세밀하게 조정할 수 있습니다.
+              </p>
+              <button
+                type="button"
+                className="secondary-button"
+                style={{ width: '100%', height: '30px', fontSize: '12px', marginTop: '8px' }}
+                onClick={() => onFormatSubTabChange('table')}
+              >
+                <Table size={12} /> 새 표 만들기로 이동
+              </button>
+            </section>
+          ) : (
+            <>
+              <section className="insp-section">
+                <div className="insp-label">셀 병합 · 분할</div>
+                <div className="insp-two-col">
+                  <button
+                    type="button"
+                    className="secondary-button small"
+                    onClick={() => editor.chain().focus().mergeCells().run()}
+                  >
+                    <Merge size={12} /> 셀 병합
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-button small"
+                    onClick={() => editor.chain().focus().splitCell().run()}
+                  >
+                    <Split size={12} /> 셀 분할
+                  </button>
+                </div>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-label">셀 세로 정렬</div>
+                <div className="insp-seg full">
+                  <button
+                    type="button"
+                    className={activeCellVAlign === 'top' ? 'active' : ''}
+                    onClick={() => setCellAttr('verticalAlign', 'top')}
+                    title="위쪽 정렬"
+                  >
+                    <AlignVerticalJustifyStart size={13} /> 위쪽
+                  </button>
+                  <button
+                    type="button"
+                    className={activeCellVAlign === 'middle' ? 'active' : ''}
+                    onClick={() => setCellAttr('verticalAlign', 'middle')}
+                    title="세로 가운데 정렬"
+                  >
+                    <AlignVerticalJustifyCenter size={13} /> 가운데
+                  </button>
+                  <button
+                    type="button"
+                    className={activeCellVAlign === 'bottom' ? 'active' : ''}
+                    onClick={() => setCellAttr('verticalAlign', 'bottom')}
+                    title="아래쪽 정렬"
+                  >
+                    <AlignVerticalJustifyEnd size={13} /> 아래쪽
+                  </button>
+                </div>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-row-head">
+                  <span className="insp-label">셀 채우기 (배경색)</span>
+                  <button
+                    type="button"
+                    className="insp-link-btn"
+                    onClick={() => setCellAttr('backgroundColor', null)}
+                  >
+                    채우기 없음
+                  </button>
+                </div>
+                <div className="insp-swatches" style={{ flexWrap: 'wrap', gap: '6px' }}>
+                  {CELL_FILL_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      className={`insp-swatch ${activeCellBg?.toLowerCase() === hex ? 'active' : ''}`}
+                      style={{ backgroundColor: hex, width: '20px', height: '20px' }}
+                      onClick={() => setCellAttr('backgroundColor', hex)}
+                      title={hex}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    className="insp-color-input"
+                    value={activeCellBg || '#f7f3ea'}
+                    onChange={(e) => setCellAttr('backgroundColor', e.target.value)}
+                    title="사용자 지정 배경색"
+                  />
+                </div>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-row-head">
+                  <span className="insp-label">셀 테두리</span>
+                  <button
+                    type="button"
+                    className="insp-link-btn"
+                    onClick={() => {
+                      setCellAttr('borderStyle', null)
+                      setCellAttr('borderWidth', null)
+                      setCellAttr('borderColor', null)
+                    }}
+                  >
+                    기본 테두리
+                  </button>
+                </div>
+
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">선 스타일</span>
+                  <select
+                    className="insp-select"
+                    style={{ width: '115px', height: '26px', fontSize: '11px' }}
+                    value={activeCellBorderStyle}
+                    onChange={(e) =>
+                      setCellAttr('borderStyle', e.target.value as CellBorderStyle)
+                    }
+                  >
+                    <option value="solid">실선</option>
+                    <option value="dashed">파선</option>
+                    <option value="dotted">점선</option>
+                    <option value="double">이중선</option>
+                    <option value="none">테두리 없음</option>
+                  </select>
+                </div>
+
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">선 굵기</span>
+                  <div className="insp-chip-row" style={{ marginTop: 0 }}>
+                    {[0.5, 1, 1.5, 2, 3].map((w) => (
+                      <button
+                        key={w}
+                        type="button"
+                        className={Math.abs(activeCellBorderWidth - w) < 0.1 ? 'active' : ''}
+                        onClick={() => setCellAttr('borderWidth', w)}
+                      >
+                        {w}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="insp-control-row">
+                  <span className="insp-sub-label">테두리 색상</span>
+                  <div className="insp-swatches">
+                    {BORDER_SWATCHES.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        className={`insp-swatch ${activeCellBorderColor === hex ? 'active' : ''}`}
+                        style={{ backgroundColor: hex }}
+                        onClick={() => setCellAttr('borderColor', hex)}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      className="insp-color-input"
+                      value={activeCellBorderColor}
+                      onChange={(e) => setCellAttr('borderColor', e.target.value)}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <section className="insp-section">
+                <div className="insp-control-row" style={{ marginTop: 0 }}>
+                  <span className="insp-label" style={{ marginBottom: 0 }}>
+                    셀 안쪽 여백
+                  </span>
+                  <div className="insp-stepper small">
+                    <button
+                      type="button"
+                      onClick={() => setCellAttr('cellPadding', Math.max(2, activeCellPad - 2))}
+                    >
+                      <Minus size={10} />
+                    </button>
+                    <span className="insp-stepper-val">{activeCellPad}px</span>
+                    <button
+                      type="button"
+                      onClick={() => setCellAttr('cellPadding', Math.min(24, activeCellPad + 2))}
+                    >
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ────────────────── 탭 2: 문서 인스펙터 (Apple Pages 용지 · 방향 · 여백 · 머리말/꼬리말 · 프린트) ────────────────── */}
       {activeTab === 'document' && (
         <div className="inspector-body">
           <section className="insp-section">
@@ -821,7 +1821,12 @@ export function PagesInspector({
                   type="button"
                   className="insp-link-btn"
                   onClick={() =>
-                    onPageSetupChange({ marginTop: 14, marginBottom: 14, marginLeft: 14, marginRight: 14 })
+                    onPageSetupChange({
+                      marginTop: 14,
+                      marginBottom: 14,
+                      marginLeft: 14,
+                      marginRight: 14
+                    })
                   }
                 >
                   좁게
@@ -830,7 +1835,12 @@ export function PagesInspector({
                   type="button"
                   className="insp-link-btn"
                   onClick={() =>
-                    onPageSetupChange({ marginTop: 22, marginBottom: 22, marginLeft: 24, marginRight: 24 })
+                    onPageSetupChange({
+                      marginTop: 22,
+                      marginBottom: 22,
+                      marginLeft: 24,
+                      marginRight: 24
+                    })
                   }
                 >
                   표준
@@ -839,7 +1849,12 @@ export function PagesInspector({
                   type="button"
                   className="insp-link-btn"
                   onClick={() =>
-                    onPageSetupChange({ marginTop: 30, marginBottom: 30, marginLeft: 34, marginRight: 34 })
+                    onPageSetupChange({
+                      marginTop: 30,
+                      marginBottom: 30,
+                      marginLeft: 34,
+                      marginRight: 34
+                    })
                   }
                 >
                   넓게
@@ -1024,7 +2039,7 @@ export function PagesInspector({
         </div>
       )}
 
-      {/* 탭 3: 유니버설 AI 인스펙터 */}
+      {/* ────────────────── 탭 3: 유니버설 AI 인스펙터 ────────────────── */}
       {activeTab === 'ai' && (
         <div className="inspector-ai-host">
           <AIPanel

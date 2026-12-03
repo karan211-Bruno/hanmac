@@ -1,4 +1,8 @@
 import {
+  ArrowDownToLine,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  ArrowUpToLine,
   Bold,
   CheckSquare,
   ClipboardPaste,
@@ -6,9 +10,13 @@ import {
   Eraser,
   Italic,
   Languages,
+  Merge,
   Pencil,
   Scissors,
   Sparkles,
+  Split,
+  Table,
+  Trash2,
   Underline,
   X
 } from 'lucide-react'
@@ -20,6 +28,7 @@ interface Props {
   y: number
   selectedText: string
   hasFurigana: boolean
+  inTable: boolean
   onClose: () => void
   onCut: () => void
   onCopy: () => void
@@ -34,6 +43,7 @@ interface Props {
   onClearFormat: () => void
   onAiTranslate: () => void
   onAiRefine: () => void
+  onTableAction?: (action: string) => void
 }
 
 export function EditorContextMenu({
@@ -42,6 +52,7 @@ export function EditorContextMenu({
   y,
   selectedText,
   hasFurigana,
+  inTable,
   onClose,
   onCut,
   onCopy,
@@ -55,7 +66,8 @@ export function EditorContextMenu({
   onUnderline,
   onClearFormat,
   onAiTranslate,
-  onAiRefine
+  onAiRefine,
+  onTableAction
 }: Props) {
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -80,8 +92,9 @@ export function EditorContextMenu({
   if (!open) return null
 
   const hasSelection = selectedText.trim().length > 0
+  const estHeight = inTable ? 520 : 400
   const clampedX = Math.min(x, Math.max(16, window.innerWidth - 260))
-  const clampedY = Math.min(y, Math.max(16, window.innerHeight - 400))
+  const clampedY = Math.min(y, Math.max(16, window.innerHeight - estHeight))
 
   const run = (fn: () => void): void => {
     onClose()
@@ -97,6 +110,8 @@ export function EditorContextMenu({
         top: `${clampedY}px`,
         left: `${clampedX}px`,
         minWidth: '240px',
+        maxHeight: '86vh',
+        overflowY: 'auto',
         zIndex: 9999
       }}
       onContextMenu={(e) => e.preventDefault()}
@@ -135,6 +150,44 @@ export function EditorContextMenu({
               <X size={14} /> 요미카타(문자읽기) 지우기
             </button>
           )}
+          <div className="tool-menu-separator" />
+        </>
+      )}
+
+      {inTable && onTableAction && (
+        <>
+          <button
+            type="button"
+            style={{ fontWeight: 600, color: '#9d3a27' }}
+            onClick={() => run(() => onTableAction('inspector-table'))}
+          >
+            <Table size={14} /> 표 · 셀 상세 인스펙터 열기
+          </button>
+          <button type="button" onClick={() => run(() => onTableAction('table-add-row-before'))}>
+            <ArrowUpToLine size={14} /> 위에 행 추가
+          </button>
+          <button type="button" onClick={() => run(() => onTableAction('table-add-row-after'))}>
+            <ArrowDownToLine size={14} /> 아래에 행 추가
+          </button>
+          <button type="button" onClick={() => run(() => onTableAction('table-add-col-before'))}>
+            <ArrowLeftToLine size={14} /> 왼쪽에 열 추가
+          </button>
+          <button type="button" onClick={() => run(() => onTableAction('table-add-col-after'))}>
+            <ArrowRightToLine size={14} /> 오른쪽에 열 추가
+          </button>
+          <div className="tool-menu-separator" />
+          <button type="button" onClick={() => run(() => onTableAction('table-merge-cells'))}>
+            <Merge size={14} /> 선택 셀 병합
+          </button>
+          <button type="button" onClick={() => run(() => onTableAction('table-split-cell'))}>
+            <Split size={14} /> 셀 분할
+          </button>
+          <button type="button" onClick={() => run(() => onTableAction('table-delete-row'))}>
+            <Trash2 size={14} /> 현재 행 삭제
+          </button>
+          <button type="button" onClick={() => run(() => onTableAction('table-delete-col'))}>
+            <Trash2 size={14} /> 현재 열 삭제
+          </button>
           <div className="tool-menu-separator" />
         </>
       )}

@@ -1,10 +1,10 @@
-# Tooword v0.4.2
+# Tooword v0.5.0
 
 **`.Too` · HWP · HWPX · DOC · DOCX · 구글독스(.gdoc / URL) · 맥 페이지스 · Microsoft Publisher(.pub)** 문서를 모두 읽고 편집·저장할 수 있는 **macOS · Windows · iPadOS · Android 태블릿** 멀티플랫폼 워드프로세서입니다.
 
 <br />
 
-## 주요 기능 (v0.4.2 — Apple Pages 에디션)
+## 주요 기능 (v0.5.0 — Apple Pages 풀 에디션)
 
 | 영역 | 지원 내용 |
 | --- | --- |
@@ -20,18 +20,18 @@
 
 <br />
 
-## 설치 파일 안내 (v0.4.2)
+## 설치 파일 안내 (v0.5.0)
 
 - **macOS**
-  - `Tooword-0.4.2-arm64-mac.dmg` / `Tooword-0.4.2-arm64-mac.zip` (Apple Silicon M1/M2/M3/M4)
-  - `Tooword-0.4.2-x64-mac.dmg` / `Tooword-0.4.2-mac.zip` (Intel Mac)
+  - `Tooword-0.5.0-arm64-mac.dmg` / `Tooword-0.5.0-arm64-mac.zip` (Apple Silicon M1/M2/M3/M4)
+  - `Tooword-0.5.0-x64-mac.dmg` / `Tooword-0.5.0-mac.zip` (Intel Mac)
 - **Windows**
-  - `Tooword-Setup-0.4.2-x64.exe` / `Tooword-Setup-0.4.2-arm64.exe` (Windows 설치 파일)
-  - `Tooword-Portable-0.4.2-x64.exe` / `Tooword-0.4.2-win-x64.zip` / `Tooword-0.4.2-win-arm64.zip`
+  - `Tooword-Setup-0.5.0-x64.exe` / `Tooword-Setup-0.5.0-arm64.exe` (Windows 설치 파일)
+  - `Tooword-Portable-0.5.0-x64.exe` / `Tooword-0.5.0-win-x64.zip` / `Tooword-0.5.0-win-arm64.zip`
 - **Android 태블릿**
-  - `Tooword-0.4.2-Android-Tablet.apk` (Android 8.0+ 태블릿 및 모바일 유니버설 서명 APK)
+  - `Tooword-0.5.0-Android-Tablet.apk` (Android 8.0+ 태블릿 및 모바일 유니버설 서명 APK)
 - **iPadOS**
-  - `Tooword-0.4.2-iPad.ipa` / `Tooword-0.4.2-iPad.xcarchive.zip` / `Tooword-0.4.2-iPad-Simulator.app.zip`
+  - `Tooword-0.5.0-iPad.ipa` / `Tooword-0.5.0-iPad.xcarchive.zip` / `Tooword-0.5.0-iPad-Simulator.app.zip`
 
 <br />
 

@@ -2968,3 +2968,276 @@ button {
     display: none !important;
   }
 }
+
+
+/* ───────────────────────── Apple Pages Format Sub-Tabs, Columns & Advanced Tables ───────────────────────── */
+
+.inspector-subtabs {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 0 10px;
+  background: #f5f1e8;
+  border-bottom: 1px solid #dfd8ca;
+  align-items: end;
+}
+
+.inspector-subtabs button {
+  height: 30px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #746b5c;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.inspector-subtabs button:hover {
+  color: var(--ink);
+}
+
+.inspector-subtabs button.has-context {
+  color: #8f3b28;
+}
+
+.inspector-subtabs button.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.insp-badge-soft {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.insp-hint-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #7c7364;
+}
+
+.insp-table-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.insp-table-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 5px;
+  border: 1.5px solid #dfd7c7;
+  border-radius: 7px;
+  background: #fffdf8;
+  color: #5b5346;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.insp-table-theme-card:hover {
+  border-color: #c2b59f;
+  background: #ffffff;
+}
+
+.insp-table-theme-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.insp-table-theme-preview {
+  width: 100%;
+  height: 26px;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  border: 1px solid #d4ccbc;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.insp-table-theme-preview > span:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* 문서 전체 다단 설정 */
+.page.page-multi-col .hanmac-editor {
+  column-count: var(--doc-cols, 1);
+  column-gap: var(--doc-col-gap, 8mm);
+  column-rule: var(--doc-col-rule, none);
+}
+
+.page.page-multi-col .pm-page-break-widget,
+.page.page-multi-col .pm-page-tail-widget {
+  column-span: all;
+}
+
+/* 부분 다단 구역 (ColumnSection) */
+.hanmac-editor .tooword-columns-section {
+  position: relative;
+  margin: 0.7em 0;
+  padding: 6px 0;
+  border-top: 1px dashed rgba(168, 67, 47, 0.22);
+  border-bottom: 1px dashed rgba(168, 67, 47, 0.22);
+}
+
+.hanmac-editor .tooword-columns-section > :first-child {
+  margin-top: 0;
+}
+
+/* 단 나누기 (ColumnBreak) */
+.hanmac-editor .tooword-column-break {
+  break-before: column;
+  -webkit-column-break-before: always;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0;
+  border-top: 1px dashed rgba(168, 67, 47, 0.45);
+  height: 16px;
+  user-select: none;
+}
+
+.hanmac-editor .tooword-column-break-label {
+  padding: 0 8px;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 9.5px;
+  font-weight: 600;
+  margin-top: -15px;
+}
+
+/* Apple Pages 표 스타일 프리셋 · 교차 행 색상 · 격자선 프리셋 · 열 리사이즈 핸들 */
+.hanmac-editor table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 0.9em auto;
+}
+
+.hanmac-editor table td,
+.hanmac-editor table th {
+  padding: var(--cell-pad, 8px);
+  vertical-align: top;
+  position: relative;
+}
+
+.hanmac-editor table[data-table-theme="default"] th {
+  background: #f2eee5;
+  color: #2c2822;
+}
+
+.hanmac-editor table[data-table-theme="classic"] td,
+.hanmac-editor table[data-table-theme="classic"] th {
+  border-color: #4b4b4b;
+}
+.hanmac-editor table[data-table-theme="classic"] th {
+  background: #ebebeb;
+  color: #111111;
+}
+
+.hanmac-editor table[data-table-theme="sepia"] td,
+.hanmac-editor table[data-table-theme="sepia"] th {
+  border-color: #d9b9ac;
+}
+.hanmac-editor table[data-table-theme="sepia"] th {
+  background: #f4e4dc;
+  color: #8d3422;
+}
+
+.hanmac-editor table[data-table-theme="navy"] td,
+.hanmac-editor table[data-table-theme="navy"] th {
+  border-color: #b8c8dc;
+}
+.hanmac-editor table[data-table-theme="navy"] th {
+  background: #1e3a5f;
+  color: #ffffff;
+}
+
+.hanmac-editor table[data-table-theme="forest"] td,
+.hanmac-editor table[data-table-theme="forest"] th {
+  border-color: #b5cfc7;
+}
+.hanmac-editor table[data-table-theme="forest"] th {
+  background: #235347;
+  color: #ffffff;
+}
+
+.hanmac-editor table[data-table-theme="minimal"] td,
+.hanmac-editor table[data-table-theme="minimal"] th {
+  border-left: none;
+  border-right: none;
+  border-color: #dfd8ca;
+}
+.hanmac-editor table[data-table-theme="minimal"] th {
+  background: transparent;
+  border-bottom: 2px solid #8c8372;
+  color: #2b2620;
+}
+
+.hanmac-editor table[data-zebra="true"] tr:nth-child(even) td {
+  background-color: rgba(130, 118, 98, 0.075);
+}
+
+.hanmac-editor table[data-border-preset="horizontal"] td,
+.hanmac-editor table[data-border-preset="horizontal"] th {
+  border-left: none;
+  border-right: none;
+}
+
+.hanmac-editor table[data-border-preset="outer"] {
+  border: 1px solid #bfb6a6;
+}
+.hanmac-editor table[data-border-preset="outer"] td,
+.hanmac-editor table[data-border-preset="outer"] th {
+  border: none;
+}
+
+.hanmac-editor table[data-border-preset="none"] td,
+.hanmac-editor table[data-border-preset="none"] th {
+  border: none;
+}
+
+.hanmac-editor .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background-color: rgba(168, 67, 47, 0.55);
+  pointer-events: none;
+}
+
+.hanmac-editor .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(168, 67, 47, 0.11);
+  pointer-events: none;
+}
+
+@media print {
+  .hanmac-editor .tooword-columns-section {
+    border: none;
+    padding: 0;
+  }
+  .hanmac-editor .tooword-column-break-label {
+    display: none;
+  }
+}

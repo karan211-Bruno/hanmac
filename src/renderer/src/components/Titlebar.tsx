@@ -269,17 +269,30 @@ export function Titlebar({
             삽입
           </button>
           {activeMenu === 'insert' && (
-            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '195px' }}>
+            <div className="tool-menu" style={{ left: 0, right: 'auto', minWidth: '215px' }}>
               <button type="button" onClick={() => runAction('insert-page-break')}>
                 페이지 나누기{' '}
                 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘↩</span>
+              </button>
+              <button type="button" onClick={() => runAction('insert-column-break')}>
+                단 나누기 (다음 단으로)
               </button>
               <button type="button" onClick={() => runAction('insert-rule')}>
                 구분선 (수평선)
               </button>
               <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('insert-columns-2')}>
+                2단 구역 삽입
+              </button>
+              <button type="button" onClick={() => runAction('insert-columns-3')}>
+                3단 구역 삽입
+              </button>
+              <div className="tool-menu-separator" />
               <button type="button" onClick={() => runAction('insert-table')}>
-                표 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌥⌘T</span>
+                표 삽입 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌥⌘T</span>
+              </button>
+              <button type="button" onClick={() => runAction('inspector-table')}>
+                표 · 셀 상세 설정…
               </button>
               <button type="button" onClick={() => runAction('link')}>
                 링크… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘K</span>

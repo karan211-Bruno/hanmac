@@ -269,7 +269,9 @@ export function ReadingModeView({
   const [showHint, setShowHint] = useState(true)
   const [hoverSide, setHoverSide] = useState<'left' | 'right' | null>(null)
   const [viewport, setViewport] = useState(readViewport)
+  const [swipeOffset, setSwipeOffset] = useState(0)
 
+  const stageRef = useRef<HTMLDivElement | null>(null)
   const longPressTimerRef = useRef<number | null>(null)
   const longPressTriggeredRef = useRef(false)
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null)
@@ -362,6 +364,92 @@ export function ReadingModeView({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [effectiveLayout, step, totalPages, onExitReading])
+
+  // 트랙패드 두 손가락 좌우 밀기(스와이프)로 책 페이지 넘기기 (macOS 관성 스크롤 중복 넘김 방지 포함)
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el || effectiveLayout === 'scroll') return
+
+    let accX = 0
+    let locked = false
+    let lockedAt = 0
+    let prevAbsDx = 0
+    let idleTimer: number | null = null
+    const SWIPE_THRESHOLD = 52
+
+    const resetGesture = (): void => {
+      accX = 0
+      locked = false
+      prevAbsDx = 0
+      setSwipeOffset(0)
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer)
+        idleTimer = null
+      }
+    }
+
+    const scheduleIdleReset = (): void => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer)
+      idleTimer = window.setTimeout(resetGesture, 160)
+    }
+
+    const onWheel = (event: WheelEvent): void => {
+      // 핀치 줌(ctrlKey/metaKey)은 App.tsx의 확대/축소 핸들러로 그대로 전달
+      if (event.ctrlKey || event.metaKey) return
+
+      const absX = Math.abs(event.deltaX)
+      const absY = Math.abs(event.deltaY)
+      // 가로 스와이프가 세로 스크롤보다 우세할 때만 페이지 넘김 처리
+      if (absX <= 1 || absX < absY * 1.15) return
+
+      event.preventDefault()
+      scheduleIdleReset()
+
+      const now = performance.now()
+      if (locked) {
+        // macOS 관성(momentum) 감속 중에는 추가 넘김 차단.
+        // 사용자가 새로 강하게 밀기 시작하면(속도 급증 + 최소 간격 경과) 잠금 해제.
+        if (now - lockedAt > 420 && absX > prevAbsDx + 18 && absX > 22) {
+          locked = false
+          accX = 0
+        } else {
+          prevAbsDx = absX
+          return
+        }
+      }
+      prevAbsDx = absX
+
+      // 반대 방향으로 꺾이면 누적값 초기화
+      if (accX !== 0 && Math.sign(event.deltaX) !== Math.sign(accX)) {
+        accX = 0
+      }
+      accX += event.deltaX
+
+      // 손가락 움직임에 맞춘 부드러운 페이지 밀림 피드백 (최대 ±48px)
+      const visualOffset = Math.max(-48, Math.min(48, -accX * 0.65))
+      setSwipeOffset(visualOffset)
+
+      if (accX >= SWIPE_THRESHOLD) {
+        locked = true
+        lockedAt = now
+        accX = 0
+        setSwipeOffset(0)
+        setPageIndex((prev) => (prev + step < totalPages ? prev + step : prev))
+      } else if (accX <= -SWIPE_THRESHOLD) {
+        locked = true
+        lockedAt = now
+        accX = 0
+        setSwipeOffset(0)
+        setPageIndex((prev) => Math.max(0, prev - step))
+      }
+    }
+
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      if (idleTimer !== null) window.clearTimeout(idleTimer)
+    }
+  }, [effectiveLayout, step, totalPages])
 
   const clearLongPressTimer = (): void => {
     if (longPressTimerRef.current !== null) {
@@ -1022,11 +1110,13 @@ export function ReadingModeView({
 
       {/* 디바이스 화면 비율에 100% 맞춰지는 테두리 없는 전체화면 책 뷰어 */}
       <div
+        ref={stageRef}
         style={{
           flex: '1 1 auto',
           width: '100%',
           height: '100%',
           overflow: effectiveLayout === 'scroll' ? 'auto' : 'hidden',
+          overscrollBehaviorX: 'none',
           position: 'relative',
           backgroundColor: theme.pageBg,
           cursor:
@@ -1099,7 +1189,9 @@ export function ReadingModeView({
               width: '100%',
               height: '100%',
               backgroundColor: theme.pageBg,
-              position: 'relative'
+              position: 'relative',
+              transform: swipeOffset !== 0 ? `translateX(${swipeOffset}px)` : undefined,
+              transition: swipeOffset === 0 ? 'transform 0.18s ease-out' : 'none'
             }}
           >
             {/* 중앙 책 접힘선 미세 음영 */}
@@ -1241,7 +1333,9 @@ export function ReadingModeView({
               paddingBottom: pagePadBottom,
               paddingLeft: pagePadLeft,
               paddingRight: pagePadRight,
-              backgroundColor: theme.pageBg
+              backgroundColor: theme.pageBg,
+              transform: swipeOffset !== 0 ? `translateX(${swipeOffset}px)` : undefined,
+              transition: swipeOffset === 0 ? 'transform 0.18s ease-out' : 'none'
             }}
           >
             <div>
@@ -1474,7 +1568,7 @@ export function ReadingModeView({
         >
           <BookOpen size={14} style={{ color: '#e58e73', flex: '0 0 auto' }} />
           <span>
-            전체화면 책 보기 ({effectiveLayout === 'spread' ? '두 쪽' : '한 쪽'}) · 화면 꺼짐 방지 켜짐 (클릭·우클릭·길게 터치: 메뉴)
+            전체화면 책 보기 ({effectiveLayout === 'spread' ? '두 쪽' : '한 쪽'}) · 두 손가락 좌우 밀기: 쪽 넘김 · 클릭·길게 터치: 메뉴
           </span>
         </div>
       )}

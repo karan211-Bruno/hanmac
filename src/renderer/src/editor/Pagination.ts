@@ -181,6 +181,8 @@ export const Pagination = Extension.create<PaginationOptions>({
             const marginBottomPx = mmToPx(setup.marginBottom)
             const contentHeightPx = Math.max(180, heightPx - marginTopPx - marginBottomPx)
 
+            const cols = Math.max(1, Number(setup.columns) || 1)
+            const effectiveContentHeight = contentHeightPx * cols
             const breaks: PageBreakSpec[] = []
             const pageTopOffsets: number[] = [0]
             let currentPage = 1
@@ -196,7 +198,7 @@ export const Pagination = Extension.create<PaginationOptions>({
                 (dom.classList.contains('page-break') || dom.hasAttribute('data-page-break'))
 
               if (isManualBreak) {
-                const remaining = Math.max(0, contentHeightPx - usedHeight)
+                const remaining = Math.max(0, Math.round((effectiveContentHeight - usedHeight) / cols))
                 breaks.push({
                   pos: offset + node.nodeSize,
                   remainingBodyPx: remaining,
@@ -219,8 +221,8 @@ export const Pagination = Extension.create<PaginationOptions>({
               const effectiveTop = usedHeight === 0 ? mt : Math.max(0, mt - prevMarginBottom)
               const projectedHeight = usedHeight + effectiveTop + height
 
-              if (usedHeight > 0 && projectedHeight > contentHeightPx) {
-                const remaining = Math.max(0, contentHeightPx - usedHeight)
+              if (usedHeight > 0 && projectedHeight > effectiveContentHeight) {
+                const remaining = Math.max(0, Math.round((effectiveContentHeight - usedHeight) / cols))
                 breaks.push({
                   pos: offset,
                   remainingBodyPx: remaining,
@@ -237,7 +239,10 @@ export const Pagination = Extension.create<PaginationOptions>({
             })
 
             const totalPages = Math.max(1, currentPage)
-            const trailingRemaining = Math.max(0, contentHeightPx - usedHeight)
+            const trailingRemaining = Math.max(
+              0,
+              Math.round((effectiveContentHeight - usedHeight) / cols)
+            )
 
             const signature = [
               setup.paperSize,
@@ -246,6 +251,9 @@ export const Pagination = Extension.create<PaginationOptions>({
               setup.marginBottom,
               setup.marginLeft,
               setup.marginRight,
+              setup.columns,
+              setup.columnGapMm,
+              setup.columnRule,
               setup.headerText,
               setup.footerText,
               setup.showPageNumbers ? '1' : '0',
