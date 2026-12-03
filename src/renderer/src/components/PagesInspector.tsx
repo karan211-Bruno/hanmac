@@ -11,13 +11,16 @@ import {
   ArrowLeftToLine,
   ArrowRightToLine,
   ArrowUpToLine,
+  BarChart3,
   Bold,
+  BookMarked,
   BookOpen,
   Columns2,
   Columns3,
   FileText,
   Grid2x2,
   Highlighter,
+  ImagePlus,
   Italic,
   Languages,
   LayoutGrid,
@@ -33,6 +36,8 @@ import {
   Rows3,
   Search,
   SeparatorHorizontal,
+  Shapes,
+  Sigma,
   Sparkles,
   Split,
   Strikethrough,
@@ -49,6 +54,7 @@ import {
   type PaperSizeKey
 } from '../../../shared/pageSetup'
 import type { AiPublicSettings, AiSettingsPatch } from '../../../shared/types'
+import type { ChartKind, ImageAlignMode, ShapeKind } from '../editor/MediaAndShapes'
 import type {
   CellBorderStyle,
   CellVAlign,
@@ -77,7 +83,11 @@ interface Props {
   pageSetup: PageSetupConfig
   onPageSetupChange: (patch: Partial<PageSetupConfig>) => void
   onPrint: () => void
+  onExportEpub: () => void
   onEnterReading: () => void
+  onInsertImage: () => void
+  onInsertEquation: () => void
+  onInsertFootnote: () => void
   onAutoFurigana: () => void
   onEditFurigana: () => void
   onClearFurigana: () => void
@@ -178,7 +188,11 @@ export function PagesInspector({
   pageSetup,
   onPageSetupChange,
   onPrint,
+  onExportEpub,
   onEnterReading,
+  onInsertImage,
+  onInsertEquation,
+  onInsertFootnote,
   onAutoFurigana,
   onEditFurigana,
   onClearFurigana,
@@ -236,6 +250,16 @@ export function PagesInspector({
   const currentParaBorderPos = (blockAttrs.paraBorderPos as ParaBorderPosition | undefined) ?? 'none'
   const currentParaBorderColor = (blockAttrs.paraBorderColor as string | undefined) ?? '#a8432f'
   const currentParaBorderWidth = parsePx(blockAttrs.paraBorderWidth, 1.5)
+  const currentDropCap = Boolean(blockAttrs.dropCap)
+  const currentPageBreakBefore = Boolean(blockAttrs.pageBreakBefore)
+  const currentKeepTogether = Boolean(blockAttrs.keepLinesTogether)
+
+  const inImage = Boolean(editor?.isActive('imagePro'))
+  const inShape = Boolean(editor?.isActive('shapeBlock'))
+  const inChart = Boolean(editor?.isActive('chartBlock'))
+  const imageAttrs = editor?.getAttributes('imagePro') ?? {}
+  const shapeAttrs = editor?.getAttributes('shapeBlock') ?? {}
+  const chartAttrs = editor?.getAttributes('chartBlock') ?? {}
 
   const inTable = Boolean(editor?.isActive('table'))
   const inColumnSection = Boolean(editor?.isActive('columnSection'))
@@ -384,6 +408,214 @@ export function PagesInspector({
           >
             셀
           </button>
+        </div>
+      )}
+
+      {/* 선택된 이미지 · 도형 · 차트 전용 실시간 조절 카드 (Apple Pages 개체 인스펙터) */}
+      {activeTab === 'format' && editor && (inImage || inShape || inChart) && (
+        <div className="insp-context-card">
+          {inImage && (
+            <>
+              <div className="insp-row-head" style={{ marginBottom: '6px' }}>
+                <span className="insp-label" style={{ margin: 0 }}>
+                  선택된 이미지 조절
+                </span>
+                <span className="insp-badge-soft">{Number(imageAttrs.widthPct || 72)}%</span>
+              </div>
+              <input
+                type="range"
+                min={20}
+                max={100}
+                step={2}
+                value={Number(imageAttrs.widthPct || 72)}
+                onChange={(e) =>
+                  editor.chain().focus().updateImagePro({ widthPct: Number(e.target.value) }).run()
+                }
+                className="insp-slider"
+              />
+              <div className="insp-seg full" style={{ marginTop: '6px' }}>
+                {(
+                  [
+                    ['left', '좌'],
+                    ['center', '중앙'],
+                    ['right', '우'],
+                    ['float-left', '좌감싸기'],
+                    ['float-right', '우감싸기']
+                  ] as Array<[ImageAlignMode, string]>
+                ).map(([a, lbl]) => (
+                  <button
+                    key={a}
+                    type="button"
+                    style={{ fontSize: '10px', padding: '0 3px' }}
+                    className={(imageAttrs.align || 'center') === a ? 'active' : ''}
+                    onClick={() => editor.chain().focus().updateImagePro({ align: a }).run()}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <div className="insp-control-row">
+                <span className="insp-sub-label">모서리 · 그림자</span>
+                <div className="insp-chip-row" style={{ marginTop: 0 }}>
+                  {[0, 6, 14].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className={Number(imageAttrs.radius ?? 6) === r ? 'active' : ''}
+                      onClick={() => editor.chain().focus().updateImagePro({ radius: r }).run()}
+                    >
+                      {r === 0 ? '직각' : `${r}px`}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={imageAttrs.shadow !== false ? 'active' : ''}
+                    onClick={() =>
+                      editor
+                        .chain()
+                        .focus()
+                        .updateImagePro({ shadow: imageAttrs.shadow === false })
+                        .run()
+                    }
+                  >
+                    그림자
+                  </button>
+                </div>
+              </div>
+              <input
+                type="text"
+                className="insp-input"
+                style={{ marginTop: '6px', height: '26px', fontSize: '11px' }}
+                value={String(imageAttrs.caption || '')}
+                onChange={(e) =>
+                  editor.chain().focus().updateImagePro({ caption: e.target.value }).run()
+                }
+                placeholder="이미지 캡션 입력…"
+              />
+            </>
+          )}
+
+          {inShape && (
+            <>
+              <div className="insp-label" style={{ marginBottom: '6px' }}>
+                선택된 도형 편집
+              </div>
+              <select
+                className="insp-select"
+                style={{ height: '26px', fontSize: '11px' }}
+                value={String(shapeAttrs.kind || 'rounded')}
+                onChange={(e) =>
+                  editor.chain().focus().updateShapeBlock({ kind: e.target.value as ShapeKind }).run()
+                }
+              >
+                <option value="rounded">둥근 사각형</option>
+                <option value="rect">사각형</option>
+                <option value="circle">원 / 타원</option>
+                <option value="arrow">화살표</option>
+                <option value="star">별</option>
+                <option value="callout">말풍선</option>
+                <option value="banner">리본 배너</option>
+              </select>
+              <input
+                type="text"
+                className="insp-input"
+                style={{ marginTop: '6px', height: '26px', fontSize: '11px' }}
+                value={String(shapeAttrs.label ?? '')}
+                onChange={(e) =>
+                  editor.chain().focus().updateShapeBlock({ label: e.target.value }).run()
+                }
+                placeholder="도형 안 텍스트…"
+              />
+              <div className="insp-control-row">
+                <span className="insp-sub-label">채우기 · 테두리</span>
+                <div className="insp-swatches">
+                  <input
+                    type="color"
+                    className="insp-color-input"
+                    value={String(shapeAttrs.fill || '#f4e4dc')}
+                    onChange={(e) =>
+                      editor.chain().focus().updateShapeBlock({ fill: e.target.value }).run()
+                    }
+                    title="채우기 색상"
+                  />
+                  <input
+                    type="color"
+                    className="insp-color-input"
+                    value={String(shapeAttrs.stroke || '#a8432f')}
+                    onChange={(e) =>
+                      editor.chain().focus().updateShapeBlock({ stroke: e.target.value }).run()
+                    }
+                    title="테두리 색상"
+                  />
+                  <input
+                    type="color"
+                    className="insp-color-input"
+                    value={String(shapeAttrs.textColor || '#2b241d')}
+                    onChange={(e) =>
+                      editor.chain().focus().updateShapeBlock({ textColor: e.target.value }).run()
+                    }
+                    title="글자 색상"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {inChart && (
+            <>
+              <div className="insp-label" style={{ marginBottom: '6px' }}>
+                선택된 차트 데이터 편집
+              </div>
+              <div className="insp-seg full">
+                {(
+                  [
+                    ['bar', '막대'],
+                    ['pie', '원형'],
+                    ['line', '꺾은선']
+                  ] as Array<[ChartKind, string]>
+                ).map(([ct, lbl]) => (
+                  <button
+                    key={ct}
+                    type="button"
+                    className={(chartAttrs.chartType || 'bar') === ct ? 'active' : ''}
+                    onClick={() => editor.chain().focus().updateChartBlock({ chartType: ct }).run()}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                className="insp-input"
+                style={{ marginTop: '6px', height: '26px', fontSize: '11px' }}
+                value={String(chartAttrs.title || '')}
+                onChange={(e) =>
+                  editor.chain().focus().updateChartBlock({ title: e.target.value }).run()
+                }
+                placeholder="차트 제목"
+              />
+              <input
+                type="text"
+                className="insp-input"
+                style={{ marginTop: '5px', height: '26px', fontSize: '11px' }}
+                value={String(chartAttrs.labels || '')}
+                onChange={(e) =>
+                  editor.chain().focus().updateChartBlock({ labels: e.target.value }).run()
+                }
+                placeholder="항목 (쉼표 구분: 1분기,2분기,3분기)"
+              />
+              <input
+                type="text"
+                className="insp-input"
+                style={{ marginTop: '5px', height: '26px', fontSize: '11px' }}
+                value={String(chartAttrs.values || '')}
+                onChange={(e) =>
+                  editor.chain().focus().updateChartBlock({ values: e.target.value }).run()
+                }
+                placeholder="값 (쉼표 구분: 45,68,82,96)"
+              />
+            </>
+          )}
         </div>
       )}
 
@@ -770,9 +1002,17 @@ export function PagesInspector({
             </div>
           </section>
 
-          {/* 목록 · 인용 · 요미카타 */}
+          {/* 목록 · 인용 · 첫 글자 장식(Drop Cap) · 요미카타 */}
           <section className="insp-section">
-            <div className="insp-label">목록 · 인용 · 요미카타</div>
+            <div className="insp-label">목록 · 첫 글자 장식 · 요미카타</div>
+            <label className="insp-check" style={{ marginTop: 0, marginBottom: '7px' }}>
+              <input
+                type="checkbox"
+                checked={currentDropCap}
+                onChange={(e) => editor.chain().focus().setDropCap(e.target.checked).run()}
+              />
+              <span>첫 글자 장식 (Drop Cap · 책/잡지 스타일)</span>
+            </label>
             <div className="insp-chip-row">
               <button
                 type="button"
@@ -1246,6 +1486,54 @@ export function PagesInspector({
                   없음
                 </button>
               </div>
+            </div>
+          </section>
+
+          {/* 5. Apple Pages 더 보기: 페이지 흐름 & 미디어/도형/차트/수식/각주 삽입 */}
+          <section className="insp-section">
+            <div className="insp-label">페이지 흐름 (더 보기)</div>
+            <label className="insp-check" style={{ marginTop: 0 }}>
+              <input
+                type="checkbox"
+                checked={currentPageBreakBefore}
+                onChange={(e) => editor.chain().focus().setPageBreakBefore(e.target.checked).run()}
+              />
+              <span>이 단락 앞에서 새 페이지 시작</span>
+            </label>
+            <label className="insp-check">
+              <input
+                type="checkbox"
+                checked={currentKeepTogether}
+                onChange={(e) => editor.chain().focus().setKeepLinesTogether(e.target.checked).run()}
+              />
+              <span>단락 내 모든 줄을 같은 페이지에 유지</span>
+            </label>
+          </section>
+
+          <section className="insp-section">
+            <div className="insp-label">미디어 · 도형 · 차트 · 수식 · 각주</div>
+            <div className="insp-chip-row">
+              <button type="button" onClick={onInsertImage}>
+                <ImagePlus size={12} /> 이미지
+              </button>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().insertShapeBlock({ kind: 'rounded', label: '강조 박스' }).run()}
+              >
+                <Shapes size={12} /> 도형
+              </button>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().insertChartBlock({ chartType: 'bar' }).run()}
+              >
+                <BarChart3 size={12} /> 차트
+              </button>
+              <button type="button" onClick={onInsertEquation}>
+                <Sigma size={12} /> 수식
+              </button>
+              <button type="button" onClick={onInsertFootnote}>
+                <BookMarked size={12} /> 각주
+              </button>
             </div>
           </section>
         </div>
@@ -1982,6 +2270,29 @@ export function PagesInspector({
           </section>
 
           <section className="insp-section">
+            <div className="insp-label">페이지 배경색 (섹션 배경)</div>
+            <div className="insp-swatches" style={{ flexWrap: 'wrap', gap: '6px' }}>
+              {['#fffdf8', '#ffffff', '#fcf8ee', '#f6f7f9', '#f2f9f5', '#f7f4fc'].map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  className={`insp-swatch ${(pageSetup.pageBgColor || '#fffdf8').toLowerCase() === hex ? 'active' : ''}`}
+                  style={{ backgroundColor: hex, width: '22px', height: '22px' }}
+                  onClick={() => onPageSetupChange({ pageBgColor: hex })}
+                  title={hex}
+                />
+              ))}
+              <input
+                type="color"
+                className="insp-color-input"
+                value={pageSetup.pageBgColor || '#fffdf8'}
+                onChange={(e) => onPageSetupChange({ pageBgColor: e.target.value })}
+                title="사용자 지정 용지 배경색"
+              />
+            </div>
+          </section>
+
+          <section className="insp-section">
             <div className="insp-label">보기 및 페이지 표시</div>
             <div className="insp-seg full">
               <button
@@ -2014,7 +2325,7 @@ export function PagesInspector({
                 checked={pageSetup.showThumbnails}
                 onChange={(e) => onPageSetupChange({ showThumbnails: e.target.checked })}
               />
-              <span>왼쪽 페이지 축소판 표시 (⌥⌘P)</span>
+              <span>왼쪽 탐색 사이드바 표시 (축소판·목차·책갈피·메모)</span>
             </label>
 
             <div style={{ display: 'flex', gap: '6px', marginTop: '10px' }}>
@@ -2035,6 +2346,14 @@ export function PagesInspector({
                 <BookOpen size={13} /> 책 보기
               </button>
             </div>
+            <button
+              type="button"
+              className="secondary-button"
+              style={{ width: '100%', height: '30px', fontSize: '11.5px', marginTop: '6px' }}
+              onClick={onExportEpub}
+            >
+              <BookMarked size={13} /> EPUB 전자책 내보내기 (Apple Books)
+            </button>
           </section>
         </div>
       )}

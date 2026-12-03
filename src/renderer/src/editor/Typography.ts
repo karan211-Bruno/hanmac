@@ -21,6 +21,9 @@ declare module '@tiptap/core' {
         color?: string | null,
         width?: number | null
       ) => ReturnType
+      setDropCap: (enabled: boolean) => ReturnType
+      setPageBreakBefore: (enabled: boolean) => ReturnType
+      setKeepLinesTogether: (enabled: boolean) => ReturnType
       resetParagraphStyle: () => ReturnType
     }
   }
@@ -194,6 +197,27 @@ export const ParagraphStyle = Extension.create({
               return Number.isFinite(n) ? n : 1.5
             },
             renderHTML: () => ({})
+          },
+          dropCap: {
+            default: false,
+            parseHTML: (el) => el.getAttribute('data-drop-cap') === 'true',
+            renderHTML: (attrs) => (attrs.dropCap ? { 'data-drop-cap': 'true' } : {})
+          },
+          pageBreakBefore: {
+            default: false,
+            parseHTML: (el) => el.getAttribute('data-break-before') === 'page',
+            renderHTML: (attrs) =>
+              attrs.pageBreakBefore
+                ? { 'data-break-before': 'page', style: 'break-before: page; page-break-before: always' }
+                : {}
+          },
+          keepLinesTogether: {
+            default: false,
+            parseHTML: (el) => el.getAttribute('data-keep-together') === 'true',
+            renderHTML: (attrs) =>
+              attrs.keepLinesTogether
+                ? { 'data-keep-together': 'true', style: 'break-inside: avoid; page-break-inside: avoid' }
+                : {}
           }
         }
       }
@@ -232,6 +256,9 @@ export const ParagraphStyle = Extension.create({
         if (width !== undefined && width !== null) patch.paraBorderWidth = width
         return updateAttr(patch)
       },
+      setDropCap: (enabled) => updateAttr({ dropCap: enabled }),
+      setPageBreakBefore: (enabled) => updateAttr({ pageBreakBefore: enabled }),
+      setKeepLinesTogether: (enabled) => updateAttr({ keepLinesTogether: enabled }),
       resetParagraphStyle: () =>
         updateAttr({
           lineHeight: null,
@@ -241,7 +268,10 @@ export const ParagraphStyle = Extension.create({
           leftIndent: null,
           rightIndent: null,
           paraBg: null,
-          paraBorderPos: 'none'
+          paraBorderPos: 'none',
+          dropCap: false,
+          pageBreakBefore: false,
+          keepLinesTogether: false
         })
     }
   }

@@ -22,6 +22,8 @@ export interface PageSetupConfig {
   columnGapMm: number
   columnRule: ColumnRuleStyle
   columnRuleColor: string
+  /** Apple Pages 문서 > 섹션 배경색 */
+  pageBgColor: string
 }
 
 export const DEFAULT_PAGE_SETUP: PageSetupConfig = {
@@ -40,7 +42,8 @@ export const DEFAULT_PAGE_SETUP: PageSetupConfig = {
   columns: 1,
   columnGapMm: 8,
   columnRule: 'none',
-  columnRuleColor: '#d5cebf'
+  columnRuleColor: '#d5cebf',
+  pageBgColor: '#fffdf8'
 }
 
 export const PAPER_MM: Record<PaperSizeKey, { label: string; widthMm: number; heightMm: number }> = {

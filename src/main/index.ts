@@ -36,6 +36,7 @@ import {
 import { buildDocx, isDocxArchive, parseDocx, DocxError } from '../shared/docx'
 import { buildHwp5, buildPub, buildRtfDoc } from '../shared/exportFormats'
 import { buildToo, isTooBytes, parseToo } from '../shared/tooFormat'
+import { buildEpub } from '../shared/epub'
 import {
   parseGdocFileContent,
   resolveCloudDocumentInput,
@@ -477,6 +478,12 @@ function registerIpc(): void {
           filterName = 'Microsoft Publisher 문서 (PUB)'
           defaultPath = payload.defaultPath ?? `${baseTitle}.pub`
           break
+        case 'epub':
+          dialogTitle = 'EPUB 전자책으로 저장 (Apple Books)'
+          extension = 'epub'
+          filterName = 'EPUB 전자책 (EPUB)'
+          defaultPath = payload.defaultPath ?? `${baseTitle}.epub`
+          break
         case 'pdf':
           dialogTitle = 'PDF로 저장'
           extension = 'pdf'
@@ -547,6 +554,9 @@ function registerIpc(): void {
         }
       } else if (payload.kind === 'pub') {
         const bytes = buildPub(payload.blocks ?? [], payload.title)
+        await writeFile(target, Buffer.from(bytes))
+      } else if (payload.kind === 'epub') {
+        const bytes = await buildEpub(payload.title, payload.html ?? '')
         await writeFile(target, Buffer.from(bytes))
       } else {
         const content =
@@ -1587,6 +1597,7 @@ function pdfDocument(title: string, body: string, pageSetup?: PageSetupConfig): 
   * { box-sizing: border-box; }
   body {
     margin: 0;
+    background: ${setup.pageBgColor || '#ffffff'};
     font-family: "Apple SD Gothic Neo", "AppleMyungjo", "Georgia", serif;
     font-size: 11pt;
     line-height: 1.78;
@@ -1594,6 +1605,10 @@ function pdfDocument(title: string, body: string, pageSetup?: PageSetupConfig): 
     word-break: keep-all;
     overflow-wrap: break-word;
   }
+  p[data-drop-cap="true"]::first-letter { float: left; font-size: 3.1em; line-height: 0.9; padding-right: 0.14em; font-weight: 700; color: #a8432f; }
+  figure[data-tooword-image] figcaption { font-size: 9pt; color: #746c5c; text-align: center; margin-top: 4px; }
+  .tooword-equation-block { margin: 12px 0; padding: 10px 14px; background: #f8f5ee; border: 1px solid #dfd8ca; border-radius: 6px; text-align: center; font-family: "Georgia", "Times New Roman", serif; font-size: 12.5pt; }
+  .tooword-footnote-badge { font-size: 8.5pt; color: #7a5a3a; vertical-align: super; }
   .print-body { ${docColumnsCss} }
   .print-header { font-size: 9pt; color: #6b6458; border-bottom: 1px solid #e0dad0; padding-bottom: 4px; margin-bottom: 14px; }
   .print-footer { font-size: 9pt; color: #6b6458; border-top: 1px solid #e0dad0; padding-top: 4px; margin-top: 18px; text-align: center; }
@@ -1745,6 +1760,7 @@ function buildMenu(): void {
             { label: '구글독스 (Google Docs)…', click: () => send({ type: 'export-gdoc' }) },
             { label: '맥 페이지스 (Apple Pages)…', click: () => send({ type: 'export-pages' }) },
             { label: 'Microsoft Publisher (.pub)…', click: () => send({ type: 'export-pub' }) },
+            { label: 'EPUB 전자책 (.epub · Apple Books)…', click: () => send({ type: 'export-epub' }) },
             { type: 'separator' },
             { label: 'PDF…', click: () => send({ type: 'export-pdf' }) },
             { label: '웹 페이지 (HTML)…', click: () => send({ type: 'export-html' }) },
@@ -1776,6 +1792,12 @@ function buildMenu(): void {
         { role: 'pasteAndMatchStyle', label: '붙여넣고 스타일 일치' },
         { role: 'delete', label: '삭제' },
         { role: 'selectAll', label: '전체 선택' },
+        { type: 'separator' },
+        {
+          label: '찾기 및 바꾸기…',
+          accelerator: 'CmdOrCtrl+F',
+          click: () => send({ type: 'find-replace' })
+        },
         { type: 'separator' },
         {
           label: '변환',
@@ -1821,6 +1843,31 @@ function buildMenu(): void {
         {
           label: '표 · 셀 인스펙터 열기',
           click: () => send({ type: 'inspector-table' })
+        },
+        { type: 'separator' },
+        {
+          label: '이미지 삽입…',
+          click: () => send({ type: 'insert-image' })
+        },
+        {
+          label: '도형 삽입',
+          click: () => send({ type: 'insert-shape' })
+        },
+        {
+          label: '차트 삽입 (막대/원형/꺾은선)',
+          click: () => send({ type: 'insert-chart' })
+        },
+        {
+          label: '수식 삽입…',
+          click: () => send({ type: 'insert-equation' })
+        },
+        {
+          label: '각주 삽입…',
+          click: () => send({ type: 'insert-footnote' })
+        },
+        {
+          label: '책갈피 추가',
+          click: () => send({ type: 'add-bookmark' })
         },
         {
           label: '링크…',

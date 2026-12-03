@@ -3241,3 +3241,554 @@ button {
     display: none;
   }
 }
+
+
+/* ───────────────────────── Apple Pages v0.6.0: Templates, Find/Replace, 4-Tab Left Sidebar, Media/Shapes/Charts, Drop Cap ───────────────────────── */
+
+.welcome-gallery-card {
+  width: min(860px, 94vw);
+  max-width: 860px;
+  padding: 28px 32px 22px;
+  text-align: left;
+}
+
+.welcome-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e6dfd2;
+}
+
+.welcome-brand-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.welcome-brand-inline .welcome-mark {
+  margin: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+
+.welcome-templates-section {
+  margin-top: 18px;
+}
+
+.welcome-templates-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.welcome-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.welcome-cat-pills button {
+  padding: 4px 10px;
+  border: 1px solid #dfd7c7;
+  border-radius: 999px;
+  background: #faf7f0;
+  color: #6b6355;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.welcome-cat-pills button:hover {
+  border-color: #c4b8a4;
+  color: var(--ink);
+}
+
+.welcome-cat-pills button.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff8ed;
+}
+
+.welcome-template-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.welcome-template-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 9px;
+  border: 1.5px solid #e4ddcf;
+  border-radius: 10px;
+  background: #fdfbf6;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.welcome-template-card:hover {
+  border-color: var(--accent);
+  background: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(45, 36, 24, 0.08);
+}
+
+.welcome-tpl-preview {
+  position: relative;
+  height: 92px;
+  border: 1px solid #ded7c8;
+  border-radius: 6px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(45, 36, 24, 0.05);
+}
+
+.welcome-tpl-bar {
+  display: block;
+  height: 5px;
+  width: 44%;
+  border-radius: 999px;
+}
+
+.welcome-tpl-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.welcome-tpl-lines > span {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #dcd4c5;
+}
+
+.welcome-tpl-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  align-self: flex-end;
+}
+
+.welcome-tpl-meta {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.welcome-tpl-meta strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.welcome-tpl-meta span {
+  font-size: 10px;
+  color: #7e7565;
+  line-height: 1.4;
+}
+
+@media (max-width: 820px) {
+  .welcome-template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Find & Replace Floating Bar (⌘F) */
+.find-replace-bar {
+  position: sticky;
+  top: 28px;
+  z-index: 30;
+  width: min(460px, 94%);
+  margin: 10px auto 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(252, 250, 245, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid #d5cebf;
+  box-shadow: 0 10px 26px rgba(45, 36, 24, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.find-input-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #d8d0c0;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #8b8273;
+}
+
+.find-input-wrap input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  outline: none;
+}
+
+.find-count {
+  font-size: 10.5px;
+  color: #8b8273;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.find-mini-btn {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dfd7c7;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #5c5447;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.find-mini-btn:hover:not(:disabled) {
+  background: #efeadd;
+  color: var(--ink);
+}
+
+.find-mini-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.find-mini-btn:disabled,
+.find-action-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.find-action-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #d8d0c0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #4b4439;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.find-action-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff8ed;
+}
+
+/* 4-Tab Left Sidebar (Thumbnails | TOC | Bookmarks | Comments) */
+.pages-thumbnails-sidebar {
+  flex: 0 0 184px;
+  width: 184px;
+}
+
+.left-sidebar-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: #e9e3d5;
+}
+
+.left-sidebar-tabs button {
+  width: 26px;
+  height: 22px;
+  border-radius: 5px;
+  color: #6b6355;
+}
+
+.left-sidebar-tabs button.active {
+  background: #fffdf8;
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(45, 36, 24, 0.1);
+}
+
+.left-panel-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.left-panel-subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6a6253;
+}
+
+.left-mini-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border: 1px solid rgba(168, 67, 47, 0.3);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.left-panel-empty {
+  margin: 4px 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #857c6b;
+}
+
+.left-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.left-toc-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #464036;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.left-toc-list button:hover {
+  background: #e9e3d5;
+  color: var(--ink);
+}
+
+.toc-level-dot {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #e6dfd0;
+  color: #7c7364;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.toc-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.left-card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.left-card-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 7px 7px;
+  border: 1px solid #dfd7c7;
+  border-radius: 7px;
+  background: #fffdf8;
+}
+
+.left-card-item.comment {
+  border-left: 3px solid #d97706;
+}
+
+.left-card-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.left-card-main strong {
+  font-size: 11px;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.left-card-main span {
+  font-size: 10px;
+  color: #827868;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comment-quote {
+  font-size: 9.5px;
+  font-style: normal;
+  color: #9c6b32;
+  background: #fef5e7;
+  padding: 2px 5px;
+  border-radius: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.left-card-del {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #9c9281;
+  cursor: pointer;
+}
+
+.left-card-del:hover {
+  background: #f2e5df;
+  color: var(--accent);
+}
+
+.left-comment-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.left-comment-composer textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #dad2c2;
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 11px;
+  resize: vertical;
+  outline: none;
+}
+
+/* Contextual Image / Shape / Chart Inspector Card */
+.insp-context-card {
+  margin: 8px 10px 0;
+  padding: 10px;
+  border: 1.5px solid rgba(168, 67, 47, 0.35);
+  border-radius: 9px;
+  background: #fffdf8;
+  box-shadow: 0 4px 12px rgba(168, 67, 47, 0.08);
+}
+
+/* Drop Cap (첫 글자 장식) */
+.hanmac-editor p[data-drop-cap="true"]::first-letter {
+  float: left;
+  font-size: 3.1em;
+  line-height: 0.88;
+  padding: 2px 8px 0 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* Media · Shapes · Charts · Equations · Footnotes */
+.hanmac-editor figure[data-tooword-image] {
+  cursor: pointer;
+  transition: outline 0.12s ease;
+}
+
+.hanmac-editor figure[data-tooword-image].ProseMirror-selectednode,
+.hanmac-editor .tooword-shape-block.ProseMirror-selectednode,
+.hanmac-editor .tooword-chart-block.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.hanmac-editor .tooword-img-caption {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #746c5c;
+  text-align: center;
+}
+
+.hanmac-editor .tooword-equation-block {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border: 1px solid #e0d8c8;
+  border-radius: 8px;
+  background: #faf7f0;
+  text-align: center;
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 17px;
+  color: #2b241d;
+  letter-spacing: 0.03em;
+}
+
+.hanmac-editor .tooword-footnote-badge {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f5eae4;
+  border: 1px solid rgba(168, 67, 47, 0.28);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  vertical-align: super;
+  cursor: help;
+}

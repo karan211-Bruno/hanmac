@@ -40,11 +40,17 @@ import type {
 } from '../../shared/types'
 import { CloudDocDialog } from './components/CloudDocDialog'
 import { EditorContextMenu } from './components/EditorContextMenu'
+import { FindReplaceBar } from './components/FindReplaceBar'
 import { FuriganaDialog } from './components/FuriganaDialog'
 import { LinkDialog } from './components/LinkDialog'
 import { PageRuler } from './components/PageRuler'
 import { PagesInspector, type FormatSubTab, type InspectorTab } from './components/PagesInspector'
-import { PageThumbnails } from './components/PageThumbnails'
+import {
+  PageThumbnails,
+  type DocBookmark,
+  type DocComment,
+  type LeftSidebarTab
+} from './components/PageThumbnails'
 import { ReadingModeView } from './components/ReadingModeView'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StatusBar } from './components/StatusBar'
@@ -54,12 +60,20 @@ import { ColumnBreak, ColumnSection } from './editor/ColumnsSection'
 import { FontSize } from './editor/FontSize'
 import { Furigana } from './editor/Furigana'
 import { Indent } from './editor/Indent'
+import {
+  ChartBlock,
+  EquationBlock,
+  FootnoteInline,
+  ImagePro,
+  ShapeBlock
+} from './editor/MediaAndShapes'
 import { PageBreak } from './editor/PageBreak'
 import { PAGE_GAP_PX, Pagination } from './editor/Pagination'
 import { TableCellPro, TableHeaderPro, TablePro } from './editor/TablePro'
 import { Toolbar } from './editor/Toolbar'
 import { LetterSpacing, ParagraphStyle } from './editor/Typography'
 import type { AiAction } from './lib/ai'
+import type { DocumentTemplate } from './lib/templates'
 import {
   errorMessage,
   siblingPath,
@@ -131,7 +145,12 @@ export default function App() {
   const [inspectorOpen, setInspectorOpen] = useState(true)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('format')
   const [formatSubTab, setFormatSubTab] = useState<FormatSubTab>('style')
+  const [leftTab, setLeftTab] = useState<LeftSidebarTab>('thumbnails')
+  const [findOpen, setFindOpen] = useState(false)
+  const [bookmarks, setBookmarks] = useState<DocBookmark[]>([])
+  const [comments, setComments] = useState<DocComment[]>([])
   const [activePageIndex, setActivePageIndex] = useState(0)
+  const imageInputRef = useRef<HTMLInputElement | null>(null)
   const [fonts, setFonts] = useState<FontOption[]>(CURATED_FONTS)
   const [pageSetup, setPageSetup] = useState<PageSetupConfig>(() => {
     try {
@@ -250,6 +269,11 @@ export default function App() {
       TableCellPro,
       ColumnSection,
       ColumnBreak,
+      ImagePro,
+      ShapeBlock,
+      ChartBlock,
+      EquationBlock,
+      FootnoteInline,
       FontSize,
       Furigana,
       Indent,
@@ -329,6 +353,20 @@ export default function App() {
   useEffect(() => {
     window.hanmac.setTitle(docState.name, dirty)
   }, [docState.name, dirty])
+
+  // Cmd/Ctrl+F 찾기 및 바꾸기 단축키
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        if (!welcome && !readingMode) {
+          e.preventDefault()
+          setFindOpen(true)
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [welcome, readingMode])
 
   // 페이지 설정(용지·여백·머리말/꼬리말·페이지 단위 보기) 변경 시 실시간 페이지 분할 재계산
   useEffect(() => {
@@ -677,6 +715,7 @@ export default function App() {
       gdoc: '구글독스',
       pages: '맥 페이지스',
       pub: 'Microsoft Publisher',
+      epub: 'EPUB 전자책',
       pdf: 'PDF',
       html: 'HTML',
       markdown: 'Markdown',
@@ -1033,6 +1072,9 @@ export default function App() {
       case 'export-pub':
         void exportDocument('pub')
         break
+      case 'export-epub':
+        void exportDocument('epub')
+        break
       case 'print':
         void printCurrentDocument()
         break
@@ -1148,6 +1190,57 @@ export default function App() {
         setInspectorTab('format')
         setFormatSubTab('layout')
         setInspectorOpen(true)
+        break
+      case 'insert-image':
+        setWelcome(false)
+        imageInputRef.current?.click()
+        break
+      case 'insert-shape':
+        setWelcome(false)
+        editor?.chain().focus().insertShapeBlock({ kind: 'rounded', label: '강조 박스' }).run()
+        setInspectorTab('format')
+        setInspectorOpen(true)
+        break
+      case 'insert-chart':
+        setWelcome(false)
+        editor?.chain().focus().insertChartBlock({ chartType: 'bar' }).run()
+        setInspectorTab('format')
+        setInspectorOpen(true)
+        break
+      case 'insert-equation': {
+        setWelcome(false)
+        const formula = window.prompt('삽입할 수식을 입력하세요:', 'E = mc²')
+        if (formula && formula.trim()) {
+          editor?.chain().focus().insertEquationBlock(formula.trim()).run()
+        }
+        break
+      }
+      case 'insert-footnote': {
+        setWelcome(false)
+        const note = window.prompt('각주(주석) 내용을 입력하세요:', '참고 출처 또는 부연 설명')
+        if (note && note.trim()) {
+          editor?.chain().focus().insertFootnote(note.trim()).run()
+        }
+        break
+      }
+      case 'find-replace':
+        setWelcome(false)
+        setFindOpen(true)
+        break
+      case 'sidebar-toc':
+        setLeftTab('toc')
+        updatePageSetup({ showThumbnails: true })
+        break
+      case 'sidebar-bookmarks':
+        setLeftTab('bookmarks')
+        updatePageSetup({ showThumbnails: true })
+        break
+      case 'sidebar-comments':
+        setLeftTab('comments')
+        updatePageSetup({ showThumbnails: true })
+        break
+      case 'add-bookmark':
+        addCurrentBookmark()
         break
       case 'insert-rule':
         setWelcome(false)
@@ -1317,12 +1410,92 @@ export default function App() {
     }
   }
 
+  const insertImageFile = (file: File): void => {
+    if (!editor) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setWelcome(false)
+        editor.chain().focus().insertImagePro({ src: reader.result, alt: file.name }).run()
+        setDirty(true)
+        setInspectorTab('format')
+        setInspectorOpen(true)
+        showToast(`이미지 삽입: ${file.name}`, 'success')
+      }
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const addCurrentBookmark = (): void => {
+    if (!editor) return
+    const pos = editor.state.selection.from
+    const snippet =
+      editor.state.doc.textBetween(Math.max(0, pos - 2), Math.min(editor.state.doc.content.size, pos + 44), ' ', ' ').trim() ||
+      '문서 위치'
+    const label = window.prompt('책갈피 이름을 입력하세요:', snippet.slice(0, 22))
+    if (!label || !label.trim()) return
+    setBookmarks((prev) => [
+      { id: `bm-${Date.now()}`, label: label.trim(), pos, snippet: snippet.slice(0, 48) },
+      ...prev
+    ])
+    setLeftTab('bookmarks')
+    updatePageSetup({ showThumbnails: true })
+    showToast(`책갈피 추가: ${label.trim()}`, 'success')
+  }
+
+  const addCurrentComment = (body: string): void => {
+    if (!editor) return
+    const { from, to } = editor.state.selection
+    const quote =
+      from !== to
+        ? editor.state.doc.textBetween(from, to, ' ', ' ').trim().slice(0, 46)
+        : editor.state.doc.textBetween(Math.max(0, from - 2), Math.min(editor.state.doc.content.size, from + 36), ' ', ' ').trim().slice(0, 46)
+    setComments((prev) => [
+      {
+        id: `cm-${Date.now()}`,
+        quote,
+        body,
+        pos: from,
+        createdAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+      },
+      ...prev
+    ])
+    showToast('메모를 추가했습니다.', 'success')
+  }
+
+  const applyTemplate = (template: DocumentTemplate): void => {
+    if (!editor) return
+    editor.commands.setContent(template.html, false)
+    if (template.pageSetup) {
+      updatePageSetup(template.pageSetup)
+    }
+    setDocState({
+      path: null,
+      name: `${template.title}.Too`,
+      kind: 'new',
+      meta: null
+    })
+    setDirty(template.id !== 'blank')
+    setWelcome(false)
+    setBookmarks([])
+    setComments([])
+    updateEditorStats(editor)
+    showToast(`“${template.title}” 템플릿으로 새 문서를 만들었습니다.`, 'success')
+  }
+
   const onDrop = async (event: DragEvent<HTMLDivElement>): Promise<void> => {
     event.preventDefault()
     dragDepth.current = 0
     setDragging(false)
     const file = event.dataTransfer.files[0]
     if (!file) return
+
+    // 이미지 파일 드래그앤드롭: Apple Pages처럼 현재 커서 위치에 바로 삽입
+    if (file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(file.name)) {
+      insertImageFile(file)
+      return
+    }
+
     if (!(await ensureDiscard())) return
 
     setBusy('문서를 여는 중…')
@@ -1390,13 +1563,29 @@ export default function App() {
       )}
 
       <div className="workspace">
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) insertImageFile(file)
+            e.target.value = ''
+          }}
+        />
         {!isBookReading && !welcome && (
           <PageThumbnails
             open={pageSetup.showThumbnails}
+            activeTab={leftTab}
+            onTabChange={setLeftTab}
+            editor={editor}
             pageCount={stats.pages}
             activePage={activePageIndex}
             setup={pageSetup}
             previewText={editor?.getText({ blockSeparator: '\n' }) ?? ''}
+            bookmarks={bookmarks}
+            comments={comments}
             onSelectPage={(idx) => {
               setActivePageIndex(idx)
               if (canvasRef.current) {
@@ -1405,6 +1594,15 @@ export default function App() {
                 const top = Math.round(offset * zoom)
                 canvasRef.current.scrollTo({ top, behavior: 'smooth' })
               }
+            }}
+            onAddBookmark={addCurrentBookmark}
+            onDeleteBookmark={(id) => setBookmarks((prev) => prev.filter((b) => b.id !== id))}
+            onAddComment={addCurrentComment}
+            onDeleteComment={(id) => setComments((prev) => prev.filter((c) => c.id !== id))}
+            onJumpToPos={(pos) => {
+              if (!editor) return
+              const safePos = Math.max(1, Math.min(pos, editor.state.doc.content.size))
+              editor.chain().focus().setTextSelection(safePos).scrollIntoView().run()
             }}
             onClose={() => updatePageSetup({ showThumbnails: false })}
           />
@@ -1435,10 +1633,20 @@ export default function App() {
           >
             {!welcome && pageSetup.showRuler && <PageRuler setup={pageSetup} zoom={zoom} />}
 
+            {!welcome && (
+              <FindReplaceBar
+                open={findOpen}
+                editor={editor}
+                onClose={() => setFindOpen(false)}
+                onToast={showToast}
+              />
+            )}
+
             {welcome && (
               <Welcome
                 recent={recent}
                 onNew={() => void newDocument()}
+                onSelectTemplate={applyTemplate}
                 onOpen={() => void openDialog()}
                 onOpenCloud={() => setCloudOpen(true)}
                 onOpenRecent={(path) => void openPath(path)}
@@ -1467,6 +1675,7 @@ export default function App() {
                   padding: `${marginTopPx}px ${marginRightPx}px ${marginBottomPx}px ${marginLeftPx}px`,
                   marginTop: pageSetup.showRuler ? '22px' : undefined,
                   position: 'relative',
+                  backgroundColor: pageSetup.pageBgColor || '#fffdf8',
                   '--page-ml': `${marginLeftPx}px`,
                   '--page-mr': `${marginRightPx}px`,
                   '--page-mt': `${marginTopPx}px`,
@@ -1536,10 +1745,14 @@ export default function App() {
             pageSetup={pageSetup}
             onPageSetupChange={updatePageSetup}
             onPrint={() => void printCurrentDocument()}
+            onExportEpub={() => void exportDocument('epub')}
             onEnterReading={() => {
               setWelcome(false)
               setReadingMode(true)
             }}
+            onInsertImage={() => handleMenuAction({ type: 'insert-image' })}
+            onInsertEquation={() => handleMenuAction({ type: 'insert-equation' })}
+            onInsertFootnote={() => handleMenuAction({ type: 'insert-footnote' })}
             onAutoFurigana={() => void applyAutoFurigana()}
             onEditFurigana={() => void openFuriganaDialog()}
             onClearFurigana={clearFurigana}

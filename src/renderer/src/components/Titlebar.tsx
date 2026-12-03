@@ -204,6 +204,9 @@ export function Titlebar({
               <button type="button" onClick={() => runAction('export-pub')}>
                 Microsoft Publisher (.pub)…
               </button>
+              <button type="button" onClick={() => runAction('export-epub')}>
+                EPUB 전자책 (.epub · Apple Books)…
+              </button>
               <div className="tool-menu-separator" />
               <button type="button" onClick={() => runAction('export-pdf')}>
                 PDF…
@@ -243,6 +246,11 @@ export function Titlebar({
               <button type="button" onClick={() => runAction('redo')}>
                 실행 복귀{' '}
                 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⇧⌘Z</span>
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('find-replace')}>
+                찾기 및 바꾸기…{' '}
+                <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘F</span>
               </button>
               <div className="tool-menu-separator" />
               <button type="button" onClick={() => runAction('uppercase')}>
@@ -293,6 +301,25 @@ export function Titlebar({
               </button>
               <button type="button" onClick={() => runAction('inspector-table')}>
                 표 · 셀 상세 설정…
+              </button>
+              <div className="tool-menu-separator" />
+              <button type="button" onClick={() => runAction('insert-image')}>
+                이미지 삽입…
+              </button>
+              <button type="button" onClick={() => runAction('insert-shape')}>
+                도형 삽입
+              </button>
+              <button type="button" onClick={() => runAction('insert-chart')}>
+                차트 삽입 (막대 · 원형 · 꺾은선)
+              </button>
+              <button type="button" onClick={() => runAction('insert-equation')}>
+                수식 삽입…
+              </button>
+              <button type="button" onClick={() => runAction('insert-footnote')}>
+                각주 삽입…
+              </button>
+              <button type="button" onClick={() => runAction('add-bookmark')}>
+                현재 위치 책갈피 추가
               </button>
               <button type="button" onClick={() => runAction('link')}>
                 링크… <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌘K</span>
@@ -413,6 +440,15 @@ export function Titlebar({
               <button type="button" onClick={() => runAction('toggle-thumbnails')}>
                 페이지 축소판 보기 / 가리기{' '}
                 <span style={{ marginLeft: 'auto', opacity: 0.55, fontSize: 11 }}>⌥⌘P</span>
+              </button>
+              <button type="button" onClick={() => runAction('sidebar-toc')}>
+                목차 보기 (자동 제목 탐색)
+              </button>
+              <button type="button" onClick={() => runAction('sidebar-bookmarks')}>
+                책갈피 보기
+              </button>
+              <button type="button" onClick={() => runAction('sidebar-comments')}>
+                메모 · 코멘트 패널 보기
               </button>
               <button type="button" onClick={() => runAction('toggle-ruler')}>
                 눈금자 보기 / 가리기{' '}
@@ -599,6 +635,15 @@ export function Titlebar({
                 }}
               >
                 <FileSpreadsheet size={14} /> Microsoft Publisher (.pub)…
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false)
+                  onExport('epub')
+                }}
+              >
+                <BookOpen size={14} /> EPUB 전자책 (.epub · Apple Books)…
               </button>
               <div className="tool-menu-separator" />
               <button

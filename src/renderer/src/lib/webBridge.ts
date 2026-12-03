@@ -9,6 +9,7 @@ import {
 import { buildDocx, isDocxArchive, parseDocx } from '../../../shared/docx'
 import { buildHwp5, buildPub, buildRtfDoc } from '../../../shared/exportFormats'
 import { buildToo, isTooBytes, parseToo } from '../../../shared/tooFormat'
+import { buildEpub } from '../../../shared/epub'
 import {
   parseGdocFileContent,
   resolveCloudDocumentInput,
@@ -1857,6 +1858,12 @@ export function ensureHanMacBridge(): void {
         triggerBrowserDownload(bytes, filename, 'application/x-mspublisher')
         return { path: filename }
       }
+      if (payload.kind === 'epub') {
+        const filename = `${safeTitle}.epub`
+        const bytes = await buildEpub(payload.title, payload.html ?? '')
+        triggerBrowserDownload(bytes, filename, 'application/epub+zip')
+        return { path: filename }
+      }
       if (payload.kind === 'pdf') {
         if (window.AndroidHanMac?.exportPdf) {
           window.AndroidHanMac.exportPdf(safeTitle, payload.html ?? '')
@@ -2392,7 +2399,7 @@ export function ensureHanMacBridge(): void {
     },
 
     async getVersion(): Promise<string> {
-      return '0.5.0'
+      return '0.6.0'
     }
   }
 

@@ -25,8 +25,8 @@ BUILD_TOOLS = SDK_ROOT / "build-tools" / "35.0.0"
 PLATFORM_JAR = SDK_ROOT / "platforms" / "android-34" / "android.jar"
 JBR_HOME = Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home")
 
-VERSION_NAME = "0.5.0"
-VERSION_CODE = "8"
+VERSION_NAME = "0.6.0"
+VERSION_CODE = "9"
 APK_NAME = f"Tooword-{VERSION_NAME}-Android-Tablet.apk"
 
 
